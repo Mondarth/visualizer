@@ -1,0 +1,15 @@
+{
+  "product": "mondarth-visualizer",
+  "set": "guide",
+  "title": "Mondarth Visualizer",
+  "audience": "internal",
+  "author": "Ulenar of Mondarth",
+  "source": "https://github.com/Mondarth/visualizer",
+  "version": {
+    "from": "module.json"
+  },
+  "substitutions": {
+    "HMR": "{abbr}`HMR (Hot Module Reload)`",
+    "IMHO": "{abbr}`IMHO (In My Humble Opinion)`"
+  }
+}

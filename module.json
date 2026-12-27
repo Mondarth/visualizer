@@ -1,0 +1,42 @@
+{
+  "id": "mondarth-visualizer",
+  "title": "Mondarth Visualizer",
+  "version": "0.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {}
+      }
+    ]
+  },
+  "esmodules": ["dist/mondarth-visualizer.js"],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "dist/lang/en.json"
+    }
+  ],
+  "authors": [
+    {
+      "name": "Ulenar of Mondarth",
+      "email": "ulenarofmondarth@gmail.com",
+      "url": "https://mondarth.com",
+      "flags": {}
+    }
+  ],
+  "description": "A graphical way to view and edit DnD 5e actions",
+  "flags": {},
+  "url": "https://github.com/Mondarth/visualizer",
+  "readme": "https://github.com/Mondarth/visualizer/blob/main/README.md",
+  "bugs": "https://github.com/Mondarth/visualizer/issues",
+  "changelog": "https://github.com/Mondarth/visualizer/releases/latest",
+  "manifest": "https://github.com/Mondarth/visualizer/releases/latest/download/module.json",
+  "download": "https://github.com/Mondarth/visualizer/releases/download/v0.0.0/module-v0.0.0.zip"
+}

@@ -1,0 +1,18 @@
+name: Setup
+description: Install pnpm, Node and the project dependencies (with the pnpm store cached).
+
+runs:
+  using: composite
+  steps:
+    # Installs the pnpm version pinned by packageManager in package.json.
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    # The Node.js .nvmrc names, as the docs workflow and a developer's version manager (fnm, nvm) read it.
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile

@@ -1,0 +1,48 @@
+version: 2
+
+# Every update is raised as a pull request against `dev`, like any other change.
+updates:
+  # The documentation's toolchain is Mondarth/docs' image, at its major version (docs/compose.yaml).
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      # Each major of the Svelte plugin supports only one major of Vite, so the two have to move together.
+      vite:
+        patterns:
+          - vite
+          - "@sveltejs/vite-plugin-svelte"
+      vitest:
+        patterns:
+          - vitest
+          - "@vitest/*"
+      commit-tooling:
+        patterns:
+          - "@commitlint/*"
+          - commitlint-*
+          - commitizen
+          - cz-*
+          - husky
+          - lint-staged
+      release:
+        patterns:
+          - semantic-release
+          - "@semantic-release/*"
+          - conventional-changelog-*

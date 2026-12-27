@@ -1,0 +1,69 @@
+/**
+ * semantic-release configuration.
+ *
+ * Versions follow SemVer from the Conventional Commits history: `fix` → patch, `feat` → minor, and a `!` or
+ * `BREAKING CHANGE:` footer → major. A runtime dependency's bump, `build(deps)`, is a patch too. Releases are cut from
+ * `main` only; day-to-day work lands on `dev`.
+ */
+
+/**
+ * Releases beyond the preset's. A bump of what the module runs with (`dependencies`), `build(deps)`, changes what it
+ * does, so it is released. Dependabot's bumps of development tools (`devDependencies`), `build(deps-dev)`, are not.
+ */
+const releaseRules = [{ type: 'build', scope: 'deps', release: 'patch' }];
+
+/**
+ * The sections of the release notes: the preset's, with the build system shown, so that a release cut for a dependency
+ * bump says what it was.
+ */
+const types = [
+  { type: 'feat', section: 'Features' },
+  { type: 'feature', section: 'Features' },
+  { type: 'fix', section: 'Bug Fixes' },
+  { type: 'perf', section: 'Performance Improvements' },
+  { type: 'revert', section: 'Reverts' },
+  { type: 'build', section: 'Build System' },
+  { type: 'docs', section: 'Documentation', effect: 'hidden' },
+  { type: 'style', section: 'Styles', effect: 'hidden' },
+  { type: 'chore', section: 'Miscellaneous Chores', effect: 'hidden' },
+  { type: 'refactor', section: 'Code Refactoring', effect: 'hidden' },
+  { type: 'test', section: 'Tests', effect: 'hidden' },
+  { type: 'ci', section: 'Continuous Integration', effect: 'hidden' },
+];
+
+export default {
+  branches: ['main'],
+  tagFormat: 'v${version}',
+  plugins: [
+    ['@semantic-release/commit-analyzer', { preset: 'conventionalcommits', releaseRules }],
+    ['@semantic-release/release-notes-generator', { preset: 'conventionalcommits', presetConfig: { types } }],
+    '@semantic-release/changelog',
+    // Stamps the version into module.json, builds, and zips releases/module-v<version>.zip.
+    // Afterwards, hands the version to the later jobs of the release workflow.
+    [
+      '@semantic-release/exec',
+      {
+        prepareCmd: 'node scripts/release/package.ts ${nextRelease.version}',
+        successCmd: 'echo "version=${nextRelease.version}" >> "$GITHUB_OUTPUT"',
+      },
+    ],
+    // Committing module.json to main also keeps the manifest in the repository current.
+    [
+      '@semantic-release/git',
+      {
+        assets: ['CHANGELOG.md', 'module.json'],
+        message: 'chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}',
+      },
+    ],
+    // module.json is attached so that releases/latest/download/module.json is a stable manifest URL for Foundry.
+    [
+      '@semantic-release/github',
+      {
+        assets: [
+          { path: 'releases/module-v*.zip', label: 'Foundry VTT module package' },
+          { path: 'module.json', label: 'Foundry VTT manifest' },
+        ],
+      },
+    ],
+  ],
+};

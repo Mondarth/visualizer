@@ -1,0 +1,20 @@
+/**
+ * Local augmentations of the Foundry VTT types for Mondarth Visualizer.
+ *
+ * Declare the module's settings, flags, hooks and public API here by merging into the interfaces of
+ * `fvtt-types/configuration` (`SettingConfig`, `FlagConfig`, `ModuleConfig`, `Hooks.HookConfig`).
+ * @see https://github.com/League-of-Foundry-Developers/foundry-vtt-types
+ */
+declare module 'fvtt-types/configuration' {
+  /** Everything the module runs is started from the `init` hook, so the parts of `game` set up by then can be assumed. */
+  interface AssumeHookRan {
+    init: never;
+  }
+
+  // The module's settings, such as:
+  // interface SettingConfig {
+  //   'mondarth-visualizer.debug': boolean;
+  // }
+}
+
+export {};
