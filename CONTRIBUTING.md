@@ -120,7 +120,8 @@ workflow, on pull requests to `main`, which are the release pull requests from `
 To run them locally, the test server and the tests take the credentials from `.foundryvtt/secrets.json`, the file the
 development server uses (see `docs/developers/setup.md`), so nothing needs exporting. The test server runs on port 30001,
 beside a development server on port 30000. To use a different secrets file, name it in `FOUNDRY_SECRETS_FILE`; a key it
-lacks falls back to the matching variable above. Then:
+lacks falls back to the matching variable above. Where port 30001 is taken, set `FOUNDRY_E2E_PORT` to another for
+`pnpm run e2e:server`, and `FOUNDRY_URL` to the matching address, such as `http://localhost:30011`, for the tests. Then:
 
 ```sh
 pnpm build
@@ -132,10 +133,16 @@ pnpm run e2e:server:stop
 ```
 
 The first test run accepts the licence agreement, creates and launches a world, enables the module and creates a
-player user. Delete `tests/e2e/.data` to start again from nothing. The Firefox project opens a browser window: headless
-Firefox cannot create the WebGL context Foundry VTT needs. Without a desktop session (over SSH, in a container, in CI),
-run the tests with `pnpm run test:e2e:xvfb` instead, which takes the same arguments and gives the browsers a virtual
-1920x1080 display. It needs Xvfb and `xauth`: `sudo apt-get install xvfb xauth` on Debian or Ubuntu.
+player user. Delete `tests/e2e/.data` to start again from nothing.
+Tests run with Foundry's canvas turned off: without a GPU, as in CI, it is drawn in software, which is very slow. A test
+that needs the canvas goes in `tests/e2e/specs/canvas`, which only the projects `chromium-canvas`, `firefox-canvas` and
+`webkit-canvas` run. Write a test there only for what cannot be tested without the canvas. There are none yet; the first
+also needs a job of its own in `.github/workflows/e2e.yml`, so that the others do not wait for it.
+
+Chromium and WebKit run headless. Firefox opens a browser window: Foundry VTT needs WebGL even with the canvas turned off,
+and headless Firefox has none. Without a desktop session (over SSH, in a container, in CI), run it with
+`pnpm run test:e2e:xvfb` instead, which takes the same arguments and gives the browser a virtual 1920x1080 display. It
+needs Xvfb and `xauth`: `sudo apt-get install xvfb xauth` on Debian or Ubuntu.
 
 Start the server with `pnpm run e2e:server` rather than `docker compose` directly: the script first creates the directories the server mounts, which Docker would otherwise
 create as root, and runs Foundry VTT as you, so that it can write to them; otherwise it hangs. The script replaces any
@@ -146,9 +153,5 @@ allowlist in `tests/e2e/support/fixtures.ts`, each with a comment explaining it.
 
 ## AI Disclosure
 
-This project was scaffolded with [create-fvtt-module](https://github.com/ulenarofmondarth/create-fvtt-module). The
-tooling and configuration it started from were written in part with AI assistance (Claude Opus 5.5 and 5.6) and reviewed by a
-human.
-
-This statement covers the scaffold only, not work added since. Keep, amend or remove it to reflect how this project is
-developed.
+This project is developed with AI assistance (Claude Opus 5.5 and 5.6): its code, tests, configuration and documentation
+are written in part by AI. All changes are reviewed by a human.

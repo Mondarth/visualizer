@@ -56,6 +56,8 @@ export interface GameMockOptions {
   modules?: Record<string, { active: boolean; title?: string; api?: unknown }>;
   /** Initial stored setting values, keyed by `namespace.key`. */
   settings?: Record<string, unknown>;
+  /** The ID of the game system. */
+  system?: string;
 }
 
 /**
@@ -64,23 +66,29 @@ export interface GameMockOptions {
  * @returns The mock `game`
  */
 export function createGameMock(options: GameMockOptions = {}) {
-  const { isGM = true, modules = {}, settings = {} } = options;
+  const { isGM = true, modules = {}, settings = {}, system = 'dnd5e' } = options;
   const stored = new Map<string, unknown>(Object.entries(settings));
   const defaults = new Map<string, unknown>();
+  const listeners = new Map<string, (value: unknown) => void>();
 
   return {
-    user: isGM === null ? null : { isGM },
+    system: { id: system },
+    user: isGM === null ? null : { id: isGM ? 'gm' : 'player', name: 'Me', isGM },
     modules: new Map(Object.entries(modules)),
     settings: {
-      register: vi.fn((namespace: string, key: string, data: { default?: unknown }): void => {
-        defaults.set(`${namespace}.${key}`, data.default);
-      }),
+      register: vi.fn(
+        (namespace: string, key: string, data: { default?: unknown; onChange?: (value: unknown) => void }): void => {
+          defaults.set(`${namespace}.${key}`, data.default);
+          if (data.onChange) listeners.set(`${namespace}.${key}`, data.onChange);
+        },
+      ),
       get: vi.fn((namespace: string, key: string): unknown => {
         const id = `${namespace}.${key}`;
         return stored.has(id) ? stored.get(id) : defaults.get(id);
       }),
       set: vi.fn((namespace: string, key: string, value: unknown): Promise<unknown> => {
         stored.set(`${namespace}.${key}`, value);
+        listeners.get(`${namespace}.${key}`)?.(value);
         return Promise.resolve(value);
       }),
     },
@@ -110,7 +118,7 @@ export function installFoundryMocks(options: FoundryMockOptions = {}) {
   const ui: { notifications: Record<'info' | 'warn' | 'error', Mock> } = {
     notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
-  const config = { debug: { hooks: debugHooks } };
+  const config = { debug: { hooks: debugHooks }, queries: {} as Record<string, (data: unknown) => unknown> };
 
   vi.stubGlobal('Hooks', hooks);
   vi.stubGlobal('game', game);

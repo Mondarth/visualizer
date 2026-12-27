@@ -85,8 +85,9 @@ jobs:
       - name: Start Foundry VTT
         run: pnpm run e2e:server --wait-timeout 300
 
-      # Firefox runs headed, for WebGL (see playwright.config.ts), so it needs a display: the script gives it a
-      # virtual 1920x1080 one, comfortably larger than the 1280x800 viewport plus the browser's frame.
+      # Without Foundry's canvas, which is very slow without a GPU. Tests that need it are in projects of their own (see
+      # playwright.config.ts), named `*-canvas`: once there are any, run those in a separate job. Chromium and WebKit run
+      # headless. Firefox opens a window, so the script gives it a virtual display.
       - name: Run Playwright
         run: pnpm run test:e2e:xvfb --project=${{ matrix.browser }}
 

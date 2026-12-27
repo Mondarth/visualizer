@@ -1,0 +1,187 @@
+import { screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { ActivityDiagramApp } from '@module/apps/activity-diagram-app';
+import { registerMenuEntries } from '@module/apps/menu-entries';
+import { DocumentSheetV2Mock } from '../../mocks/application';
+import { bless, createGuarded, createItem, english, petrifyingGaze } from '../../mocks/dnd5e';
+import { installFoundryMocks } from '../../mocks/foundry';
+
+interface Control {
+  label: string;
+  onClick: () => void;
+}
+
+const install = (system = 'dnd5e'): ReturnType<typeof installFoundryMocks> => {
+  const mocks = installFoundryMocks({ system });
+  mocks.game.i18n.localize.mockImplementation(english);
+  mocks.game.i18n.format.mockImplementation(english);
+  return mocks;
+};
+
+describe('ActivityDiagramApp', () => {
+  beforeEach(() => {
+    install();
+    document.body.replaceChildren();
+  });
+
+  test('draws every machine of the activity, and leaves nothing behind when closed', async () => {
+    const app = new ActivityDiagramApp(createItem([bless]));
+    document.body.append(app.element);
+    await app.render();
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('img').map(image => image.getAttribute('aria-label'))).toEqual([
+        'Source',
+        'Each target',
+        'Effect: Blessed',
+        'Source: Concentration',
+      ]);
+    });
+    expect(screen.getByText('while active: Saving throws + 1d4')).toBeInTheDocument();
+    expect(screen.getByText("⏳ Target's owner or GM to apply")).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(app.title).toBe('State Diagram: Bless');
+
+    // Rendering again replaces the diagrams instead of adding to them.
+    await app.render();
+    expect(app.element.querySelectorAll('.diagrams')).toHaveLength(1);
+
+    const { element } = app;
+    await app.close();
+    await waitFor(() => {
+      expect(element.querySelector('.diagrams')).toBeNull();
+    });
+  });
+
+  test('offers a choice between several activities', async () => {
+    const app = new ActivityDiagramApp(createItem([bless, petrifyingGaze]));
+    document.body.append(app.element);
+    await app.render();
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Activity' }), 'First Save');
+    expect(await screen.findByRole('img', { name: 'Effect: Restrained' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Effect: Blessed' })).toBeNull();
+    await app.close();
+  });
+
+  test('a panel can be collapsed, and stays so for the next activity', async () => {
+    const app = new ActivityDiagramApp(createItem([bless, petrifyingGaze]));
+    document.body.append(app.element);
+    await app.render();
+    const panels = (): Record<string, boolean> =>
+      Object.fromEntries(
+        [...document.querySelectorAll('details')].map(panel => [
+          panel.querySelector('summary')?.textContent ?? '',
+          panel.open,
+        ]),
+      );
+
+    await userEvent.click(screen.getByText('Each target'));
+    await waitFor(() => {
+      expect(panels()).toMatchObject({ Source: true, 'Each target': false, 'Effect: Blessed': true });
+    });
+
+    await userEvent.selectOptions(screen.getByRole('combobox'), 'First Save');
+    expect(panels()).toEqual({
+      'Players who can see this': false,
+      Source: true,
+      'Each target': false,
+      'Effect: Restrained': true,
+    });
+
+    await userEvent.click(screen.getByText('Each target'));
+    await waitFor(() => {
+      expect(panels()).toMatchObject({ 'Each target': true });
+    });
+    await app.close();
+  });
+});
+
+describe('registerMenuEntries', () => {
+  const entriesFor = (shown: unknown, system?: string): Control[][] => {
+    const { hooks } = install(system);
+    registerMenuEntries();
+    const header: Control[] = [];
+    const context: Control[] = [];
+    hooks.run('getHeaderControlsApplicationV2', new DocumentSheetV2Mock({ document: shown }), header);
+    hooks.run('dnd5e.getItemContextOptions', shown, context);
+    return [header, context];
+  };
+
+  test("opens the diagram from an item's own sheet, and from its menu in an actor's", () => {
+    const render = vi.spyOn(ActivityDiagramApp.prototype, 'render').mockResolvedValue(undefined as never);
+    const entries = entriesFor(createItem([bless]));
+    expect(entries.map(menu => menu.map(({ label }) => english(label)))).toEqual([
+      ['Show State Diagram'],
+      ['Show State Diagram'],
+    ]);
+    for (const { onClick } of entries.flat()) onClick();
+    expect(render.mock.calls).toEqual([[{ force: true }], [{ force: true }]]);
+  });
+
+  test('is not offered anywhere else', () => {
+    expect(entriesFor(createItem([]))).toEqual([[], []]);
+    expect(entriesFor({ name: 'An actor' })).toEqual([[], []]);
+    expect(entriesFor(createItem([bless]), 'pf2e')).toEqual([[], []]);
+  });
+
+  test('is offered to a player who may observe the item, or was granted access to it or its actor', () => {
+    const offered = (guarded: object): boolean => {
+      const { hooks } = installFoundryMocks({ isGM: false });
+      registerMenuEntries();
+      const options: Control[] = [];
+      hooks.run('dnd5e.getItemContextOptions', Object.assign(createItem([bless]), guarded), options);
+      return options.length > 0;
+    };
+    const granted = Object.assign(createGuarded(), { viewers: ['player'] });
+    expect(offered(createGuarded())).toBe(false);
+    expect(offered(createGuarded(['player']))).toBe(true);
+    expect(offered(granted)).toBe(true);
+    expect(offered(createGuarded([], granted))).toBe(true);
+    expect(offered(createGuarded([], createGuarded()))).toBe(false);
+  });
+
+  test('is offered on the chat card of what was used', () => {
+    const render = vi.spyOn(ActivityDiagramApp.prototype, 'render').mockResolvedValue(undefined as never);
+    const { hooks, game } = install();
+    const cards = new Map([
+      ['used', { getAssociatedItem: () => createItem([bless]) }],
+      ['deleted', { getAssociatedItem: () => undefined }],
+    ]);
+    Object.assign(game, { messages: cards });
+    registerMenuEntries();
+    const options: { visible: (li: HTMLElement) => boolean; onClick: (event: null, li: HTMLElement) => void }[] = [];
+    hooks.run('getChatMessageContextOptions', {}, options);
+    const element = (messageId: string): HTMLElement => {
+      const shown = document.createElement('li');
+      shown.dataset['messageId'] = messageId;
+      return shown;
+    };
+    expect(['used', 'deleted', 'unknown'].map(id => options[0]?.visible(element(id)))).toEqual([true, false, false]);
+    options[0]?.onClick(null, element('used'));
+    expect(render).toHaveBeenCalledOnce();
+  });
+});
+
+test('a GM decides who sees an item, and the window of whoever may no longer closes', async () => {
+  const { hooks, game } = install();
+  Object.assign(game, { users: [{ id: 'player', name: 'Player', isGM: false }] });
+  const item = createItem([bless]);
+  const app = new ActivityDiagramApp(item);
+  document.body.replaceChildren(app.element);
+  await app.render();
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Player', hidden: true }));
+  expect((item as unknown as ReturnType<typeof createGuarded>).viewers).toEqual(['player']);
+
+  registerMenuEntries();
+  Object.assign(foundry.applications, { instances: new Map([['diagram', app]]) });
+  const close = vi.spyOn(app, 'close');
+  Object.assign(game, { user: { id: 'player', isGM: false } });
+  hooks.run('updateItem');
+  expect(close).not.toHaveBeenCalled();
+  Object.assign(item, { viewers: [] });
+  hooks.run('updateItem');
+  expect(close).toHaveBeenCalledOnce();
+});

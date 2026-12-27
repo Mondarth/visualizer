@@ -1,0 +1,81 @@
+<script lang="ts">
+  import { SvelteSet } from 'svelte/reactivity';
+
+  import type { Localize } from '@module/lib/localize';
+  import { LANG } from '@module/lib/localize';
+  import type { MachineDefinition } from '@module/model/definition';
+  import type { AccessControl } from '@module/access/access';
+  import { createDescriber } from '@module/diagram/describe';
+  import AccessPanel from './AccessPanel.svelte';
+  import StateDiagram from './StateDiagram.svelte';
+
+  /** An activity, described. */
+  interface Described {
+    id: string;
+    name: string;
+    machines: MachineDefinition[];
+  }
+
+  interface Props {
+    activities: Described[];
+    /** Who may see the item's diagrams, for a GM to decide. */
+    access?: AccessControl | undefined;
+    text: Localize;
+  }
+
+  const { activities, access, text }: Props = $props();
+
+  let chosen = $state<string>();
+  const activity = $derived(activities.find(({ id }) => id === chosen) ?? activities[0]);
+  // By label, so that hiding what happens to the targets still holds after choosing another activity.
+  const collapsed = new SvelteSet<string>();
+  const describer = $derived(createDescriber(activity?.machines ?? [], text));
+</script>
+
+<div class="diagrams">
+  {#if activities.length > 1}
+    <label>
+      {text(`${LANG}.Diagram.Activity`)}
+      <select value={activity?.id} onchange={({ currentTarget }) => (chosen = currentTarget.value)}>
+        {#each activities as { id, name } (id)}
+          <option value={id}>{name}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
+
+  {#if access}<AccessPanel control={access} {text} />{/if}
+
+  {#each activity?.machines ?? [] as definition (definition.id)}
+    <StateDiagram
+      {definition}
+      {describer}
+      {text}
+      bind:expanded={
+        () => !collapsed.has(definition.label),
+        shown => {
+          if (shown) collapsed.delete(definition.label);
+          else collapsed.add(definition.label);
+        }
+      } />
+  {/each}
+</div>
+
+<style>
+  .diagrams {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-height: 0;
+    overflow-y: auto;
+    container-type: size;
+  }
+
+  label {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+</style>

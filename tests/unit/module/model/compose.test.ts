@@ -1,0 +1,106 @@
+import { describe, expect, test } from 'vitest';
+
+import { createDescriber } from '@module/diagram/describe';
+import { layoutMachine } from '@module/diagram/layout';
+import { activityStanding } from '@module/dnd5e/activity-standing';
+import { translateActivity } from '@module/dnd5e/translate-activity';
+import type { ActiveNodes } from '@module/model/compose';
+import { NESTED, nestedId, nestMachines, occupy, onlyRegion, regionOf } from '@module/model/compose';
+import type { MachineDefinition, Wait } from '@module/model/definition';
+import { turn2024 } from '@module/model/definitions/turn-2024';
+import { bless, createActivity, english, petrifyingGaze } from '../../mocks/dnd5e';
+
+const turn = turn2024();
+const host = 'action.underway';
+const translate = (activity: typeof bless): Promise<MachineDefinition[]> =>
+  translateActivity(activity, { ruleset: '2024', text: english });
+const nest = async (activity = bless): Promise<MachineDefinition> =>
+  nestMachines(turn, { host, label: 'Bless', machines: await translate(activity) });
+
+/**
+ * Check that everything a machine refers to is in it, once.
+ * @param definition - The machine
+ */
+function expectWhole(definition: MachineDefinition): void {
+  const { nodes, transitions } = definition;
+  const ids = nodes.map(({ id }) => id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(nodes.flatMap(({ parent: enclosing }) => enclosing ?? []).filter(id => !ids.includes(id))).toEqual([]);
+  expect(transitions.flatMap(({ from, to }) => [from, to]).filter(id => !ids.includes(id))).toEqual([]);
+}
+
+describe('nesting', () => {
+  test('puts every machine of an activity inside the state it runs in', async () => {
+    const nested = await nest();
+    expectWhole(nested);
+    const layout = await layoutMachine(nested, createDescriber([nested], english));
+    const placed = (id: string) => layout.nodes.find(node => node.id === id) ?? expect.fail(id);
+    const [outer, inner] = [placed(host), placed(NESTED)];
+    expect(inner.x).toBeGreaterThan(outer.x);
+    expect(inner.x + inner.width).toBeLessThan(outer.x + outer.width);
+    expect(inner.y + inner.height).toBeLessThan(outer.y + outer.height);
+  });
+
+  test('leaves the machine as it is if there is nothing to nest', () => {
+    expect(nestMachines(turn, { host, label: '', machines: [] })).toBe(turn);
+  });
+
+  test('a region can be shown by itself, with what is nested in it', async () => {
+    const region = regionOf(turn, host) ?? expect.fail();
+    expect(region.id).toBe('action');
+    const only = onlyRegion(await nest(), region);
+    expectWhole(only);
+    const ids = only.nodes.map(({ id }) => id);
+    expect(ids).toEqual(expect.arrayContaining(['action.available', host, NESTED]));
+    expect(ids.filter(id => /^(bonus|acting|waiting|slot)/.test(id))).toEqual([]);
+    expect(regionOf(turn, 'acting')).toBeUndefined();
+  });
+
+  test('what runs in a state takes the place of whatever else its region was in', () => {
+    const active: ActiveNodes = new Map([
+      ['acting', 'certain'],
+      ['action.spent', 'certain'],
+      ['bonus.available', 'certain'],
+    ]);
+    expect([...occupy(turn, active, host, 'possible')]).toEqual([
+      ['acting', 'certain'],
+      ['bonus.available', 'certain'],
+      [host, 'possible'],
+    ]);
+  });
+});
+
+describe('where an activity stands', () => {
+  const attack = createActivity({
+    type: 'attack',
+    uuid: 'Item.axe.Activity.attack',
+    attack: { type: { value: 'melee' } },
+    labels: { damages: [{ formula: '1d10', damageType: 'slashing' }] },
+  });
+  const cases: [string, typeof bless, Wait | undefined, string][] = [
+    ['an attack to be rolled', attack, { role: 'source', for: 'roll' }, 'attacking'],
+    ['damage to be rolled', attack, { role: 'source', for: 'damage' }, 'hit.apply'],
+    ['a save to be rolled', petrifyingGaze, { role: 'target', for: 'roll' }, 'resisting'],
+    ['an area to be placed', petrifyingGaze, { role: 'source', for: 'placement' }, 'placing'],
+    ['effects to be applied', bless, { role: 'target', for: 'application' }, 'apply'],
+    ['nothing left', bless, undefined, 'done'],
+  ];
+  test.each(cases)('%s', async (_case, activity, wait, step) => {
+    const machines = await translate(activity);
+    const { active, focus: shown } = activityStanding(machines, wait);
+    expect(shown?.split('/').at(-1)).toBe(step);
+    const nodes = nestMachines(turn, { host, label: '', machines }).nodes.map(({ id }) => id);
+    expect([...active.keys()].filter(id => !nodes.includes(id))).toEqual([]);
+  });
+
+  test('concentration lasts while the activity goes on', async () => {
+    const machines = await translate(bless);
+    const concentration = machines.find(({ id }) => id.includes('concentration')) ?? expect.fail();
+    const { active } = activityStanding(machines, { role: 'target', for: 'application' });
+    expect(active.get(nestedId(concentration.id, 'concentrating'))).toBe('certain');
+  });
+
+  test('there is nothing to stand in without machines', () => {
+    expect(activityStanding([], undefined)).toEqual({ active: new Map() });
+  });
+});

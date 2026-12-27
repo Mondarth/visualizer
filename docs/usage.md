@@ -15,9 +15,83 @@ https://github.com/Mondarth/visualizer/releases/latest/download/module.json
 
 Then enable **Mondarth Visualizer** in your world under **Manage Modules**.
 
+## State diagrams
+
+Right-click an item that can be used, such as a spell, weapon or feature, on a character's sheet, and choose **Show State
+Diagram**. It is also in the menu in the header of the item's own sheet. The window shows, as UML state diagrams:
+
+- **Source**: what using the item costs, and what it starts.
+- **Each target**: attack rolls, saving throws, damage and effects, for each target separately.
+- **Effect**: what each effect changes while it lasts, and what ends it.
+- **Concentration**, for spells that need it.
+
+Click the name of a diagram to hide or show it. A diagram larger than the window scrolls within its own panel.
+
+A state outlined in colour, with an hourglass, waits for a person. If the item has several activities, choose between them
+at the top. The diagrams show how the item is set up, and cannot be edited.
+
+The chat card of a used item has **Show State Diagram** in its menu too.
+
+## Following turns
+
+During a combat, open the **Combat Encounters** tab and click the hourglass at the top (**Show Turns**). The window follows
+the combat as people play. For each combatant it shows:
+
+- Whether the **Action**, **Bonus Action** and **Reaction** are available or spent. A dashed outline means *maybe spent*: what
+  was seen can be explained in more than one way.
+- The **attacks left** in an Attack action that has begun, and the **extra attacks** that can be made, or were, such as
+  those of Cleave or Polearm Master.
+- What was used since the combatant's turn began, what each attack can have been made with, and who a use is waiting for.
+- The state diagrams of the turn and of the Reaction, with the current states coloured.
+
+### What is being used
+
+When a combatant begins to use something, such as an attack with a weapon or a spell, its state diagrams appear inside the
+state of the turn in which it is carried out. An attack with a Javelin, for example, appears in *Attack action open*. They
+show how far it has got: waiting for the attack roll, then for the damage, and so on. Once it is over they stay for three
+seconds, and then the turn is shown as it was.
+
+The diagram keeps the most recent state in view. Two options at the top of the window change this, for you alone:
+
+Focus on the current action
+: While something is being used, only the part of the turn it belongs to is shown, such as the Action with the attack in it.
+  The whole turn returns when it is over.
+
+Do not follow actions
+: The diagrams stay where you scrolled them.
+
+The module only watches. It never prevents anything, so more can be spent than there is: that shows as, for example,
+*2 of 1 spent*.
+
+Good to know:
+
+- A GM has to be connected, as the GM's Foundry keeps the record. What happens without one is not recorded.
+- It follows the 2024 rules. Movement and object interactions are not followed.
+- Without midi-qol, an activity counts as over once its damage is rolled, as dnd5e does not record whether it was applied. A
+  save counts as waiting until as many saves as there are targets were rolled from the card.
+- What was used in a private roll is not shown, so its diagrams are not either.
+- An action used in somebody else's turn counts as a Reaction.
+- No other module is needed. Where midi-qol or Cauldron of Automation Tools is active, what they know is used as well.
+
+## Who sees what
+
+A GM sees everything. Players see the diagrams and turns only of actors and items that they are an Observer or Owner of, so
+in general nothing of their enemies.
+
+A GM can make exceptions: open **Players who can see this** in an item's diagram window, or below a combatant in the turns
+window, and tick the players. For an actor that covers its turns and all its items; for an item, that item only. Whoever is
+an observer or owner is ticked already, and can only be changed through Foundry's ownership settings. Items in a compendium
+go by the ownership of the compendium.
+
+:::{note}
+This decides what the module shows. Foundry itself sends actors and chat cards to every player's browser, so it does not
+keep them from somebody who goes looking there.
+:::
+
 ## Settings
 
-The module has no settings yet.
+The two options of the **Turns** window are also in Foundry's **Configure Settings**, under Mondarth Visualizer. Each user has
+their own: **Focus on the current action** and **Do not follow actions**. Both are off at first.
 
 ## The API
 

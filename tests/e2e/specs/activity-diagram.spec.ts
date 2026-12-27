@@ -1,0 +1,84 @@
+import { expect, test } from '../support/fixtures';
+import { joinAs, USERS } from '../support/foundry';
+
+test('the state diagram of Bless opens from its sheet', async ({ page }) => {
+  await joinAs(page, USERS.gm);
+
+  // Bless from dnd5e's own 2024 spells, shown without adding anything to the world.
+  await page.evaluate(async () => {
+    const spells = game.packs.get('dnd5e.spells24');
+    const entry = (await spells?.getIndex())?.find(({ name }) => name === 'Bless');
+    const bless = entry && (await spells?.getDocument(entry._id));
+    if (!(bless instanceof Item)) throw new Error('Bless is not in dnd5e.spells24');
+    const { sheet } = bless;
+    if (!(sheet instanceof foundry.applications.api.ApplicationV2))
+      throw new Error('The sheet is not an ApplicationV2');
+    await sheet.render({ force: true });
+  });
+
+  await page.getByRole('button', { name: 'Toggle Controls' }).last().click();
+  await page.getByText('Show State Diagram').click();
+
+  for (const name of ['Source', 'Each target', 'Effect: Blessed', 'Source: Concentration']) {
+    await expect(page.getByRole('img', { name, exact: true })).toBeVisible();
+  }
+  await expect(page.getByText('while active: Saving throws + 1d4')).toBeVisible();
+});
+
+test("the diagram opens from the item's menu on a character sheet, and fits a small window", async ({ page }) => {
+  await joinAs(page, USERS.gm);
+
+  await page.evaluate(async () => {
+    const spells = game.packs.get('dnd5e.spells24');
+    const entry = (await spells?.getIndex())?.find(({ name }) => name === 'Bless');
+    const bless = entry && (await spells?.getDocument(entry._id));
+    if (!(bless instanceof Item)) throw new Error('Bless is not in dnd5e.spells24');
+    // `character` is a type that dnd5e adds.
+    const actor = await Actor.create({
+      name: 'Diagram Tester',
+      type: 'character' as 'base',
+      items: [bless.toObject()],
+    });
+    const sheet = actor?.sheet;
+    if (!(sheet instanceof foundry.applications.api.ApplicationV2)) throw new Error('The actor has no sheet');
+    await sheet.render({ force: true });
+    sheet.changeTab('spells', 'primary');
+  });
+
+  try {
+    await page.locator('[data-item-id]').getByText('Bless', { exact: true }).click({ button: 'right' });
+    await page.getByText('Show State Diagram').click();
+    const diagram = page.locator('[id^="mondarth-visualizer-activity-"]');
+    await expect(diagram.getByRole('img')).toHaveCount(4);
+
+    await page.evaluate(() => {
+      const app = [...foundry.applications.instances.values()].find(({ id }) =>
+        id.startsWith('mondarth-visualizer-activity-'),
+      );
+      app?.setPosition({ left: 10, top: 10, width: 300, height: 260 });
+    });
+
+    // The largest diagram scrolls both ways within its panel, and the panel fits in the window.
+    const area = diagram.locator('details').last().locator('div');
+    await expect
+      .poll(() =>
+        area.evaluate(({ scrollWidth, clientWidth, scrollHeight, clientHeight }) => [
+          scrollWidth > clientWidth,
+          scrollHeight > clientHeight,
+          clientHeight < 260,
+        ]),
+      )
+      .toEqual([true, true, true]);
+
+    const target = diagram.getByRole('img', { name: 'Each target' });
+    await diagram.getByText('Each target', { exact: true }).click();
+    await expect(target).toBeHidden();
+    await diagram.getByText('Each target', { exact: true }).click();
+    await expect(target).toBeVisible();
+  } finally {
+    await page.evaluate(async () => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      await game.actors.getName('Diagram Tester')?.delete();
+    });
+  }
+});

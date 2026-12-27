@@ -16,8 +16,8 @@ export const USERS = { gm: 'Gamemaster', player: 'E2E Player' } as const;
 /**
  * Log in to the active world and wait until Foundry has finished loading.
  *
- * Locators here follow Foundry's own v14 templates (`templates/setup/parts/join-form.hbs`). The user is typed into a
- * text field, which has no accessible name, so it is found by its form field name.
+ * Locators here follow Foundry's own v14 templates (`templates/setup/parts/join-form.hbs`). The user is chosen
+ * from a list whose label is only an icon, so it is found by its form field name.
  * @param page - The page to log in with
  * @param userName - Name of the Foundry user to join as
  */
@@ -25,7 +25,7 @@ export async function joinAs(page: Page, userName: string): Promise<void> {
   // A user stays marked as active for a moment after their previous session closes, and cannot join until then.
   await expect(async () => {
     await page.goto('/join');
-    await page.locator('input[name="username"]').fill(userName);
+    await page.locator('select[name="userId"]').selectOption({ label: userName });
     await page.getByRole('button', { name: 'Join Game Session' }).click();
     await page.waitForURL('**/game', { timeout: 5_000 });
   }).toPass({ timeout: 30_000 });

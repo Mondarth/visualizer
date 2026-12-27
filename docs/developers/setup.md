@@ -26,7 +26,8 @@ package lays it out. If the module gains other folders that Foundry VTT loads, s
    pnpm build
    ```
 
-3. Start Foundry VTT on <http://localhost:30000>:
+3. Start Foundry VTT, on <http://foundrymoddev1:30003> unless you change `FOUNDRY_HOSTNAME` and `FOUNDRY_PORT` in
+   `.foundryvtt/.env`:
 
    ```sh
    pnpm serve:vtt
@@ -50,7 +51,7 @@ package lays it out. If the module gains other folders that Foundry VTT loads, s
    pnpm dev
    ```
 
-   Open <http://localhost:31002> rather than port 30000. The development server serves the module straight from `src/`
+   Open <http://localhost:31002> rather than Foundry VTT's own port. The development server serves the module straight from `src/`
    and passes everything else on to Foundry VTT.
 
    The host name the development server answers to (besides `localhost`) and the two ports default to the values in
@@ -58,8 +59,11 @@ package lays it out. If the module gains other folders that Foundry VTT loads, s
    `.pdt/mount.json`, which is ignored by {program}`git`. Every key is optional:
 
    ```json
-   { "hostname": "my-dev-box", "ports": { "base": 30000, "dev": 31002 } }
+   { "hostname": "my-dev-box", "ports": { "base": 30003, "dev": 31002 } }
    ```
+
+   `ports.base` must be the port Foundry VTT is published on (`FOUNDRY_PORT`), or the development server passes requests on
+   to the wrong server.
 
    Set the `PDT_MOUNT_CONFIG` environment variable to read the settings from a different file; a relative path is
    resolved from the directory containing `vite.config.ts`.

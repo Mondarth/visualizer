@@ -1,0 +1,110 @@
+/**
+ * The parts of dnd5e's documents that this module reads. dnd5e publishes no types, so these describe what its 6.1 source
+ * provides on prepared documents. Everything read from dnd5e goes through here.
+ */
+
+export interface Dnd5eEffect {
+  uuid: string;
+  name: string;
+  statuses: ReadonlySet<string>;
+  duration: { value: number | null };
+  system: { changes?: { key: string; type: string; value: unknown }[] };
+}
+
+export interface Dnd5eActivity {
+  id: string;
+  uuid: string;
+  type: string;
+  name: string;
+  consumption: { targets: { type: string; target: string; value: string }[] };
+  requiresSpellSlot: boolean;
+  requiresConcentration: boolean;
+  target: { prompt: boolean; template: { type: string } };
+  /** `getEffect` looks up effects kept in a compendium, so may have to wait for them. `onSave` is on `save` activities. */
+  effects: {
+    getEffect: () => Dnd5eEffect | null | undefined | Promise<Dnd5eEffect | null | undefined>;
+    onSave?: boolean;
+  }[];
+  labels: { damages?: { formula?: string; damageType: string | null }[] };
+  activation?: { type: string | null };
+  /** On `attack` activities. */
+  attack?: { type: { value: string } };
+  /** On `save` activities. */
+  save?: { ability: ReadonlySet<string>; dc: { value: number | null } };
+  /** `onSave` is on `save` activities. */
+  damage?: { onSave?: string };
+}
+
+export interface Dnd5eItem {
+  uuid: string;
+  name: string;
+  system: {
+    activities?: Iterable<Dnd5eActivity> & { size: number };
+    source?: { rules?: string };
+    identifier?: string;
+    /** On weapons. */
+    attackType?: string | null;
+    mastery?: string;
+    type?: { baseItem?: string };
+  };
+}
+
+/**
+ * View a document as a dnd5e item.
+ * @param document - Any document
+ * @returns The same document, or `undefined` if it is not an item with activities
+ */
+export function asDnd5eItem(document: unknown): Dnd5eItem | undefined {
+  if (!(document instanceof Item)) return undefined;
+  const candidate = document as unknown as Dnd5eItem;
+  return (candidate.system.activities?.size ?? 0) > 0 ? candidate : undefined;
+}
+
+/** The message types that show something being used are `usage`, for its card, and `attack`, for a roll. */
+export interface Dnd5eMessage {
+  id: string;
+  uuid: string;
+  type: string;
+  /** The users it is limited to. Everybody, if empty. */
+  whisper: string[];
+  blind: boolean;
+  speaker: { actor?: string | null; token?: string | null };
+  rolls: { total?: number; isCritical?: boolean; isFumble?: boolean; options?: { mastery?: string } }[];
+  system: {
+    activity?: { id: string; type: string };
+    item?: { id: string; name: string; type: string; uuid: string; properties?: Set<string> };
+    activation?: { type: string | null };
+    concentration?: string | null;
+    deltas?: { actor?: { keyPath: string }[] } | null;
+    effects?: string[];
+    mastery?: string | null;
+    mode?: string | null;
+    /** The card an attack was rolled from. */
+    origin?: { id: string } | null;
+    targets?: { actor: string; ac: number | null; name: string; token: string }[];
+  };
+  getAssociatedActivity: () => Dnd5eActivity | undefined;
+  getAssociatedItem: () => Dnd5eItem | undefined;
+}
+
+export interface Dnd5eActor {
+  uuid: string;
+  items: Iterable<{ system: { identifier?: string } }>;
+  effects: Iterable<{
+    id: string;
+    origin: string | null;
+    system: { origin?: { message?: string | null } | null };
+    _stats: { duplicateSource?: string | null };
+  }>;
+  system: { attributes?: { hp?: { value?: number | null } } };
+}
+
+/**
+ * Find what an actor has that may matter to its turn.
+ * @param actor - Any actor
+ * @returns The dnd5e identifiers of its features and other items
+ */
+export function featuresOf(actor: Actor.Implementation): Set<string> {
+  const { items } = actor as unknown as Dnd5eActor;
+  return new Set([...items].flatMap(({ system }) => system.identifier || []));
+}
