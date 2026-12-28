@@ -27,6 +27,8 @@ export interface TurnState {
   attacksLeft?: { min: number; max: number };
   /** Whether attacks were made with an Attack action that allows an unknown number. */
   attacksUncounted: boolean;
+  /** Whether the combatant is carrying out its Multiattack in this turn, or has. */
+  multiattackEngaged: boolean;
   /** The conditional regions of the turn that the combatant can use, or was seen to. */
   accessible: Set<string>;
   uses: (RecordedUse & { ownTurn: boolean; ways?: AttackWay[] })[];
@@ -184,6 +186,7 @@ export function computeTurnState(input: TurnInput): TurnState {
       ...(waysOf.has(use.id) && { ways: waysOf.get(use.id) ?? [] }),
     })),
     attacksUncounted: uncounted,
+    multiattackEngaged: current && run !== undefined,
     accessible,
     extras,
     active: new Map(),
@@ -198,6 +201,8 @@ export function computeTurnState(input: TurnInput): TurnState {
     const inRun =
       run?.hosts.get(last.id) ??
       (plan && last.kind === 'begun' && inOwnTurn(last) ? hostInMultiattack(plan, run, last) : undefined);
+    // One of its attacks engages it from the moment it is begun.
+    if (current && inRun !== undefined) state.multiattackEngaged = true;
     state.latest = {
       use: last,
       ...(inRun === undefined

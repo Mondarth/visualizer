@@ -97,6 +97,8 @@
       const action = goesOn ? regionOf(definition, ATTACKING) : undefined;
       return action ? onlyRegion(definition, action) : definition;
     }
+    // As the turn ends, what was being used can outlast the state it was in for a moment.
+    if (!definition.nodes.some(({ id }) => id === host)) return definition;
     const nested = nestMachines(definition, { host, label, machines: machines ?? [] });
     const region = focusOnAction ? regionOf(definition, host) : undefined;
     return region ? onlyRegion(nested, region) : nested;

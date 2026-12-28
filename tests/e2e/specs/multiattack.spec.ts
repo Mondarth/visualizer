@@ -49,7 +49,9 @@ test("a Black Bear's Multiattack keeps the Attack action open for two Rend attac
     const turns = page.locator('#mondarth-visualizer-turns');
     const state = (id: string): ReturnType<typeof turns.locator> => turns.locator(`[data-node="${id}"]`);
     const pool = 'action.multiattack.0.0';
-    await expect(state(`${pool}.left-2`)).toBeVisible();
+    // Nothing of the Multiattack shows until it is chosen.
+    await expect(state('action.attacking')).toBeVisible();
+    await expect(state('action.multiattack')).toHaveCount(0);
     // A bear has neither spell slots nor a weapon with Cleave.
     await expect(state('slot')).toHaveCount(0);
     await expect(state('grant.cleave')).toHaveCount(0);

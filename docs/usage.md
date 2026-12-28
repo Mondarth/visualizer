@@ -69,8 +69,8 @@ Hide inaccessible activities
 
 ### Multiattack
 
-A monster's Multiattack opens the Attack action, which stays open until the attacks it allows are made. Inside it, each kind
-of attack counts down: *2 left*, *1 left*, *Spent*. Something that takes the place of two attacks counts for two. Where the
+A monster's Multiattack opens the Attack action, which stays open until the attacks it allows are made. Once it is
+engaged, each kind of attack counts down inside it: *2 left*, *1 left*, *Spent*. Something that takes the place of two attacks counts for two. Where the
 monster has a choice, the options are shown until its attacks tell which it took.
 
 What a Multiattack allows is read from its description, which has to be worded as in the 2024 rules. The number of attacks is

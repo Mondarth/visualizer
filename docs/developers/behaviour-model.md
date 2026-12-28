@@ -150,7 +150,8 @@ is shown: attacks are attributed by the rules alone, and `TurnState.accessible` 
 **A Multiattack is a plan, not a number.** `readMultiattack` (`src/module/dnd5e/read-multiattack.ts`) turns the description
 into a `MultiattackPlan`: routines of pools of attacks, and replacements that cost one or more of them. `followMultiattack`
 matches what is used with it, keeping every explanation that fits. The uses it explains are paid for by one Action, and are
-left out of the attribution of attacks. `multiattackMachine` draws it, inside the state of the Attack action.
+left out of the attribution of attacks. `multiattackMachine` draws it, inside the state of the Attack action, once
+`TurnState.multiattackEngaged` says that it is being carried out.
 
 **What matters to a state is read from the machine.** `factsAt` (`src/module/model/facts.ts`) collects what a state's
 transitions depend on and change, and `readFact` (`src/module/dnd5e/read-fact.ts`) says how that stands. A new guard therefore

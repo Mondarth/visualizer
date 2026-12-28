@@ -80,8 +80,15 @@ describe('a Multiattack', () => {
       { pools: [{ items: [{ name: 'Bite', ids: ['bite'] }], optional: true }, { count: 1 }], replacements: [] },
     ],
   };
-  const machine = turn2024(undefined, { accessible: new Set(), multiattack: { plan, text: english } });
+  const machine = turn2024(undefined, { accessible: new Set(), multiattack: { plan, engaged: true, text: english } });
   const first = 'action.multiattack.0.0.left-2';
+
+  test('does not show what goes on in it before it is engaged, only how it begins', () => {
+    const before = turn2024(undefined, { accessible: new Set(), multiattack: { plan, engaged: false, text: english } });
+    expectWhole(before);
+    expect(before.nodes.filter(({ parent }) => parent === 'action.attacking')).toEqual([]);
+    expect(before.transitions.find(({ id }) => id === 'action.multiattack-begin')?.to).toBe('action.attacking');
+  });
 
   test('counts down inside the Attack action, by as much as each use costs', async () => {
     expectWhole(machine);

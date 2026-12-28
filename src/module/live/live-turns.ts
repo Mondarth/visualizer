@@ -153,7 +153,7 @@ export class LiveTurns {
       );
       const abilities = { features, capabilities };
       const { accessible } = state;
-      const multiattack = plan && { plan, text: localize };
+      const multiattack = plan && { plan, engaged: state.multiattackEngaged, text: localize };
       // A player is not told what an enemy's data says.
       const aims = game.user?.isGM ? (latest?.use.targets ?? []) : [];
       const context: FactContext = {

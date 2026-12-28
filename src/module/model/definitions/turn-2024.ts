@@ -296,8 +296,16 @@ export interface TurnOptions {
   accessible: ReadonlySet<string>;
   /** Whether to show those it cannot use, as unavailable. */
   showInaccessible?: boolean;
-  /** What the actor's Multiattack allows, if it has one, and the text to describe it with. */
-  multiattack?: { plan: MultiattackPlan; text: Localize } | undefined;
+  /** The actor's Multiattack, if it has one. */
+  multiattack?:
+    | {
+        /** What it allows. */
+        plan: MultiattackPlan;
+        /** Whether it is being carried out. What goes on in it is not shown before. */
+        engaged: boolean;
+        text: Localize;
+      }
+    | undefined;
 }
 
 /**
@@ -319,8 +327,11 @@ export function turn2024(
     if (accessible.has(id)) return [build()];
     return showInaccessible ? [unavailable(id, label)] : [];
   };
+  const inMultiattack = multiattack?.engaged
+    ? multiattackMachine(multiattack.plan, multiattack.text)
+    : multiattack && { nodes: [], transitions: [] };
   const regions = [
-    actionRegion(attacks, multiattack && multiattackMachine(multiattack.plan, multiattack.text)),
+    actionRegion(attacks, inMultiattack),
     ...region('bonus', text('BonusAction'), () => bonusAction),
     ...extraGrants.flatMap(grant => {
       const uses = options.filter(option => option.grant.id === grant.id);

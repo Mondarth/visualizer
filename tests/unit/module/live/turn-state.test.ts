@@ -15,7 +15,11 @@ const stateOf = (uses: TurnInput['uses'], features: string[] = [], input: Partia
   const state = computeTurnState({ uses, features: new Set(features), recorded: {}, current: true, ...input });
   // Whatever is active has to be in the diagram.
   const shown = { accessible: state.accessible, showInaccessible: true };
-  const multiattack = input.multiattack && { plan: input.multiattack, text: english };
+  const multiattack = input.multiattack && {
+    plan: input.multiattack,
+    engaged: state.multiattackEngaged,
+    text: english,
+  };
   const nodes = new Set(turn2024({ features: new Set(features) }, { ...shown, multiattack }).nodes.map(({ id }) => id));
   expect([...state.active.keys()].filter(id => !nodes.has(id))).toEqual([]);
   return state;
@@ -176,6 +180,20 @@ describe('a Multiattack', () => {
     expect(inner(done)).toEqual(['action.spent certain']);
     // One more than it allows is not explained by anything.
     expect(run(bear, opener, attack('1'), attack('2'), attack('3')).uses.at(-1)?.ways).toEqual([]);
+  });
+
+  test('is engaged by itself or one of its attacks, and by nothing else', () => {
+    const dragon = planOf('The dragon makes three Rend attacks. It can replace one attack with a use of Sleep Breath.');
+    const now = opener.turn;
+    const engaged = (uses: RecordedUse[], input: Partial<TurnInput> = {}): boolean =>
+      stateOf(uses, [], { multiattack: dragon, now, ...input }).multiattackEngaged;
+    expect(engaged([])).toBe(false);
+    expect(engaged([other('breath', 'Sleep Breath')])).toBe(false);
+    expect(engaged([other('dash', 'Dash')])).toBe(false);
+    expect(engaged([opener])).toBe(true);
+    expect(engaged([attack('1')])).toBe(true);
+    expect(engaged([{ ...attack('1'), kind: 'begun' }])).toBe(true);
+    expect(engaged([opener], { current: false, now: during.turn })).toBe(false);
   });
 
   test('is recognized by its attacks if it was not declared', () => {
