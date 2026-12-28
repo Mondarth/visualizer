@@ -35,7 +35,7 @@
     "eslint": "eslint .",
     "prepare": "husky",
     "release": "semantic-release",
-    "serve:vtt": "cd .foundryvtt && mkdir -p data/Data/modules/mondarth-visualizer/dist && touch data/Data/modules/mondarth-visualizer/module.json && HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up -d",
+    "serve:vtt": "cd .foundryvtt && mkdir -p data/Data/modules/mondarth-visualizer/dist && touch data/Data/modules/mondarth-visualizer/module.json && HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose --env-file .env $(test -f .env.local && echo --env-file .env.local) up -d",
     "prettier:format": "prettier --config .prettierrc.json --write \"./src/**/*.{ts,js,mjs,json,scss,css}\"",
     "lint-staged": "lint-staged",
     "lint": "eslint src/",

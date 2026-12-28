@@ -17,12 +17,12 @@ import { z } from 'zod';
 // `.pdt/mount.json` next to this configuration; set `PDT_MOUNT_CONFIG` to read a different file (a relative path is
 // resolved from this directory). The file may supply any subset of the values:
 //
-//   { "hostname": "foundrymoddev1", "ports": { "base": 30003, "dev": 31002 } }
+//   { "hostname": "my-dev-box", "ports": { "base": 30001, "dev": 31002 } }
 const DEFAULTS = {
   // Hostname the dev server is reached under from the browser, in addition to `localhost`.
-  hostname: 'foundrymoddev1',
+  hostname: 'localhost',
   ports: {
-    base: 30003, // Main Foundry server: FOUNDRY_PORT in .foundryvtt/.env.
+    base: 30000, // Main Foundry server: FOUNDRY_PORT, unless .foundryvtt/.env.local sets another.
     dev: 31002, // Vite dev server.
   },
 };

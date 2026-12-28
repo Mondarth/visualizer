@@ -10,7 +10,7 @@ secrets:
 services:
   foundry:
     image: felddy/foundryvtt:${VERSION}
-    # Set in .env. Foundry VTT ties the signed licence to this name: changing it means accepting the licence again.
+    # Set in .env.local, if at all. Foundry VTT ties the signed licence to this name: changing it means accepting the licence again.
     hostname: ${FOUNDRY_HOSTNAME:-localhost}
     # The user Foundry VTT runs as, which must own ./data. The serve:vtt script passes its own.
     user: ${HOST_UID:-1000}:${HOST_GID:-1000}
@@ -34,7 +34,7 @@ services:
       - FOUNDRY_HOT_RELOAD=true
     ports:
       - target: 30000
-        # Set in .env.
+        # Set in .env.local, if at all.
         published: ${FOUNDRY_PORT:-30000}
         host_ip: 0.0.0.0
         protocol: tcp
