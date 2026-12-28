@@ -70,6 +70,47 @@ describe('nesting', () => {
   });
 });
 
+describe('a Multiattack', () => {
+  const plan = {
+    routines: [
+      {
+        pools: [{ count: 2, items: [{ name: 'Rend', ids: ['rend'] }] }],
+        replacements: [{ items: [{ name: 'Sleep Breath', ids: ['breath'] }], cost: 2, times: 1 }],
+      },
+      { pools: [{ items: [{ name: 'Bite', ids: ['bite'] }], optional: true }, { count: 1 }], replacements: [] },
+    ],
+  };
+  const machine = turn2024(undefined, { accessible: new Set(), multiattack: { plan, text: english } });
+  const first = 'action.multiattack.0.0.left-2';
+
+  test('counts down inside the Attack action, by as much as each use costs', async () => {
+    expectWhole(machine);
+    expect(regionOf(machine, first)?.id).toBe('action');
+    const from = machine.transitions.filter(({ from: start }) => start === first);
+    expect(from.map(({ to }) => to)).toEqual(['action.multiattack.0.0.left-1', 'action.multiattack.0.0.spent']);
+    const names = machine.nodes.map(({ label }) => label);
+    expect(names).toEqual(expect.arrayContaining(['Option 1', '2 left', 'Bite (optional)', 'Any attack']));
+    await expect(layoutMachine(machine, createDescriber([machine], english))).resolves.toBeDefined();
+  });
+
+  test('an attack under way makes the states around it active, and leaves other pools alone', () => {
+    const active: ActiveNodes = new Map([
+      ['acting', 'certain'],
+      ['action.spent', 'certain'],
+      ['action.multiattack.1.0.open', 'certain'],
+      ['action.multiattack.1.1.spent', 'certain'],
+    ]);
+    expect([...occupy(machine, active, 'action.multiattack.1.1.left-1', 'certain').keys()]).toEqual([
+      'acting',
+      'action.multiattack.1.0.open',
+      'action.attacking',
+      'action.multiattack',
+      'action.multiattack.1',
+      'action.multiattack.1.1.left-1',
+    ]);
+  });
+});
+
 describe('where an activity stands', () => {
   const attack = createActivity({
     type: 'attack',

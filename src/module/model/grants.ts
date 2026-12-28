@@ -4,6 +4,23 @@ import type { Expression, Provenance } from './definition';
 export type Budget = 'action' | 'bonusAction' | 'reaction';
 
 /**
+ * What an actor's equipment, spells and activities make possible, where that is not a feature:
+ * - `cleave`, `nick`: it has mastered a weapon with that property
+ * - `light-weapons`: it has two weapons with the Light property
+ * - `bonus-action`: it has something that costs a Bonus Action
+ * - `spell-slots`: it has spell slots, expended or not
+ */
+export type Capability = 'cleave' | 'nick' | 'light-weapons' | 'bonus-action' | 'spell-slots';
+
+/** What decides which parts of the rules an actor has any use for. */
+export interface Abilities {
+  /** The identifiers of its features. */
+  features: ReadonlySet<string>;
+  /** What it can do besides. Nothing is ruled out, if left out. */
+  capabilities?: ReadonlySet<Capability> | undefined;
+}
+
+/**
  * Permission to make attacks: where it comes from, what it costs, and what it allows. Taking the Attack action is one
  * grant among others, which is what keeps "took an action" and "made an attack" apart.
  */
@@ -12,6 +29,8 @@ export interface AttackGrant {
   label: string;
   /** The dnd5e identifier of the feature or feat that gives the grant. Everybody has it, if left out. */
   feature?: string;
+  /** What the grant is of no use without. An attack made with it anyway still counts. */
+  needs?: Capability;
   cost: Budget | 'none';
   /** How many attacks each payment allows. */
   attacks: number;
@@ -33,6 +52,8 @@ export interface GrantModifier {
   id: string;
   label: string;
   feature?: string;
+  /** What it is of no use without. */
+  needs?: Capability;
   /** The IDs of the grants altered. */
   modifies: string[];
   /** Present if it is used by choice, attack by attack, in place of the unaltered grant. In force always, if not. */
@@ -46,6 +67,19 @@ export interface GrantModifier {
 export interface GrantOption {
   grant: AttackGrant;
   modifier?: GrantModifier;
+}
+
+/**
+ * Work out whether an actor can use something.
+ * @param thing - What it takes
+ * @param abilities - What the actor has
+ * @returns Whether it can
+ */
+export function canUse(thing: Pick<AttackGrant, 'feature' | 'needs'>, abilities: Abilities): boolean {
+  const { feature, needs } = thing;
+  const { features, capabilities } = abilities;
+  if (feature !== undefined && !features.has(feature)) return false;
+  return needs === undefined || capabilities === undefined || capabilities.has(needs);
 }
 
 /**

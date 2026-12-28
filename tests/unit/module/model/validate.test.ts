@@ -5,8 +5,23 @@ import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module
 import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
 import { validateDefinitions } from '@module/model/validate';
 
-const fighter = { ...turn2024(new Set(['extra-attack', 'dual-wielder', 'action-surge'])), id: 'turn-2024.fighter' };
-const SHIPPED = [turn2024(), fighter, reaction2024, holdPerson2024, holdPersonTarget2024, concentration2024];
+const fighter = {
+  ...turn2024({ features: new Set(['extra-attack', 'dual-wielder', 'action-surge']) }),
+  id: 'turn-2024.fighter',
+};
+const everything = {
+  ...turn2024(undefined, { accessible: new Set(), showInaccessible: true }),
+  id: 'turn-2024.everything',
+};
+const SHIPPED = [
+  turn2024(),
+  fighter,
+  everything,
+  reaction2024,
+  holdPerson2024,
+  holdPersonTarget2024,
+  concentration2024,
+];
 
 const valid: MachineDefinition = {
   id: 'machine',

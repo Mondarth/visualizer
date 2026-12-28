@@ -89,14 +89,36 @@ export interface Dnd5eMessage {
 
 export interface Dnd5eActor {
   uuid: string;
-  items: Iterable<{ system: { identifier?: string } }>;
+  items: Iterable<{
+    id?: string;
+    name?: string;
+    flags?: { dnd5e?: { cachedFor?: string } };
+    type?: string;
+    system: {
+      identifier?: string;
+      description?: { value?: string };
+      activities?: Iterable<{ activation?: { type: string | null } }>;
+      /** On weapons, as are those that follow. */
+      attackType?: string | null;
+      /** The masteries the actor can use with it. Nothing, if it has not mastered it. */
+      masteryOptions?: readonly { value: string }[] | null;
+      properties?: ReadonlySet<string>;
+      quantity?: number;
+    };
+  }>;
+  statuses?: ReadonlySet<string>;
   effects: Iterable<{
     id: string;
     origin: string | null;
     system: { origin?: { message?: string | null } | null };
     _stats: { duplicateSource?: string | null };
   }>;
-  system: { attributes?: { hp?: { value?: number | null } } };
+  system: {
+    attributes?: { hp?: { value?: number | null; max?: number | null }; ac?: { value?: number | null } };
+    abilities?: Partial<Record<string, { save?: { value?: number } }>>;
+    /** Slots by kind. An actor without any has them too, with a `max` of 0. */
+    spells?: Record<string, { level?: number; value?: number; max?: number }>;
+  };
 }
 
 /**

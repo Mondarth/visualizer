@@ -50,6 +50,7 @@ export const attackGrants2024: readonly AttackGrant[] = [
   {
     id: 'light',
     label: label('light'),
+    needs: 'light-weapons',
     cost: 'bonusAction',
     attacks: 1,
     partOfAttackAction: false,
@@ -75,6 +76,7 @@ export const attackGrants2024: readonly AttackGrant[] = [
   {
     id: 'cleave',
     label: label('cleave'),
+    needs: 'cleave',
     cost: 'none',
     attacks: 1,
     partOfAttackAction: false,
@@ -153,18 +155,10 @@ export const grantModifiers2024: readonly GrantModifier[] = [
   extraAttack('extra-attack', 'Extra Attack', 2),
   extraAttack('two-extra-attacks', 'Two Extra Attacks', 3),
   extraAttack('three-extra-attacks', 'Three Extra Attacks', 4),
-  // A monster's Multiattack says how many attacks it allows only in words, so this is more than any does.
-  {
-    id: 'multiattack',
-    label: label('multiattack'),
-    feature: 'multiattack',
-    modifies: ['attack-action'],
-    set: { attacks: 20 },
-    provenance: { origin: 'rules', ref: 'XMM, Multiattack' },
-  },
   {
     id: 'nick',
     label: label('nick'),
+    needs: 'nick',
     modifies: ['light'],
     // The rules do not say which of the two weapons needs the property, so either will do.
     choice: { when: any(is({ event: 'mastery' }, 'nick'), is({ unlock: 'mastery' }, 'nick')), limit: 'turn' },

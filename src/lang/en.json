@@ -102,7 +102,8 @@
       "ownTurn": "own turn",
       "target": "target",
       "ability": "ability",
-      "distance": "distance"
+      "distance": "distance",
+      "item": "using"
     },
     "Roll": {
       "attack": "attack roll",
@@ -220,11 +221,14 @@
       "ActionSurge": "Action Surge",
       "Available": "Available",
       "Spent": "Spent",
-      "Locked": "Locked",
-      "Unlocked": "Unlocked",
-      "Used": "Used",
       "Reaction": "Reaction",
-      "Underway": "In progress"
+      "Underway": "In progress",
+      "Unavailable": "Unavailable",
+      "Left": "{count} left",
+      "Or": "or",
+      "AnyAttack": "Any attack",
+      "Optional": "{name} (optional)",
+      "Routine": "Option {number}"
     },
     "Grant": {
       "attack-action": "Attack action",
@@ -255,14 +259,6 @@
       "Over": "{spent} of {of} spent",
       "AttacksLeft": "attacks left: {count}",
       "Extras": "Extra attacks",
-      "unlocked": {
-        "certain": "can be used",
-        "possible": "may be usable"
-      },
-      "used": {
-        "certain": "used",
-        "possible": "maybe used"
-      },
       "Uses": "Since its turn began",
       "Or": "or",
       "Unverified": "{way} (not all conditions known)",
@@ -272,7 +268,19 @@
       "Nothing": "Nothing yet",
       "NoGM": "No GM is connected, so nothing new is being recorded.",
       "Private": "Private roll",
-      "Doing": "{name} against {targets}"
+      "Doing": "{name} against {targets}",
+      "Unavailable": "unavailable",
+      "Extra": {
+        "available": {
+          "certain": "available",
+          "possible": "maybe available"
+        },
+        "spent": {
+          "certain": "spent",
+          "possible": "maybe spent"
+        }
+      },
+      "Hidden": "Hidden states ({count})"
     },
     "Access": {
       "Title": "Players who can see this",
@@ -288,7 +296,46 @@
       "doNotFollow": {
         "Name": "Do not follow actions",
         "Hint": "In the Turns window, leave the diagrams where you scrolled them, instead of keeping the most recent state in view."
+      },
+      "hideInaccessible": {
+        "Name": "Hide inaccessible activities",
+        "Hint": "In the Turns window, leave out the parts of a turn that a combatant cannot use, such as Cleave without a mastered weapon that has it. Otherwise they show as unavailable."
       }
+    },
+    "Status": {
+      "incapacitated": "Incapacitated"
+    },
+    "Fact": {
+      "Actions": "Actions",
+      "BonusActions": "Bonus Actions",
+      "Reactions": "Reactions",
+      "Attacks": "Attacks left",
+      "SpellSlots": "Spell slots",
+      "SlotsOfLevel": "Level {level} spell slots",
+      "ArmorClass": "Armor Class",
+      "HitPoints": "Hit Points",
+      "Save": "{ability} saves",
+      "Weapons": {
+        "cleave": "Weapons with Cleave",
+        "nick": "Weapons with Nick",
+        "lgt": "Light weapons",
+        "two": "Two-Handed weapons",
+        "hvy": "Heavy weapons",
+        "rch": "Reach weapons"
+      },
+      "Of": "{left} of {of}",
+      "OfTarget": "{name}: {label}",
+      "None": "none",
+      "Unknown": "not known",
+      "Yes": "yes",
+      "No": "no"
+    },
+    "Lacks": {
+      "Feature": "needs the {feature} feature or feat.",
+      "cleave": "needs a melee weapon with the Cleave mastery, and mastery of that weapon.",
+      "light-weapons": "needs two weapons with the Light property.",
+      "bonus-action": "needs a feature, spell or item that is used with a Bonus Action.",
+      "spell-slots": "needs spell slots."
     }
   }
 }

@@ -5,6 +5,7 @@
   import type { TurnPreferences } from '@module/live/preferences';
   import type { Spent } from '@module/live/turn-state';
   import type { AttackWay } from '@module/model/attribute-attacks';
+  import { conditionalRegions2024 } from '@module/model/definitions/turn-2024';
   import type { Wait } from '@module/model/definition';
   import AccessPanel from './AccessPanel.svelte';
   import TurnDiagrams from './TurnDiagrams.svelte';
@@ -20,9 +21,30 @@
 
   const { state: turn, current, name, targets, access } = $derived(combatant);
 
+  const bonusAction = $derived.by(() => {
+    const label = text(`${LANG}.Turn.BonusAction`);
+    if (turn.accessible.has('bonus')) return [{ id: 'bonus', label, ...standing(turn.budgets.bonusAction) }];
+    if (preferences.hideInaccessible) return [];
+    return [{ id: 'bonus', label, kind: 'spent', words: text(`${LANG}.Live.Unavailable`) }];
+  });
+  // What the diagram leaves out, with what the combatant lacks for it.
+  const hidden = $derived(
+    preferences.hideInaccessible
+      ? conditionalRegions2024
+          .filter(({ id }) => !turn.accessible.has(id))
+          .map(({ id, label, feature, needs }) => {
+            const title = text(label);
+            const reason =
+              feature === undefined
+                ? text(`${LANG}.Lacks.${needs ?? ''}`)
+                : text(`${LANG}.Lacks.Feature`, { feature: title });
+            return { id, title, reason };
+          })
+      : [],
+  );
   const budgets = $derived([
     { id: 'action', label: text(`${LANG}.Turn.Action`), ...standing(turn.budgets.action) },
-    { id: 'bonus', label: text(`${LANG}.Turn.BonusAction`), ...standing(turn.budgets.bonusAction) },
+    ...bonusAction,
     { id: 'reaction', label: text(`${LANG}.Turn.Reaction`), ...standing(turn.budgets.reaction) },
   ]);
 
@@ -81,13 +103,24 @@
     </ul>
   </summary>
 
+  {#if hidden.length > 0}
+    <details class="left-out">
+      <summary>{text(`${LANG}.Live.Hidden`, { count: `${hidden.length}` })}</summary>
+      <ul>
+        {#each hidden as { id, title, reason } (id)}
+          <li><strong>{title}</strong>: {reason}</li>
+        {/each}
+      </ul>
+    </details>
+  {/if}
+
   {#if current && left}<p>{left}</p>{/if}
 
   {#if turn.extras.length > 0}
     <h3>{text(`${LANG}.Live.Extras`)}</h3>
     <ul>
       {#each turn.extras as { grant, state: standingOf, certainty } (grant)}
-        <li>{text(`${LANG}.Grant.${grant}`)}: {text(`${LANG}.Live.${standingOf}.${certainty}`)}</li>
+        <li>{text(`${LANG}.Grant.${grant}`)}: {text(`${LANG}.Live.Extra.${standingOf}.${certainty}`)}</li>
       {/each}
     </ul>
   {/if}
@@ -178,6 +211,14 @@
 
   ol {
     margin: 0 0 0.75rem;
+  }
+
+  .left-out {
+    margin-top: 0.5rem;
+  }
+
+  .left-out ul {
+    margin: 0.25rem 0 0;
   }
 
   .diagrams {

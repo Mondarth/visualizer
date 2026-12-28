@@ -51,7 +51,8 @@ state of the turn in which it is carried out. An attack with a Javelin, for exam
 show how far it has got: waiting for the attack roll, then for the damage, and so on. Once it is over they stay for three
 seconds, and then the turn is shown as it was.
 
-The diagram keeps the most recent state in view. Two options at the top of the window change this, for you alone:
+The diagram keeps the most recent state in view. Options at the top of the window change what is shown,
+for you alone:
 
 Focus on the current action
 : While something is being used, only the part of the turn it belongs to is shown, such as the Action with the attack in it.
@@ -59,6 +60,27 @@ Focus on the current action
 
 Do not follow actions
 : The diagrams stay where you scrolled them.
+
+Hide inaccessible activities
+: On at first. Parts of the turn that a combatant cannot use are left out, such as Cleave for one that has not mastered a
+  weapon with it, or the spell slot for one without any. **Hidden states**, below the combatant's Action, Bonus Action and
+  Reaction, lists what was left out, and what the combatant would need for it. Switched off, those parts are shown as
+  *Unavailable*. Whatever a combatant is seen to use is shown in any case.
+
+### Multiattack
+
+A monster's Multiattack opens the Attack action, which stays open until the attacks it allows are made. Inside it, each kind
+of attack counts down: *2 left*, *1 left*, *Spent*. Something that takes the place of two attacks counts for two. Where the
+monster has a choice, the options are shown until its attacks tell which it took.
+
+What a Multiattack allows is read from its description, which has to be worded as in the 2024 rules. The number of attacks is
+*not known* if it cannot be read. Multiattack itself need not be used: the attacks show it as well.
+
+### Why a state is as it is
+
+Point at a coloured state to see what decides how it goes on from there. For the Action, that is how many actions are left
+and whether the combatant is incapacitated; for Cleave, the weapons it can be used with. A GM also sees what matters about the
+targets, such as their Armor Class. Players do not.
 
 The module only watches. It never prevents anything, so more can be spent than there is: that shows as, for example,
 *2 of 1 spent*.
@@ -90,8 +112,8 @@ keep them from somebody who goes looking there.
 
 ## Settings
 
-The two options of the **Turns** window are also in Foundry's **Configure Settings**, under Mondarth Visualizer. Each user has
-their own: **Focus on the current action** and **Do not follow actions**. Both are off at first.
+The options of the **Turns** window are also in Foundry's **Configure Settings**, under Mondarth Visualizer. Each user has
+their own.
 
 ## The API
 

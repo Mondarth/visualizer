@@ -2,13 +2,18 @@ import { createSubscriber } from 'svelte/reactivity';
 
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
+import { capabilitiesOf } from '@module/dnd5e/capabilities';
+import { multiattackOf } from '@module/dnd5e/read-multiattack';
+import type { FactContext, Info } from '@module/dnd5e/read-fact';
+import { readFact } from '@module/dnd5e/read-fact';
 import { translateActivity } from '@module/dnd5e/translate-activity';
-import type { Dnd5eItem } from '@module/dnd5e/types';
+import type { Dnd5eActor, Dnd5eItem } from '@module/dnd5e/types';
 import { featuresOf } from '@module/dnd5e/types';
 import { localize } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
 import type { MachineDefinition } from '@module/model/definition';
 import { turn2024 } from '@module/model/definitions/turn-2024';
+import type { Fact } from '@module/model/facts';
 import type { Budget } from '@module/model/grants';
 import type { RecordStore } from './ports';
 import type { RecordedSpending, RecordedUse } from './record';
@@ -31,8 +36,12 @@ export interface CombatantView {
     /** The machines of the activity, the source's own first. The same promise each time. None, if it may not be shown. */
     machines: Promise<readonly MachineDefinition[]>;
   };
-  /** The machine of its turn. The same object for as long as its features stay the same. */
+  /** The machine of its turn, with only what it can use. The same object for as long as that stays the same. */
   machine: MachineDefinition;
+  /** That with what it cannot use, too. */
+  wholeMachine: MachineDefinition;
+  /** Say how something that matters to a state stands now. */
+  inform: (fact: Fact) => Info[];
 }
 
 export interface LiveView {
@@ -56,7 +65,11 @@ const SHOWN_BY = [
   'updateCombatant',
   'deleteCombatant',
   'updateActor',
+  'createActiveEffect',
+  'updateActiveEffect',
+  'deleteActiveEffect',
   'createItem',
+  'updateItem',
   'deleteItem',
   'userConnected',
 ] as const;
@@ -117,11 +130,15 @@ export class LiveTurns {
       partial ||= since.partial;
 
       const features = featuresOf(actor);
+      const capabilities = capabilitiesOf(actor as unknown as Dnd5eActor);
+      const plan = multiattackOf(actor as unknown as Dnd5eActor);
       const current = combat.combatant?.id === id;
       const state = computeTurnState({
         uses: since.uses,
         features,
         recorded: highest(record.spending.filter(spending => spending.combatant === id)),
+        capabilities,
+        multiattack: plan,
         current,
         now: record.turns.at(-1),
       });
@@ -134,7 +151,20 @@ export class LiveTurns {
             ])
           : [],
       );
-      const machine = this.#machineFor(features);
+      const abilities = { features, capabilities };
+      const { accessible } = state;
+      const multiattack = plan && { plan, text: localize };
+      // A player is not told what an enemy's data says.
+      const aims = game.user?.isGM ? (latest?.use.targets ?? []) : [];
+      const context: FactContext = {
+        actor: actor as unknown as Dnd5eActor,
+        state,
+        targets: aims.flatMap(uuid => {
+          const token = fromUuidSync(uuid) as { name?: string; actor?: Dnd5eActor | null } | null;
+          return token?.actor ? [{ name: token.name ?? '', actor: token.actor }] : [];
+        }),
+        text: localize,
+      };
       const access = this.#accessTo(actor);
       return [
         {
@@ -143,7 +173,9 @@ export class LiveTurns {
           current,
           state,
           targets,
-          machine,
+          machine: this.#remember(turn2024(abilities, { accessible, multiattack })),
+          wholeMachine: this.#remember(turn2024(abilities, { accessible, showInaccessible: true, multiattack })),
+          inform: fact => readFact(fact, context),
           ...(latest && { latest: { ...latest, machines: this.#machinesOf(latest.use) } }),
           ...(access && { access }),
         },
@@ -189,12 +221,11 @@ export class LiveTurns {
   }
 
   /**
-   * The machine of the turn of somebody with certain features.
-   * @param features - The identifiers of the features
-   * @returns The machine
+   * Find the machine made before that is the same as another, so that a diagram is not drawn anew for nothing.
+   * @param machine - The machine
+   * @returns The one made first
    */
-  #machineFor(features: ReadonlySet<string>): MachineDefinition {
-    const machine = turn2024(features);
+  #remember(machine: MachineDefinition): MachineDefinition {
     const key = JSON.stringify(machine);
     const known = this.#machines.get(key);
     if (known) return known;

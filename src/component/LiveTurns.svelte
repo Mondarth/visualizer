@@ -5,6 +5,7 @@
   import { LANG } from '@module/lib/localize';
   import type { LiveView } from '@module/live/live-turns';
   import type { PreferenceStore } from '@module/live/preferences';
+  import { PREFERENCES } from '@module/live/preferences';
   import CombatantTurn from './CombatantTurn.svelte';
 
   interface Props {
@@ -17,7 +18,6 @@
 
   const view = $derived(live.read());
   const chosen = $derived(preferences.read());
-  const options = ['focusOnAction', 'doNotFollow'] as const;
   // Whoever's turn it is stands open, apart from what the user opened or closed.
   const expanded = new SvelteMap<string, boolean>();
 </script>
@@ -28,7 +28,7 @@
   {:else}
     <h2>{text(`${LANG}.Live.Round`, { round: `${view.round}` })}</h2>
     <div class="options">
-      {#each options as option (option)}
+      {#each PREFERENCES as option (option)}
         <label data-tooltip={text(`${LANG}.Setting.${option}.Hint`)}>
           <input
             type="checkbox"

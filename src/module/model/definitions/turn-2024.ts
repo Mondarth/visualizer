@@ -7,9 +7,14 @@ import type {
   Provenance,
   Transition,
 } from '../definition';
-import type { AttackGrant, GrantOption } from '../grants';
-import { grantOptions } from '../grants';
+import type { Abilities, AttackGrant, GrantOption } from '../grants';
+import { canUse, grantOptions } from '../grants';
+import type { Localize } from '@module/lib/localize';
+import type { MultiattackPlan } from '../multiattack';
+import { multiattackMachine } from './multiattack';
 import { attackGrants2024, grantModifiers2024 } from './attack-grants-2024';
+
+type Region = Pick<MachineDefinition, 'nodes' | 'transitions'>;
 
 const rules = (ref: string): Provenance => ({ origin: 'rules', ref });
 
@@ -63,13 +68,16 @@ const spend = (resource: string): Operation => ({ do: 'spend', role: 'self', res
 // What an attack was made with, as worked out by `attributeAttacks`. Adapters report `null` for whatever is not an attack.
 const attackWith = (grant: string): Expression => eventIs('grant', grant);
 
+const isMultiattack = eventIs('identifier', 'multiattack');
+
 /**
  * The Action: spent at once by most things, but opened by the Attack action, which stays open until its attacks are
  * made. Action Surge adds to `turn.actions`, which makes the Action available again.
  * @param attacks - How many attacks the Attack action allows
+ * @param multiattack - What goes on in it during a Multiattack, for whoever has that
  * @returns The region's nodes and transitions
  */
-function actionRegion(attacks: number): Pick<MachineDefinition, 'nodes' | 'transitions'> {
+function actionRegion(attacks: number, multiattack?: Region): Region {
   const { nodes, transitions } = budget(
     'action',
     text('Action'),
@@ -77,7 +85,12 @@ function actionRegion(attacks: number): Pick<MachineDefinition, 'nodes' | 'trans
       trigger: { event: 'activity.use', role: 'self' },
       guard: {
         op: 'all',
-        of: [canAct, eventIs('activation', 'action'), { op: 'not', of: attackWith('attack-action') }],
+        of: [
+          canAct,
+          eventIs('activation', 'action'),
+          { op: 'not', of: attackWith('attack-action') },
+          ...(multiattack ? [{ op: 'not', of: isMultiattack } as const] : []),
+        ],
       },
       operations: [spend('turn.actions')],
       provenance: rules('XPHB p15, Actions'),
@@ -85,9 +98,27 @@ function actionRegion(attacks: number): Pick<MachineDefinition, 'nodes' | 'trans
     true,
   );
   return {
-    nodes: [...nodes, { id: 'action.attacking', type: 'state', label: text('Attacking'), parent: 'action' }],
+    nodes: [
+      ...nodes,
+      { id: 'action.attacking', type: 'state', label: text('Attacking'), parent: 'action' },
+      ...(multiattack?.nodes ?? []),
+    ],
     transitions: [
       ...transitions,
+      ...(multiattack
+        ? [
+            {
+              id: 'action.multiattack-begin',
+              from: 'action.available',
+              to: 'action.attacking',
+              trigger: { event: 'activity.use', role: 'self' },
+              guard: { op: 'all', of: [canAct, isMultiattack] },
+              operations: [spend('turn.actions')],
+              provenance: { origin: 'rules', ref: 'XMM, Multiattack' },
+            } satisfies Transition,
+            ...multiattack.transitions,
+          ]
+        : []),
       {
         id: 'action.attack',
         from: 'action.available',
@@ -129,35 +160,35 @@ function actionRegion(attacks: number): Pick<MachineDefinition, 'nodes' | 'trans
 }
 
 /**
- * An extra attack, as a region of its own: locked until an earlier attack unlocks it, then used in one of the ways the
+ * An extra attack, as a region of its own: unavailable until an earlier attack unlocks it, then spent in one of the ways the
  * actor has. A new feature adds a region, and leaves the rest of the turn as it was.
  * @param grant - The grant, unaltered
  * @param options - Each way of using it
  * @returns The region's nodes and transitions
  */
-function grantRegion(grant: AttackGrant, options: GrantOption[]): Pick<MachineDefinition, 'nodes' | 'transitions'> {
+function grantRegion(grant: AttackGrant, options: GrantOption[]): Region {
   const id = `grant.${grant.id}`;
   return {
     nodes: [
       { id, type: 'region', label: grant.label, parent: 'acting', provenance: grant.provenance },
       { id: `${id}.initial`, type: 'initial', label: '', parent: id },
-      { id: `${id}.locked`, type: 'state', label: text('Locked'), parent: id },
-      { id: `${id}.unlocked`, type: 'state', label: text('Unlocked'), parent: id },
-      { id: `${id}.used`, type: 'state', label: text('Used'), parent: id },
+      { id: `${id}.unavailable`, type: 'state', label: text('Unavailable'), parent: id },
+      { id: `${id}.available`, type: 'state', label: text('Available'), parent: id },
+      { id: `${id}.spent`, type: 'state', label: text('Spent'), parent: id },
     ],
     transitions: [
-      { id: `${id}.begin`, from: `${id}.initial`, to: `${id}.locked` },
+      { id: `${id}.begin`, from: `${id}.initial`, to: `${id}.unavailable` },
       {
         id: `${id}.unlock`,
-        from: `${id}.locked`,
-        to: `${id}.unlocked`,
+        from: `${id}.unavailable`,
+        to: `${id}.available`,
         trigger: { event: 'roll.attack', role: 'self' },
         ...(grant.unlockedBy && { guard: grant.unlockedBy.when }),
       },
       ...options.map(({ grant: { cost, allows, provenance }, modifier }): Transition => ({
         id: [id, 'use', ...(modifier ? [modifier.id] : [])].join('.'),
-        from: `${id}.unlocked`,
-        to: `${id}.used`,
+        from: `${id}.available`,
+        to: `${id}.spent`,
         trigger: { event: 'roll.attack', role: 'self' },
         guard: {
           op: 'all',
@@ -190,6 +221,7 @@ const bonusAction = budget(
       op: 'all',
       of: [canAct, { op: 'any', of: [eventIs('activation', 'bonus'), eventIs('cost', 'bonusAction')] }],
     },
+    operations: [spend('bonusAction')],
     provenance: rules('XPHB p15, Bonus Actions'),
   },
   true,
@@ -198,6 +230,7 @@ const bonusAction = budget(
 const spellSlot = budget('slot', text('SpellSlot'), {
   trigger: { event: 'activity.use', role: 'self' },
   guard: { op: 'compare', left: { event: 'spellSlotUsed' }, is: '=', right: { value: true } },
+  operations: [spend('spellSlots')],
   provenance: rules('XPHB p236, One Spell with a Spell Slot per Turn'),
 });
 
@@ -206,24 +239,95 @@ const interaction = budget('interaction', text('Interaction'), {
   provenance: rules('XPHB p24, Interacting with Things'),
 });
 
+const extraGrants = attackGrants2024.filter(({ unlockedBy }) => unlockedBy);
+
+/** A region of the turn that not everybody can use. */
+export interface ConditionalRegion extends Pick<AttackGrant, 'feature' | 'needs'> {
+  id: string;
+  /** Its name. */
+  label: string;
+}
+
+/** The regions of the turn that not everybody can use, and what they take, in the order they are drawn in. */
+export const conditionalRegions2024: readonly ConditionalRegion[] = [
+  { id: 'bonus', label: text('BonusAction'), needs: 'bonus-action' },
+  ...extraGrants.map(({ id, label, feature, needs }) => ({
+    id: `grant.${id}`,
+    label,
+    ...(feature !== undefined && { feature }),
+    ...(needs && { needs }),
+  })),
+  { id: 'surge', label: text('ActionSurge'), feature: 'action-surge' },
+  { id: 'slot', label: text('SpellSlot'), needs: 'spell-slots' },
+];
+
+/**
+ * Find which of the conditional regions an actor can use.
+ * @param abilities - What the actor has
+ * @returns The IDs of the regions
+ */
+export function accessibleRegions(abilities: Abilities): Set<string> {
+  const usable = conditionalRegions2024.filter(region => canUse(region, abilities)).map(({ id }) => id);
+  // An extra attack that costs a Bonus Action is a use for one.
+  const paid = extraGrants.some(({ id, cost }) => cost === 'bonusAction' && usable.includes(`grant.${id}`));
+  return new Set(paid ? ['bonus', ...usable] : usable);
+}
+
+/**
+ * A region that the actor cannot use.
+ * @param id - The region's ID
+ * @param label - Its name
+ * @returns Its nodes and transitions
+ */
+function unavailable(id: string, label: string): Region {
+  return {
+    nodes: [
+      { id, type: 'region', label, parent: 'acting' },
+      { id: `${id}.initial`, type: 'initial', label: '', parent: id },
+      { id: `${id}.unavailable`, type: 'state', label: text('Unavailable'), parent: id },
+    ],
+    transitions: [{ id: `${id}.begin`, from: `${id}.initial`, to: `${id}.unavailable` }],
+  };
+}
+
+/** What to show of a turn. */
+export interface TurnOptions {
+  /** The conditional regions the actor can use. */
+  accessible: ReadonlySet<string>;
+  /** Whether to show those it cannot use, as unavailable. */
+  showInaccessible?: boolean;
+  /** What the actor's Multiattack allows, if it has one, and the text to describe it with. */
+  multiattack?: { plan: MultiattackPlan; text: Localize } | undefined;
+}
+
 /**
  * A combatant's turn. Its budgets are independent of each other, so they are parallel regions, not a sequence.
- * @param features - The identifiers of the combatant's features, which decide its attacks
+ * @param abilities - What the combatant has, which decides its attacks
+ * @param shown - Which regions to show. Those it can use, if left out
  * @returns The turn's machine
  */
-export function turn2024(features: ReadonlySet<string> = new Set()): MachineDefinition {
-  const options = grantOptions(attackGrants2024, grantModifiers2024, features);
+export function turn2024(
+  abilities: Abilities = { features: new Set() },
+  shown: TurnOptions = { accessible: accessibleRegions(abilities) },
+): MachineDefinition {
+  const { accessible, showInaccessible = false, multiattack } = shown;
+  const options = grantOptions(attackGrants2024, grantModifiers2024, abilities.features).filter(
+    ({ modifier }) => !modifier || canUse(modifier, abilities),
+  );
   const attacks = options.find(({ grant }) => grant.id === 'attack-action')?.grant.attacks ?? 1;
-  const extra = attackGrants2024.flatMap(grant => {
-    const uses = options.filter(option => option.grant.id === grant.id);
-    return grant.unlockedBy && uses.length > 0 ? [grantRegion(grant, uses)] : [];
-  });
+  const region = (id: string, label: string, build: () => Region): Region[] => {
+    if (accessible.has(id)) return [build()];
+    return showInaccessible ? [unavailable(id, label)] : [];
+  };
   const regions = [
-    actionRegion(attacks),
-    bonusAction,
-    ...extra,
-    ...(features.has('action-surge') ? [actionSurge] : []),
-    spellSlot,
+    actionRegion(attacks, multiattack && multiattackMachine(multiattack.plan, multiattack.text)),
+    ...region('bonus', text('BonusAction'), () => bonusAction),
+    ...extraGrants.flatMap(grant => {
+      const uses = options.filter(option => option.grant.id === grant.id);
+      return region(`grant.${grant.id}`, grant.label, () => grantRegion(grant, uses.length > 0 ? uses : [{ grant }]));
+    }),
+    ...region('surge', text('ActionSurge'), () => actionSurge),
+    ...region('slot', text('SpellSlot'), () => spellSlot),
     interaction,
   ];
 
@@ -293,6 +397,7 @@ export const reaction2024: MachineDefinition = {
         op: 'all',
         of: [canAct, { op: 'any', of: [eventIs('activation', 'reaction'), eventIs('cost', 'reaction')] }],
       },
+      operations: [spend('reaction')],
     },
     { id: 'finish', from: 'underway', to: 'spent' },
     { id: 'regain', from: 'spent', to: 'available', trigger: { event: 'turn.start', role: 'self' } },

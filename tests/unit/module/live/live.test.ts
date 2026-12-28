@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -20,6 +20,12 @@ const PLAYERS = [
   { id: 'player', name: 'Player', isGM: false },
   { id: 'guest', name: 'Guest', isGM: false },
 ];
+
+const HALBERD = {
+  name: 'Halberd',
+  type: 'weapon',
+  system: { attackType: 'melee', masteryOptions: [{ value: 'cleave' }], properties: new Set(['hvy', 'rch', 'two']) },
+};
 
 type Message = Dnd5eMessage & { isAuthor: boolean };
 
@@ -58,7 +64,7 @@ function createWorld(world: World = {}) {
     actor: {
       ...createGuarded(observers),
       uuid: `Actor.${id}`,
-      items: features.map(identifier => ({ system: { identifier } })),
+      items: [...features.map(identifier => ({ system: { identifier } })), ...(id === 'merric' ? [HALBERD] : [])],
       effects: [],
       system: {},
       flags: {} as object,
@@ -404,10 +410,10 @@ describe('the window', () => {
     const app = await open();
     const cleave = { mastery: 'cleave' };
     say(createMessage({ id: '1', type: 'attack', rolls: [{ total: 15 }] }, cleave));
-    expect(await screen.findByText('Cleave: can be used')).toBeInTheDocument();
+    expect(await screen.findByText('Cleave: available')).toBeInTheDocument();
     const wolf = { ...BEAR, token: 'Scene.scene.Token.wolf' };
     say(createMessage({ id: '2', type: 'attack', rolls: [{ total: 15 }] }, { ...cleave, targets: [wolf] }));
-    expect(await screen.findByText('Cleave: maybe used')).toBeInTheDocument();
+    expect(await screen.findByText('Cleave: maybe spent')).toBeInTheDocument();
     expect(screen.getByText('attacks left: 0–1')).toBeInTheDocument();
     expect(screen.getByText(/Attack action or Cleave|Cleave.* or Attack action/)).toBeInTheDocument();
     await app.close();
@@ -467,7 +473,7 @@ describe('the diagram of what is being used', () => {
       const diagram = drawn(await turnDiagram());
       expect(diagram).toContain('Halberd against Black Bear');
       expect(diagram).toContain('Attack roll');
-      expect(diagram).toContain('Bonus Action');
+      expect(diagram).toContain('Object interaction');
     });
     say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } }));
     expect(await screen.findByText('– Attack action')).toBeInTheDocument();
@@ -487,11 +493,11 @@ describe('the diagram of what is being used', () => {
     const app = await open();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Focus on the current action' }));
     expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'focusOnAction', true);
-    expect(drawn(await turnDiagram())).toContain('Bonus Action');
+    expect(drawn(await turnDiagram())).toContain('Object interaction');
     say(createMessage());
     const action = await screen.findByRole('img', { name: 'Action' });
     expect(drawn(action)).toContain('Attack roll');
-    expect(drawn(action)).not.toContain('Bonus Action');
+    expect(drawn(action)).not.toContain('Object interaction');
     expect(screen.queryByRole('img', { name: 'Turn' })).toBeNull();
     await app.close();
   });
@@ -543,6 +549,68 @@ describe('the diagram of what is being used', () => {
 
     createWorld({ items: { [ATTACK.item]: createItem([]) }, record: recordOf(createUse({ activity: ATTACK })) });
     expect(await new LiveTurns(combatFlagStore).read().combatants[0]?.latest?.machines).toEqual([]);
+  });
+});
+
+describe('what a combatant cannot use', () => {
+  test('is listed with the reason, and shown as unavailable only if the user wants to see it', async () => {
+    createWorld();
+    const app = await open();
+    const [ofMerric] = screen.getAllByText(/^Hidden states/);
+    expect(ofMerric).toHaveTextContent('Hidden states (7)');
+    expect(ofMerric?.closest('details')).not.toHaveAttribute('open');
+    const reasons = ofMerric?.closest('details')?.textContent;
+    expect(reasons).toContain('Spell slot: needs spell slots.');
+    expect(reasons).toContain('Polearm Master: needs the Polearm Master feature or feat.');
+    expect(reasons).not.toContain('Cleave');
+    const diagram = await screen.findByRole('img', { name: 'Turn' });
+    expect(diagram).toHaveTextContent('Cleave');
+    expect(diagram).not.toHaveTextContent('Spell slot');
+    expect(screen.queryByText(/^Bonus Action: /)).toBeNull();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Hide inaccessible activities' }));
+    await waitFor(() => {
+      expect(screen.getByRole('img', { name: 'Turn' })).toHaveTextContent('Spell slot');
+    });
+    expect(screen.queryByText(/^Hidden states/)).toBeNull();
+    expect(screen.getAllByText('Bonus Action: unavailable')).toHaveLength(2);
+    await app.close();
+  });
+});
+
+describe('pointing at a current state', () => {
+  const point = async (state: string): Promise<void> => {
+    const diagram = await screen.findByRole('img', { name: /Turn|Action/ });
+    const [title] = [...diagram.querySelectorAll('[data-node]')].filter(
+      node => node.getAttribute('data-node') === state,
+    );
+    if (!title) throw new Error(`No ${state}`);
+    await fireEvent.pointerMove(title, { clientX: 900, clientY: 700 });
+  };
+
+  test('shows what decides how it goes on, and keeps that up to date', async () => {
+    const showPopover = vi.fn();
+    Object.assign(HTMLElement.prototype, { showPopover });
+    const { say } = createWorld();
+    start();
+    const app = await open();
+    await point('action.available');
+    const box = await screen.findByRole('tooltip', { hidden: true });
+    expect(box).toHaveTextContent(/Merric.*Incapacitated no.*Actions 1 of 1/);
+    expect(showPopover).toHaveBeenCalled();
+    await point('action.spent');
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+
+    await point('grant.cleave.unavailable');
+    expect(await screen.findByRole('tooltip', { hidden: true })).toHaveTextContent('Weapons with Cleave Halberd');
+
+    await point('action.available');
+    say(createBlessCard());
+    await waitFor(() => {
+      expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+    });
+    await fireEvent.pointerLeave(document.querySelector('.scroll') ?? document.body);
+    await app.close();
   });
 });
 

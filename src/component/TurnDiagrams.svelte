@@ -3,6 +3,7 @@
 
   import { createDescriber } from '@module/diagram/describe';
   import { activityStanding } from '@module/dnd5e/activity-standing';
+  import type { Info } from '@module/dnd5e/read-fact';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { CombatantView } from '@module/live/live-turns';
@@ -11,6 +12,7 @@
   import type { ActiveNodes } from '@module/model/compose';
   import { NESTED, nestMachines, occupy, onlyRegion, regionOf } from '@module/model/compose';
   import type { MachineDefinition } from '@module/model/definition';
+  import { factsAt } from '@module/model/facts';
   import { reaction2024 } from '@module/model/definitions/turn-2024';
   import StateDiagram from './StateDiagram.svelte';
 
@@ -24,8 +26,10 @@
 
   /** How long something stays in the diagram once it is over: it can take less time than it does to notice it. */
   const LINGER = 3000;
+  const ATTACKING = 'action.attacking';
 
-  const { state: turn, current, latest, machine, targets } = $derived(combatant);
+  const { state: turn, current, latest, targets } = $derived(combatant);
+  const machine = $derived(preferences.hideInaccessible ? combatant.machine : combatant.wholeMachine);
 
   /** What is being used, with its machines. */
   let doing = $state.raw<LatestUse & { machines: readonly MachineDefinition[]; label: string }>();
@@ -87,7 +91,12 @@
    * @returns The machine to draw
    */
   function compose(definition: MachineDefinition, which: LatestUse['machine']): MachineDefinition {
-    if (host === undefined || place !== which) return definition;
+    if (host === undefined || place !== which) {
+      // Between the attacks of one Attack action the focus stays on it.
+      const goesOn = focusOnAction && which === 'turn' && turn.active.get(ATTACKING) === 'certain';
+      const action = goesOn ? regionOf(definition, ATTACKING) : undefined;
+      return action ? onlyRegion(definition, action) : definition;
+    }
     const nested = nestMachines(definition, { host, label, machines: machines ?? [] });
     const region = focusOnAction ? regionOf(definition, host) : undefined;
     return region ? onlyRegion(nested, region) : nested;
@@ -117,9 +126,22 @@
     }
     // Otherwise the most recent state is the one that the latest use led to.
     const region = latest?.machine === which ? regionOf(definition, latest.host) : undefined;
-    const reached = region && [...settled.keys()].find(id => regionOf(definition, id) === region);
-    return { active: settled, follow: reached ?? [...settled.keys()][0] };
+    const ids = [...settled.keys()];
+    const reached = region && ids.findLast(id => regionOf(definition, id) === region);
+    // Before anything was used, that is what the first region of the turn is in, rather than the turn as a whole.
+    const start = ids.map(id => regionOf(definition, id)).find(found => found);
+    const first = start && ids.findLast(id => regionOf(definition, id) === start);
+    return { active: settled, follow: reached ?? first ?? ids[0] };
   }
+
+  /**
+   * Find what matters to a state about whoever is in it.
+   * @param definition - The machine that is drawn
+   * @param id - The state
+   * @returns The information
+   */
+  const informOn = (definition: MachineDefinition, id: string): Info[] =>
+    factsAt(definition, id).flatMap(combatant.inform);
 
   const inTurn = $derived(stand(machine, 'turn', turn.active));
   const inReaction = $derived(stand(reaction2024, 'reaction', turn.reaction));
@@ -137,6 +159,8 @@
   {text}
   active={inTurn.active}
   follow={doNotFollow ? undefined : inTurn.follow}
+  subject={combatant.name}
+  inform={(id: string) => informOn(turnMachine, id)}
   bind:expanded={
     () => showTurn,
     shown => {
@@ -149,6 +173,8 @@
   {text}
   active={inReaction.active}
   follow={doNotFollow ? undefined : inReaction.follow}
+  subject={combatant.name}
+  inform={(id: string) => informOn(reactionMachine, id)}
   bind:expanded={
     () => showReaction,
     shown => {

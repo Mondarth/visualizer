@@ -75,6 +75,9 @@ async function showTurns(page: Page): Promise<void> {
   await expect(page.locator('#mondarth-visualizer-turns').getByRole('heading', { name: 'Round 1' })).toBeVisible();
 }
 
+// A click that can never happen fails early, rather than using up the whole test.
+test.use({ actionTimeout: 15_000 });
+
 test('the turns of a combat show as people play, to a player only for their own character', async ({
   page,
   browser,
@@ -86,11 +89,16 @@ test('the turns of a combat show as people play, to a player only for their own 
       // The world keeps what an earlier run chose.
       await game.settings.set('mondarth-visualizer', 'focusOnAction', false);
       await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
+      await game.settings.set('mondarth-visualizer', 'hideInaccessible', true);
       const equipment = game.packs.get('dnd5e.equipment24');
       const entry = (await equipment?.getIndex())?.find(({ name }) => name === 'Halberd');
       const halberd = entry && (await equipment?.getDocument(entry._id));
       const owner = game.users.getName(player)?.id;
       if (!(halberd instanceof Item) || !owner) throw new Error('The world is not set up');
+      // A run that was cut off leaves its own behind. This world is only for tests, so all of its combats can go.
+      await Combat.deleteDocuments(game.combats.map(({ id }) => id));
+      const old = game.actors.filter(({ name }) => name === hero || name === foe);
+      await Actor.deleteDocuments(old.map(({ id }) => id));
       // `character` and `npc` are types that dnd5e adds.
       const actors = await Actor.createDocuments([
         {
@@ -128,12 +136,33 @@ test('the turns of a combat show as people play, to a player only for their own 
     await expect(playerTurns.getByText(HERO, { exact: true })).toBeVisible();
     await expect(playerTurns.getByText(FOE, { exact: true })).toHaveCount(0);
 
+    // The hero has no spell slots, so that part of the turn is left out unless the GM asks for it.
+    const gmDiagram = gmTurns.getByRole('img', { name: 'Turn', exact: true });
+    const spellSlot = gmDiagram.getByText('Spell slot', { exact: true });
+    await expect(gmDiagram).toBeVisible();
+    await expect(spellSlot).toHaveCount(0);
+    const hero = gmTurns.locator('details', { hasText: HERO }).first();
+    await hero.getByText(/^Hidden states/).click();
+    await expect(hero.getByText('Spell slot: needs spell slots.')).toBeVisible();
+    const hide = gmTurns.getByRole('checkbox', { name: 'Hide inaccessible activities' });
+    await hide.uncheck();
+    await expect(spellSlot).toHaveCount(1);
+    await hide.check();
+    await expect(spellSlot).toHaveCount(0);
+
+    // Pointing at a current state shows what decides how it goes on.
+    await gmDiagram.locator('[data-node="action.available"]').hover();
+    await expect(gmTurns.getByRole('tooltip')).toContainText('Actions');
+    await expect(gmTurns.getByRole('tooltip')).toContainText('1 of 1');
+    await page.mouse.move(0, 0);
+    await expect(gmTurns.getByRole('tooltip')).toHaveCount(0);
+
     // While the attack goes on, it shows in the state of the turn that it is made in.
     const card = await beginAttack(playerPage);
     for (const turns of [gmTurns, playerTurns]) {
       const diagram = turns.getByRole('img', { name: 'Turn', exact: true });
       await expectWithinPanel(diagram.getByText('Attack roll', { exact: true }), diagram.locator('..'));
-      await expect(diagram.getByText('Bonus Action', { exact: true })).toHaveCount(1);
+      await expect(diagram.getByText('Object interaction', { exact: true })).toHaveCount(1);
     }
     await expect(gmTurns.getByRole('checkbox', { name: 'Do not follow actions' })).toBeInViewport();
     // One user's choice does not change what another sees.

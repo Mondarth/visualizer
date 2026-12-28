@@ -8,7 +8,7 @@ import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module
 import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
 import { bless, english, petrifyingGaze } from '../../mocks/dnd5e';
 
-const fighter = turn2024(new Set(['extra-attack', 'dual-wielder', 'action-surge', 'polearm-master']));
+const fighter = turn2024({ features: new Set(['extra-attack', 'dual-wielder', 'action-surge', 'polearm-master']) });
 const translated = await Promise.all(
   [bless, petrifyingGaze].map(activity => translateActivity(activity, { ruleset: '2024', text: english })),
 );

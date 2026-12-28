@@ -143,6 +143,19 @@ for it to go on; without that, it is over. `computeTurnState` finds the state th
 `activityStanding` finds their active nodes from `waitsFor`. All but the translation are pure functions, so another view, such
 as one that switches to whatever is running, can use them as they are.
 
+**What a combatant cannot use is left out.** `conditionalRegions2024` lists the regions of the turn that take a feature
+(`feature`) or something else (`needs`, a `Capability`). `capabilitiesOf` finds the latter on the actor. They decide only what
+is shown: attacks are attributed by the rules alone, and `TurnState.accessible` includes whatever was seen to be used.
+
+**A Multiattack is a plan, not a number.** `readMultiattack` (`src/module/dnd5e/read-multiattack.ts`) turns the description
+into a `MultiattackPlan`: routines of pools of attacks, and replacements that cost one or more of them. `followMultiattack`
+matches what is used with it, keeping every explanation that fits. The uses it explains are paid for by one Action, and are
+left out of the attribution of attacks. `multiattackMachine` draws it, inside the state of the Attack action.
+
+**What matters to a state is read from the machine.** `factsAt` (`src/module/model/facts.ts`) collects what a state's
+transitions depend on and change, and `readFact` (`src/module/dnd5e/read-fact.ts`) says how that stands. A new guard therefore
+needs a case in `readFact` only if it reads something new.
+
 Hooks around rolls and damage run only on the client that made them, so what is known only there must be reported to reach
 the others. `Observation`s and `MachineInstance`s, for following a single activity step by step, are defined but not
 used yet.

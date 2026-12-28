@@ -64,15 +64,16 @@ export function nestMachines(definition: MachineDefinition, nested: Nested): Mac
 }
 
 /**
- * Find the region that a node is in.
+ * Find the region of a machine that a node is in.
  * @param definition - The machine
  * @param id - The node's ID
- * @returns The nearest region around it, or `undefined` if it is in none
+ * @returns The outermost region around it, as there can be others within a state of that, or `undefined` if there is none
  */
 export function regionOf(definition: MachineDefinition, id: string): MachineNode | undefined {
   const node = definition.nodes.find(known => known.id === id);
-  if (!node || node.type === 'region') return node;
-  return node.parent === undefined ? undefined : regionOf(definition, node.parent);
+  if (!node) return undefined;
+  const outer = node.parent === undefined ? undefined : regionOf(definition, node.parent);
+  return outer ?? (node.type === 'region' ? node : undefined);
 }
 
 /**
@@ -104,7 +105,7 @@ export function onlyRegion(definition: MachineDefinition, region: MachineNode): 
 }
 
 /**
- * Make a state the active one of its region, as while machines run in it.
+ * Make a state the active one of its region, as while machines run in it, and so the states around it of theirs.
  * @param definition - The machine
  * @param active - The nodes active otherwise
  * @param host - The state
@@ -117,7 +118,20 @@ export function occupy(
   host: string,
   certainty: Activity,
 ): Map<string, Activity> {
-  const parentOf = new Map(definition.nodes.map(({ id, parent: enclosing }) => [id, enclosing]));
-  const siblings = [...active].filter(([id]) => parentOf.get(id) !== parentOf.get(host));
-  return new Map([...siblings, [host, certainty]]);
+  const nodes = new Map(definition.nodes.map(node => [node.id, node]));
+  const pathTo = (id: string): string[] => {
+    const enclosing = nodes.get(id)?.parent;
+    return [...(enclosing === undefined ? [] : pathTo(enclosing)), id];
+  };
+  const path = pathTo(host);
+  const isRegion = (id: string | undefined): boolean => nodes.get(id ?? '')?.type === 'region';
+  // Regions go on side by side, but of the states beside each other only one is active.
+  const goesOn = (id: string): boolean => {
+    const other = pathTo(id);
+    const parting = path.findIndex((step, depth) => other[depth] !== step);
+    return parting === -1 || other[parting] === undefined || isRegion(other[parting]);
+  };
+  const result = new Map([...active].filter(([id]) => id !== host && goesOn(id)));
+  for (const id of path) if (id !== host && !isRegion(id) && !result.has(id)) result.set(id, 'certain');
+  return result.set(host, certainty);
 }

@@ -17,9 +17,13 @@
     active?: ActiveNodes;
     /** The node to keep in view. */
     follow?: string | undefined;
+    /** Whose states these are. */
+    subject?: string;
+    /** What to show about them while the pointer is on an active node. */
+    inform?: (node: string) => { label: string; value: string }[];
   }
 
-  let { definition, describer, text, active, follow, expanded = $bindable() }: Props = $props();
+  let { definition, describer, text, active, follow, subject, inform, expanded = $bindable() }: Props = $props();
 
   const uid = $props.id();
   let panel = $state<HTMLElement>();
@@ -91,6 +95,31 @@
     }
   }
 
+  let pointer = $state.raw<{ node: string; x: number; y: number }>();
+  let box = $state<HTMLElement>();
+  // Read again at every change, so that the box stays true while it is open.
+  const info = $derived(pointer && active?.has(pointer.node) ? (inform?.(pointer.node) ?? []) : []);
+
+  $effect(() => {
+    if (!box || !pointer || info.length === 0) return;
+    // Above everything else, as the panel would cut it off. Kept within the browser's window, beside the pointer.
+    if (!box.matches(':popover-open')) box.showPopover();
+    const { width, height } = box.getBoundingClientRect();
+    const right = pointer.x + 16;
+    const below = pointer.y + 16;
+    box.style.left = `${Math.max(0, right + width > innerWidth ? pointer.x - width - 8 : right)}px`;
+    box.style.top = `${Math.max(0, below + height > innerHeight ? pointer.y - height - 8 : below)}px`;
+  });
+
+  /**
+   * Note which node the pointer is on.
+   * @param event - The movement
+   */
+  function trackPointer(event: PointerEvent): void {
+    const node = event.target instanceof Element && event.target.closest<SVGElement>('[data-node]')?.dataset['node'];
+    pointer = node ? { node, x: event.clientX, y: event.clientY } : undefined;
+  }
+
   // The baseline of a line of text, from the top of its block.
   const baseline = (index: number): number => (index + 0.75) * LINE_HEIGHT;
 </script>
@@ -100,7 +129,12 @@
   {#if failed}
     <p role="alert">{text(`${LANG}.Diagram.Failed`)}</p>
   {:else if layout}
-    <div class="scroll" bind:this={scroller}>
+    <div
+      class="scroll"
+      role="presentation"
+      bind:this={scroller}
+      onpointermove={trackPointer}
+      onpointerleave={() => (pointer = undefined)}>
       <svg
         width={layout.width}
         height={layout.height}
@@ -122,6 +156,7 @@
             <circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 5} />
           {:else}
             <g
+              data-node={id}
               class={['node', type, { composite, waiting: wait.length > 0 }, active?.get(id)]}
               aria-current={active?.get(id) === 'certain' ? 'step' : undefined}>
               <rect {x} {y} width={w} height={h} rx={type === 'action' ? 16 : 6} />
@@ -146,6 +181,17 @@
         {/each}
       </svg>
     </div>
+    {#if info.length > 0}
+      <div class="info" role="tooltip" popover="manual" bind:this={box}>
+        {#if subject}<strong>{subject}</strong>{/if}
+        <dl>
+          {#each info as { label: name, value }, index (index)}
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          {/each}
+        </dl>
+      </div>
+    {/if}
   {/if}
 </details>
 
@@ -236,6 +282,35 @@
   .certain.composite > rect {
     stroke: var(--color-level-success, currentcolor);
     stroke-width: 2;
+  }
+
+  .info {
+    position: fixed;
+    inset: auto;
+    max-width: 20rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border, currentcolor);
+    border-radius: 6px;
+    background: var(--background, Canvas);
+    color: var(--color-text-primary, CanvasText);
+    pointer-events: none;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.15rem 0.75rem;
+    margin: 0.25rem 0 0;
+  }
+
+  dt,
+  dd {
+    margin: 0;
+  }
+
+  dd {
+    font-weight: bold;
   }
 
   .waiting rect {
