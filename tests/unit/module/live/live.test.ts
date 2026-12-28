@@ -487,6 +487,70 @@ describe('the diagram of what is being used', () => {
     await app.close();
   }, 10_000);
 
+  const holdFor = async (seconds: string): Promise<void> => {
+    const field = screen.getByRole('spinbutton', { name: /Keep finished diagrams/ });
+    await fireEvent.input(field, { target: { value: seconds } });
+    await fireEvent.change(field);
+  };
+  const attackOnce = (say: ReturnType<typeof createWorld>['say']): void => {
+    say(createMessage());
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } }));
+  };
+
+  test('stays until it is dismissed with a hold time of 0, also after the turn', async () => {
+    const { say, turnTo, bear, game } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    expect(screen.getByRole('spinbutton')).toHaveValue(3);
+    await holdFor('0');
+    expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'holdTime', 0);
+    say(createMessage());
+    await waitFor(async () => {
+      expect(drawn(await turnDiagram())).toContain('Attack roll');
+    });
+    // Nothing to dismiss while it goes on.
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } }));
+    expect(await screen.findByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+    turnTo(bear, 1);
+    await new Promise(resolve => setTimeout(resolve, 3300));
+    expect(app.element).toHaveTextContent('Attack roll');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    // With nothing left to show, the diagram of a turn that is over folds up.
+    await waitFor(() => {
+      expect(screen.getByText('Attack roll').closest('details')).not.toHaveAttribute('open');
+    });
+    await app.close();
+  }, 10_000);
+
+  test('goes after the time the user chose, also if that is chosen while it is held', async () => {
+    const { say } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    await holdFor('0');
+    attackOnce(say);
+    await screen.findByRole('button', { name: 'Dismiss' });
+    await holdFor('1');
+    await waitFor(
+      async () => {
+        expect(drawn(await turnDiagram())).not.toContain('Halberd');
+      },
+      { timeout: 2000 },
+    );
+    await app.close();
+  });
+
+  test('is not held for a time that makes no sense', async () => {
+    const { game } = createWorld();
+    const app = await open();
+    for (const wrong of ['', '-1', '61']) await holdFor(wrong);
+    expect(game.settings.set).not.toHaveBeenCalled();
+    expect(screen.getByRole('spinbutton')).toHaveValue(3);
+    await app.close();
+  });
+
   test('takes the place of the turn’s while the user focuses on the action', async () => {
     const { say, game } = createWorld({ items: halberd() });
     start();

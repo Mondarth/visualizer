@@ -11,19 +11,25 @@ export interface TurnPreferences {
   doNotFollow: boolean;
   /** Leave out the parts of a turn that the combatant cannot use. */
   hideInaccessible: boolean;
+  /** For how many seconds the diagram of what was used stays once it is over. At 0, until the user dismisses it. */
+  holdTime: number;
 }
 
 /** Reads and changes the preferences. */
 export interface PreferenceStore {
   /** The preferences. Whatever reads them in a Svelte component is told when they change. */
   read: () => TurnPreferences;
-  set: (name: keyof TurnPreferences, value: boolean) => void;
+  set: (name: (typeof PREFERENCES)[number], value: boolean) => void;
+  setHoldTime: (seconds: number) => void;
 }
 
-/** Each preference, and what it is until the user chooses. */
+/** Each preference that is switched on or off, and what it is until the user chooses. */
 const DEFAULTS = { focusOnAction: false, doNotFollow: false, hideInaccessible: true } as const;
 
-/** The names of the preferences, in the order they are shown in. */
+/** How long what was used can be held, in seconds. */
+export const HOLD_TIME = { min: 0, max: 60, step: 1, initial: 3 } as const;
+
+/** The names of the preferences that are switched on or off, in the order they are shown in. */
 export const PREFERENCES = ['focusOnAction', 'doNotFollow', 'hideInaccessible'] as const;
 
 /**
@@ -32,6 +38,9 @@ export const PREFERENCES = ['focusOnAction', 'doNotFollow', 'hideInaccessible'] 
  */
 export function registerPreferences(): PreferenceStore {
   const listeners = new Set<() => void>();
+  const changed = (): void => {
+    for (const listener of listeners) listener();
+  };
   for (const name of PREFERENCES) {
     game.settings.register(MODULE_ID, name, {
       name: `${LANG}.Setting.${name}.Name`,
@@ -40,11 +49,20 @@ export function registerPreferences(): PreferenceStore {
       config: true,
       type: Boolean,
       default: DEFAULTS[name],
-      onChange: () => {
-        for (const listener of listeners) listener();
-      },
+      onChange: changed,
     });
   }
+  const { initial, ...range } = HOLD_TIME;
+  game.settings.register(MODULE_ID, 'holdTime', {
+    name: `${LANG}.Setting.holdTime.Name`,
+    hint: `${LANG}.Setting.holdTime.Hint`,
+    scope: 'user',
+    config: true,
+    type: Number,
+    range,
+    default: initial,
+    onChange: changed,
+  });
   const subscribe = createSubscriber(update => {
     listeners.add(update);
     return () => listeners.delete(update);
@@ -56,8 +74,10 @@ export function registerPreferences(): PreferenceStore {
         focusOnAction: game.settings.get(MODULE_ID, 'focusOnAction'),
         doNotFollow: game.settings.get(MODULE_ID, 'doNotFollow'),
         hideInaccessible: game.settings.get(MODULE_ID, 'hideInaccessible'),
+        holdTime: game.settings.get(MODULE_ID, 'holdTime'),
       };
     },
     set: (name, value) => void game.settings.set(MODULE_ID, name, value),
+    setHoldTime: seconds => void game.settings.set(MODULE_ID, 'holdTime', seconds),
   };
 }

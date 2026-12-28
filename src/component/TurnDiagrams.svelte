@@ -7,12 +7,14 @@
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { CombatantView } from '@module/live/live-turns';
+  import { HOLD_TIME } from '@module/live/preferences';
   import type { TurnPreferences } from '@module/live/preferences';
   import type { LatestUse } from '@module/live/turn-state';
-  import type { ActiveNodes } from '@module/model/compose';
+  import type { ActiveNodes, Activity } from '@module/model/compose';
   import { NESTED, nestMachines, occupy, onlyRegion, regionOf } from '@module/model/compose';
   import type { MachineDefinition } from '@module/model/definition';
   import { factsAt } from '@module/model/facts';
+  import { hostWithin } from '@module/model/definitions/multiattack';
   import { reaction2024 } from '@module/model/definitions/turn-2024';
   import StateDiagram from './StateDiagram.svelte';
 
@@ -24,8 +26,6 @@
 
   const { combatant, preferences, text }: Props = $props();
 
-  /** How long something stays in the diagram once it is over: it can take less time than it does to notice it. */
-  const LINGER = 3000;
   const ATTACKING = 'action.attacking';
 
   const { state: turn, current, latest, targets } = $derived(combatant);
@@ -46,7 +46,7 @@
   });
 
   /**
-   * Show what is being used, or stop showing it a while after it is over.
+   * Show what is being used.
    * @param used - Whether anything was used in the turn being taken now
    * @param turnGoesOn - Whether it is the combatant's turn
    * @returns What to do before the next change
@@ -58,7 +58,7 @@
     if (old) return undefined;
 
     const outOfTurn = doing?.machine === 'turn' && !turnGoesOn;
-    if (!used && outOfTurn) doing = undefined;
+    if (!used && outOfTurn && !untilDismissed) doing = undefined;
     let outdated = false;
     if (latest) {
       const { use, machines: translated, ...where } = latest;
@@ -69,17 +69,31 @@
         if (!outdated) doing = { use, ...where, machines: found, label: caption };
       });
     }
-    const timer = latest?.use.waitsFor ? undefined : setTimeout(() => (doing = undefined), LINGER);
     return () => {
       outdated = true;
-      clearTimeout(timer);
     };
   }
+
+  // Once it is over it stays for a while, as it can take less time than it does to notice it.
+  const over = $derived(!latest?.use.waitsFor);
+  // What has no diagram of its own has nothing to dismiss.
+  const untilDismissed = $derived(preferences.holdTime === 0 && doing !== undefined && doing.machines.length > 0);
+  const holdTime = $derived(preferences.holdTime || HOLD_TIME.initial);
+  const dismiss = (): void => {
+    doing = undefined;
+  };
+  $effect(() => {
+    if (!doing || !over || untilDismissed) return undefined;
+    const timer = setTimeout(dismiss, holdTime * 1000);
+    return () => {
+      clearTimeout(timer);
+    };
+  });
 
   // Taken apart, so that a diagram is laid out again only if what it consists of changes.
   const machines = $derived(doing?.machines);
   const label = $derived(doing?.label ?? '');
-  const host = $derived(doing?.host);
+  const host = $derived(doing && hostWithin(machine, doing.host));
   const place = $derived(doing?.machine);
   const describer = $derived(createDescriber([machine, reaction2024, ...(machines ?? [])], text));
   const { focusOnAction, doNotFollow } = $derived(preferences);
@@ -97,7 +111,7 @@
       const action = goesOn ? regionOf(definition, ATTACKING) : undefined;
       return action ? onlyRegion(definition, action) : definition;
     }
-    // As the turn ends, what was being used can outlast the state it was in for a moment.
+    // What was being used can outlast the state it was in.
     if (!definition.nodes.some(({ id }) => id === host)) return definition;
     const nested = nestMachines(definition, { host, label, machines: machines ?? [] });
     const region = focusOnAction ? regionOf(definition, host) : undefined;
@@ -121,10 +135,11 @@
   ): { active: ActiveNodes; follow: string | undefined } {
     if (doing?.machine === which) {
       const { active: within, focus: step } = activityStanding(doing.machines, doing.use.waitsFor);
-      const active = occupy(definition, settled, doing.host, doing.certainty);
-      if (within.size > 0) active.set(NESTED, 'certain');
-      for (const [id, activity] of within) active.set(id, activity);
-      return { active, follow: step ?? doing.host };
+      // Once it is over the turn has moved on, even while its diagram is held.
+      const around = over ? settled : occupy(definition, settled, doing.host, doing.certainty);
+      const nested: [string, Activity][] = within.size > 0 ? [[NESTED, 'certain'], ...within] : [];
+      const active: ActiveNodes = new Map([...around, ...nested]);
+      return { active, follow: step ?? host };
     }
     // Otherwise the most recent state is the one that the latest use led to.
     const region = latest?.machine === which ? regionOf(definition, latest.host) : undefined;
@@ -163,6 +178,7 @@
   follow={doNotFollow ? undefined : inTurn.follow}
   subject={combatant.name}
   inform={(id: string) => informOn(turnMachine, id)}
+  ondismiss={over && untilDismissed ? dismiss : undefined}
   bind:expanded={
     () => showTurn,
     shown => {
@@ -177,6 +193,7 @@
   follow={doNotFollow ? undefined : inReaction.follow}
   subject={combatant.name}
   inform={(id: string) => informOn(reactionMachine, id)}
+  ondismiss={over && untilDismissed ? dismiss : undefined}
   bind:expanded={
     () => showReaction,
     shown => {

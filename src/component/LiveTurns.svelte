@@ -5,7 +5,7 @@
   import { LANG } from '@module/lib/localize';
   import type { LiveView } from '@module/live/live-turns';
   import type { PreferenceStore } from '@module/live/preferences';
-  import { PREFERENCES } from '@module/live/preferences';
+  import { HOLD_TIME, PREFERENCES } from '@module/live/preferences';
   import CombatantTurn from './CombatantTurn.svelte';
 
   interface Props {
@@ -39,6 +39,20 @@
           {text(`${LANG}.Setting.${option}.Name`)}
         </label>
       {/each}
+      <label data-tooltip={text(`${LANG}.Setting.holdTime.Hint`)}>
+        {text(`${LANG}.Setting.holdTime.Name`)}
+        <input
+          type="number"
+          min={HOLD_TIME.min}
+          max={HOLD_TIME.max}
+          step={HOLD_TIME.step}
+          value={chosen.holdTime}
+          onchange={({ currentTarget }) => {
+            if (currentTarget.value !== '' && currentTarget.validity.valid) {
+              preferences.setHoldTime(currentTarget.valueAsNumber);
+            } else currentTarget.value = `${chosen.holdTime}`;
+          }} />
+      </label>
     </div>
     {#if !view.recording}
       <p class="notice">{text(`${LANG}.Live.NoGM`)}</p>
@@ -98,6 +112,10 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
+  }
+
+  .options input[type='number'] {
+    width: 4rem;
   }
 
   .notice {

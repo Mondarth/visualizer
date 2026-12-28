@@ -18,6 +18,7 @@ test("a Black Bear's Multiattack keeps the Attack action open for two Rend attac
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
     await game.settings.set('mondarth-visualizer', 'focusOnAction', false);
     await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
+    await game.settings.set('mondarth-visualizer', 'holdTime', 3);
     await game.settings.set('mondarth-visualizer', 'hideInaccessible', true);
     const pack = game.packs.get('dnd5e.actors24');
     const entry = (await pack?.getIndex())?.find(({ name }) => name === 'Black Bear');
@@ -71,8 +72,34 @@ test("a Black Bear's Multiattack keeps the Attack action open for two Rend attac
     await expect(state(`${pool}.left-1`)).toHaveAttribute('aria-current', 'step');
     await expect(state('nested')).toHaveCount(0);
 
+    // Without a hold time, what is over stays until it is dismissed, while the turn moves on around it.
+    const holdTime = turns.getByRole('spinbutton', { name: 'Keep finished diagrams for (seconds)' });
+    await holdTime.fill('0');
+    await holdTime.press('Tab');
+    const dismiss = turns.getByRole('button', { name: 'Dismiss' });
     await use('Rend', 'rollAttack');
     await expect(state('nested').getByText('Rend')).toBeVisible();
+    await expect(dismiss).toHaveCount(0);
+    await use('Rend', 'rollDamage');
+    await expect(dismiss).toBeVisible();
+    await expect(state('action.spent')).toHaveAttribute('aria-current', 'step');
+    await page.evaluate(async () => {
+      await game.combat?.nextTurn();
+    });
+    await expect(turns.getByText('Round 2')).toBeVisible();
+    await expect(state('action.available')).toHaveAttribute('aria-current', 'step');
+    await expect(state('nested').getByText('Rend')).toBeVisible();
+    // However far the diagram is scrolled, the button stays within reach.
+    const [button, panel] = [await dismiss.boundingBox(), await turns.locator('.scroll').first().boundingBox()];
+    if (!button || !panel) throw new Error('Not drawn');
+    expect(button.y).toBeGreaterThanOrEqual(panel.y);
+    expect(button.x + button.width).toBeLessThanOrEqual(panel.x + panel.width);
+    await dismiss.click();
+    await expect(state('nested')).toHaveCount(0);
+    await use('Multiattack', 'use');
+    await use('Rend', 'rollAttack');
+    await use('Rend', 'rollDamage');
+    await use('Rend', 'rollAttack');
     await use('Rend', 'rollDamage');
     await expect(state('action.spent')).toHaveAttribute('aria-current', 'step');
     await expect(turns.getByText('Action: spent', { exact: true })).toBeVisible();
@@ -81,6 +108,7 @@ test("a Black Bear's Multiattack keeps the Attack action open for two Rend attac
       if (!game.ready) throw new Error('Foundry is not ready');
       await Combat.deleteDocuments(game.combats.map(combat => combat.id));
       await game.actors.get(id)?.delete();
+      await game.settings.set('mondarth-visualizer', 'holdTime', 3);
     }, bear);
   }
 });

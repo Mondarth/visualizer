@@ -59,7 +59,7 @@ test("the diagram opens from the item's menu on a character sheet, and fits a sm
     });
 
     // The largest diagram scrolls both ways within its panel, and the panel fits in the window.
-    const area = diagram.locator('details').last().locator('div');
+    const area = diagram.locator('details').last().locator('.scroll');
     await expect
       .poll(() =>
         area.evaluate(({ scrollWidth, clientWidth, scrollHeight, clientHeight }) => [

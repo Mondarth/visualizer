@@ -49,7 +49,7 @@ the combat as people play. For each combatant it shows:
 When a combatant begins to use something, such as an attack with a weapon or a spell, its state diagrams appear inside the
 state of the turn in which it is carried out. An attack with a Javelin, for example, appears in *Attack action open*. They
 show how far it has got: waiting for the attack roll, then for the damage, and so on. Once it is over they stay for three
-seconds, and then the turn is shown as it was.
+seconds, unless you choose another time, while the turn around them already shows its current states.
 
 The diagram keeps the most recent state in view. Options at the top of the window change what is shown,
 for you alone:
@@ -66,6 +66,10 @@ Hide inaccessible activities
   weapon with it, or the spell slot for one without any. **Hidden states**, below the combatant's Action, Bonus Action and
   Reaction, lists what was left out, and what the combatant would need for it. Switched off, those parts are shown as
   *Unavailable*. Whatever a combatant is seen to use is shown in any case.
+
+Keep finished diagrams for (seconds)
+: How long the diagrams of what was used stay once it is over, up to a minute. They go earlier if the turn ends or something
+  else is used. At 0 they stay until you dismiss them with the **X** at their top right, or something else is used.
 
 ### Multiattack
 

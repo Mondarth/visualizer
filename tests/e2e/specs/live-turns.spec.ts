@@ -89,6 +89,7 @@ test('the turns of a combat show as people play, to a player only for their own 
       // The world keeps what an earlier run chose.
       await game.settings.set('mondarth-visualizer', 'focusOnAction', false);
       await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
+      await game.settings.set('mondarth-visualizer', 'holdTime', 3);
       await game.settings.set('mondarth-visualizer', 'hideInaccessible', true);
       const equipment = game.packs.get('dnd5e.equipment24');
       const entry = (await equipment?.getIndex())?.find(({ name }) => name === 'Halberd');

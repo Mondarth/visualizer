@@ -32,6 +32,7 @@ declare module 'fvtt-types/configuration' {
   interface SettingConfig {
     'mondarth-visualizer.focusOnAction': boolean;
     'mondarth-visualizer.doNotFollow': boolean;
+    'mondarth-visualizer.holdTime': number;
     'mondarth-visualizer.hideInaccessible': boolean;
   }
 }

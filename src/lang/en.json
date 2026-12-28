@@ -5,7 +5,8 @@
       "Show": "Show State Diagram",
       "Title": "State Diagram: {name}",
       "Activity": "Activity",
-      "Failed": "The diagram could not be drawn."
+      "Failed": "The diagram could not be drawn.",
+      "Dismiss": "Dismiss"
     },
     "Machine": {
       "Source": "Source",
@@ -300,6 +301,10 @@
       "hideInaccessible": {
         "Name": "Hide inaccessible activities",
         "Hint": "In the Turns window, leave out the parts of a turn that a combatant cannot use, such as Cleave without a mastered weapon that has it. Otherwise they show as unavailable."
+      },
+      "holdTime": {
+        "Name": "Keep finished diagrams for (seconds)",
+        "Hint": "In the Turns window, how long the diagram of something that was used stays once it is over. At 0 it stays until you dismiss it with the X at its top right, or something else is used."
       }
     },
     "Status": {

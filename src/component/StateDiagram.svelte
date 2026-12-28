@@ -3,6 +3,7 @@
   import { LANG } from '@module/lib/localize';
   import type { MachineDefinition } from '@module/model/definition';
   import type { ActiveNodes } from '@module/model/compose';
+  import { NESTED } from '@module/model/compose';
   import type { Describer } from '@module/diagram/describe';
   import type { Layout, Measure, PlacedNode } from '@module/diagram/layout';
   import { FONT_SIZE, layoutMachine, LINE_HEIGHT } from '@module/diagram/layout';
@@ -21,9 +22,21 @@
     subject?: string;
     /** What to show about them while the pointer is on an active node. */
     inform?: (node: string) => { label: string; value: string }[];
+    /** Removes what is nested in the diagram. Absent while that cannot be dismissed. */
+    ondismiss?: (() => void) | undefined;
   }
 
-  let { definition, describer, text, active, follow, subject, inform, expanded = $bindable() }: Props = $props();
+  let {
+    definition,
+    describer,
+    text,
+    active,
+    follow,
+    subject,
+    inform,
+    ondismiss,
+    expanded = $bindable(),
+  }: Props = $props();
 
   const uid = $props.id();
   let panel = $state<HTMLElement>();
@@ -120,6 +133,8 @@
     pointer = node ? { node, x: event.clientX, y: event.clientY } : undefined;
   }
 
+  const dismissible = $derived(ondismiss && layout?.nodes.find(({ id }) => id === NESTED));
+
   // The baseline of a line of text, from the top of its block.
   const baseline = (index: number): number => (index + 0.75) * LINE_HEIGHT;
 </script>
@@ -135,51 +150,72 @@
       bind:this={scroller}
       onpointermove={trackPointer}
       onpointerleave={() => (pointer = undefined)}>
-      <svg
-        width={layout.width}
-        height={layout.height}
-        viewBox="0 0 {layout.width} {layout.height}"
-        font-size={FONT_SIZE}
-        role="img"
-        aria-label={layout.label}>
-        <defs>
-          <marker id="{uid}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
-            <path class="arrow" d="M 0 0 L 10 5 L 0 10 z" />
-          </marker>
-        </defs>
+      <div class="drawing" style:width="{layout.width}px">
+        <svg
+          width={layout.width}
+          height={layout.height}
+          viewBox="0 0 {layout.width} {layout.height}"
+          font-size={FONT_SIZE}
+          role="img"
+          aria-label={layout.label}>
+          <defs>
+            <marker
+              id="{uid}-arrow"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="8"
+              markerHeight="8"
+              orient="auto">
+              <path class="arrow" d="M 0 0 L 10 5 L 0 10 z" />
+            </marker>
+          </defs>
 
-        {#each layout.nodes as { id, type, x, y, width: w, height: h, title, wait, lines, composite } (id)}
-          {#if type === 'initial'}
-            <circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 2} />
-          {:else if type === 'final'}
-            <circle class="ring" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 1} />
-            <circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 5} />
-          {:else}
-            <g
-              data-node={id}
-              class={['node', type, { composite, waiting: wait.length > 0 }, active?.get(id)]}
-              aria-current={active?.get(id) === 'certain' ? 'step' : undefined}>
-              <rect {x} {y} width={w} height={h} rx={type === 'action' ? 16 : 6} />
-              {#each title as line, index (index)}
-                <text class="title" x={x + w / 2} y={y + 12 + baseline(index)}>{line}</text>
-              {/each}
-              {#each wait as line, index (index)}
-                <text class="wait" x={x + w / 2} y={y + 12 + baseline(title.length + index)}>{line}</text>
-              {/each}
-              {#each lines as line, index (index)}
-                <text x={x + 12} y={y + 12 + baseline(title.length + wait.length + index)}>{line}</text>
-              {/each}
-            </g>
-          {/if}
-        {/each}
-
-        {#each layout.edges as { id, points, label: note } (id)}
-          <polyline points={points.map(point => `${point.x},${point.y}`).join(' ')} marker-end="url(#{uid}-arrow)" />
-          {#each note?.lines ?? [] as line, index (index)}
-            <text class="edge" x={note?.x} y={(note?.y ?? 0) + baseline(index)}>{line}</text>
+          {#each layout.nodes as { id, type, x, y, width: w, height: h, title, wait, lines, composite } (id)}
+            {#if type === 'initial'}
+              <circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 2} />
+            {:else if type === 'final'}
+              <circle class="ring" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 1} />
+              <circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 5} />
+            {:else}
+              <g
+                data-node={id}
+                class={['node', type, { composite, waiting: wait.length > 0 }, active?.get(id)]}
+                aria-current={active?.get(id) === 'certain' ? 'step' : undefined}>
+                <rect {x} {y} width={w} height={h} rx={type === 'action' ? 16 : 6} />
+                {#each title as line, index (index)}
+                  <text class="title" x={x + w / 2} y={y + 12 + baseline(index)}>{line}</text>
+                {/each}
+                {#each wait as line, index (index)}
+                  <text class="wait" x={x + w / 2} y={y + 12 + baseline(title.length + index)}>{line}</text>
+                {/each}
+                {#each lines as line, index (index)}
+                  <text x={x + 12} y={y + 12 + baseline(title.length + wait.length + index)}>{line}</text>
+                {/each}
+              </g>
+            {/if}
           {/each}
-        {/each}
-      </svg>
+
+          {#each layout.edges as { id, points, label: note } (id)}
+            <polyline points={points.map(point => `${point.x},${point.y}`).join(' ')} marker-end="url(#{uid}-arrow)" />
+            {#each note?.lines ?? [] as line, index (index)}
+              <text class="edge" x={note?.x} y={(note?.y ?? 0) + baseline(index)}>{line}</text>
+            {/each}
+          {/each}
+        </svg>
+        {#if dismissible}
+          <div
+            class="dismissible"
+            style:left="{dismissible.x}px"
+            style:top="{dismissible.y - 10}px"
+            style:width="{dismissible.width + 10}px"
+            style:height="{dismissible.height + 10}px">
+            <button type="button" aria-label={text(`${LANG}.Diagram.Dismiss`)} data-tooltip onclick={ondismiss}>
+              <i class="fa-solid fa-xmark" inert></i>
+            </button>
+          </div>
+        {/if}
+      </div>
     </div>
     {#if info.length > 0}
       <div class="info" role="tooltip" popover="manual" bind:this={box}>
@@ -217,9 +253,39 @@
     overflow: auto;
   }
 
+  .drawing {
+    position: relative;
+    margin: 0 auto;
+  }
+
+  .dismissible {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  /* On the corner, where it covers neither the name nor what is around it, or as near to that as is in view. */
+  .dismissible button {
+    position: sticky;
+    inset: 4px 4px auto auto;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    min-height: 0;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 1px solid currentcolor;
+    border-radius: 50%;
+    background: var(--background, Canvas);
+    color: var(--color-text-primary, CanvasText);
+    font-size: 12px;
+    line-height: 1;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
   svg {
     display: block;
-    margin: 0 auto;
     color: var(--color-text-primary, currentcolor);
   }
 
