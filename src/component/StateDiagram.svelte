@@ -22,6 +22,10 @@
     subject?: string;
     /** What to show about them while the pointer is on an active node. */
     inform?: (node: string) => { label: string; value: string }[];
+    /** The chart that this diagram is as a whole, for the menu that hides it. */
+    chart?: string;
+    /** Finds the chart that a node belongs to, where the diagram consists of several. */
+    chartOf?: (node: string) => string | undefined;
     /** Removes what is nested in the diagram. Absent while that cannot be dismissed. */
     ondismiss?: (() => void) | undefined;
   }
@@ -34,6 +38,8 @@
     follow,
     subject,
     inform,
+    chart,
+    chartOf,
     ondismiss,
     expanded = $bindable(),
   }: Props = $props();
@@ -139,7 +145,7 @@
   const baseline = (index: number): number => (index + 0.75) * LINE_HEIGHT;
 </script>
 
-<details bind:this={panel} bind:open={expanded}>
+<details data-chart={chart} bind:this={panel} bind:open={expanded}>
   <summary>{label}</summary>
   {#if failed}
     <p role="alert">{text(`${LANG}.Diagram.Failed`)}</p>
@@ -180,6 +186,7 @@
             {:else}
               <g
                 data-node={id}
+                data-chart={chartOf?.(id)}
                 class={['node', type, { composite, waiting: wait.length > 0 }, active?.get(id)]}
                 aria-current={active?.get(id) === 'certain' ? 'step' : undefined}>
                 <rect {x} {y} width={w} height={h} rx={type === 'action' ? 16 : 6} />
@@ -307,6 +314,11 @@
     font-style: italic;
   }
 
+  polyline,
+  .edge {
+    pointer-events: none;
+  }
+
   .edge {
     fill: var(--color-text-secondary, currentcolor);
   }
@@ -331,7 +343,9 @@
     fill: none;
   }
 
+  /* Its empty space belongs to it as well, for the menu. What is written on arrows does not get in the way of that. */
   .region rect {
+    pointer-events: all;
     stroke-dasharray: 6 4;
   }
 

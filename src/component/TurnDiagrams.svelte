@@ -11,7 +11,7 @@
   import type { TurnPreferences } from '@module/live/preferences';
   import type { LatestUse } from '@module/live/turn-state';
   import type { ActiveNodes, Activity } from '@module/model/compose';
-  import { NESTED, nestMachines, occupy, onlyRegion, regionOf } from '@module/model/compose';
+  import { NESTED, nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
   import type { MachineDefinition } from '@module/model/definition';
   import { factsAt } from '@module/model/facts';
   import { hostWithin } from '@module/model/definitions/multiattack';
@@ -29,7 +29,11 @@
   const ATTACKING = 'action.attacking';
 
   const { state: turn, current, latest, targets } = $derived(combatant);
-  const machine = $derived(preferences.hideInaccessible ? combatant.machine : combatant.wholeMachine);
+  const whole = $derived(preferences.hideInaccessible ? combatant.machine : combatant.wholeMachine);
+  // As text, which stays the same while the setting does, so that the diagram is not drawn anew for nothing.
+  const hidden = $derived((preferences.hiddenCharts[combatant.actor] ?? []).join(' '));
+  const machine = $derived(withoutRegions(whole, hidden.split(' ')));
+  const REACTION = 'reaction';
 
   /** What is being used, with its machines. */
   let doing = $state.raw<LatestUse & { machines: readonly MachineDefinition[]; label: string }>();
@@ -133,10 +137,10 @@
     which: LatestUse['machine'],
     settled: ActiveNodes,
   ): { active: ActiveNodes; follow: string | undefined } {
-    if (doing?.machine === which) {
+    if (doing?.machine === which && definition.nodes.some(({ id }) => id === host)) {
       const { active: within, focus: step } = activityStanding(doing.machines, doing.use.waitsFor);
       // Once it is over the turn has moved on, even while its diagram is held.
-      const around = over ? settled : occupy(definition, settled, doing.host, doing.certainty);
+      const around = over ? settled : occupy(definition, settled, host ?? '', doing.certainty);
       const nested: [string, Activity][] = within.size > 0 ? [[NESTED, 'certain'], ...within] : [];
       const active: ActiveNodes = new Map([...around, ...nested]);
       return { active, follow: step ?? host };
@@ -160,6 +164,16 @@
   const informOn = (definition: MachineDefinition, id: string): Info[] =>
     factsAt(definition, id).flatMap(combatant.inform);
 
+  /**
+   * Find the chart that a node of the turn belongs to, also while only a part of the turn is drawn.
+   * @param id - The node
+   * @returns The ID of the chart, or `undefined` for what belongs to the turn as a whole
+   */
+  function chartOf(id: string): string | undefined {
+    const inside = id === NESTED || id.startsWith(`${NESTED}/`);
+    return regionOf(machine, inside ? (host ?? '') : id)?.id;
+  }
+
   const inTurn = $derived(stand(machine, 'turn', turn.active));
   const inReaction = $derived(stand(reaction2024, 'reaction', turn.reaction));
 
@@ -178,6 +192,7 @@
   follow={doNotFollow ? undefined : inTurn.follow}
   subject={combatant.name}
   inform={(id: string) => informOn(turnMachine, id)}
+  {chartOf}
   ondismiss={over && untilDismissed ? dismiss : undefined}
   bind:expanded={
     () => showTurn,
@@ -185,18 +200,21 @@
       if (shown !== showTurn) turnOpen = shown;
     }
   } />
-<StateDiagram
-  definition={reactionMachine}
-  {describer}
-  {text}
-  active={inReaction.active}
-  follow={doNotFollow ? undefined : inReaction.follow}
-  subject={combatant.name}
-  inform={(id: string) => informOn(reactionMachine, id)}
-  ondismiss={over && untilDismissed ? dismiss : undefined}
-  bind:expanded={
-    () => showReaction,
-    shown => {
-      if (shown !== showReaction) reactionOpen = shown;
-    }
-  } />
+{#if !hidden.split(' ').includes(REACTION)}
+  <StateDiagram
+    definition={reactionMachine}
+    chart={REACTION}
+    {describer}
+    {text}
+    active={inReaction.active}
+    follow={doNotFollow ? undefined : inReaction.follow}
+    subject={combatant.name}
+    inform={(id: string) => informOn(reactionMachine, id)}
+    ondismiss={over && untilDismissed ? dismiss : undefined}
+    bind:expanded={
+      () => showReaction,
+      shown => {
+        if (shown !== showReaction) reactionOpen = shown;
+      }
+    } />
+{/if}

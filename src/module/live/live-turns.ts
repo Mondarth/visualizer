@@ -23,6 +23,8 @@ import { computeTurnState } from './turn-state';
 
 export interface CombatantView {
   id: string;
+  /** The ID of its actor, which the tokens of one actor share. */
+  actor: string;
   name: string;
   /** Whether it is this combatant's turn. */
   current: boolean;
@@ -169,6 +171,7 @@ export class LiveTurns {
       return [
         {
           id,
+          actor: actor.id ?? '',
           name: name ?? '',
           current,
           state,

@@ -19,6 +19,7 @@ test("a Black Bear's Multiattack keeps the Attack action open for two Rend attac
     await game.settings.set('mondarth-visualizer', 'focusOnAction', false);
     await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
     await game.settings.set('mondarth-visualizer', 'holdTime', 3);
+    await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
     await game.settings.set('mondarth-visualizer', 'hideInaccessible', true);
     const pack = game.packs.get('dnd5e.actors24');
     const entry = (await pack?.getIndex())?.find(({ name }) => name === 'Black Bear');

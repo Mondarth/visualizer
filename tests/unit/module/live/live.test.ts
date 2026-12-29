@@ -63,6 +63,7 @@ function createWorld(world: World = {}) {
     tokenId: `${id}-token`,
     actor: {
       ...createGuarded(observers),
+      id,
       uuid: `Actor.${id}`,
       items: [...features.map(identifier => ({ system: { identifier } })), ...(id === 'merric' ? [HALBERD] : [])],
       effects: [],
@@ -566,6 +567,34 @@ describe('the diagram of what is being used', () => {
     await app.close();
   });
 
+  test('does not show while its chart is hidden, and the rest stays as it is', async () => {
+    const { say, game } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    await game.settings.set('mondarth-visualizer', 'hiddenCharts', { merric: ['action'] });
+    say(createMessage());
+    expect((await screen.findAllByText('Halberd')).length).toBeGreaterThan(0);
+    await waitFor(async () => {
+      const diagram = await turnDiagram();
+      expect(drawn(diagram)).not.toContain('Attack');
+      expect(diagram.querySelector('[data-node="acting"]')).toHaveAttribute('aria-current', 'step');
+    });
+    await app.close();
+  });
+
+  test('is hidden with the chart it is in, from anywhere in it', async () => {
+    const { say, game } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Focus on the current action' }));
+    say(createMessage());
+    await fireEvent.contextMenu(await screen.findByText('Attack roll'));
+    await userEvent.click(screen.getByRole('button', { name: /HideChart$/ }));
+    expect(game.settings.set).toHaveBeenLastCalledWith('mondarth-visualizer', 'hiddenCharts', { merric: ['action'] });
+    expect(drawn(await turnDiagram())).not.toContain('Attack roll');
+    await app.close();
+  });
+
   test('is followed, unless the user prefers otherwise', async () => {
     const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => undefined);
     const { say } = createWorld({ items: halberd() });
@@ -638,6 +667,73 @@ describe('what a combatant cannot use', () => {
     });
     expect(screen.queryByText(/^Hidden states/)).toBeNull();
     expect(screen.getAllByText('Bonus Action: unavailable')).toHaveLength(2);
+    await app.close();
+  });
+});
+
+describe('hiding a state chart', () => {
+  const chartWith = (node: string): Element => {
+    const found = document.querySelector(`[data-node="${node}"]`);
+    if (!found) throw new Error(`No ${node}`);
+    return found;
+  };
+  const HIDE = { name: /HideChart$/ };
+  const hide = async (node: Element): Promise<void> => {
+    await fireEvent.contextMenu(node);
+    await userEvent.click(screen.getByRole('button', HIDE));
+  };
+
+  test('takes it out of the turn, and lists it until the user shows it again', async () => {
+    const { game } = createWorld();
+    const app = await open();
+    const diagram = await screen.findByRole('img', { name: 'Turn' });
+    expect(diagram).toHaveTextContent('Object interaction');
+    // Whatever is in a chart stands for it.
+    await hide(chartWith('interaction.available'));
+    expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'hiddenCharts', { merric: ['interaction'] });
+    await waitFor(() => {
+      expect(screen.getByRole('img', { name: 'Turn' })).not.toHaveTextContent('Object interaction');
+    });
+    const [ofMerric, ofBear] = screen.getAllByText(/^Hidden states/).map(({ parentElement }) => parentElement);
+    expect(ofMerric).toHaveTextContent('Hidden states (8)');
+    expect(ofMerric).toHaveTextContent('Object interaction: Hidden by player');
+    expect(ofBear).not.toHaveTextContent('Hidden by player');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show Object interaction', hidden: true }));
+    expect(game.settings.set).toHaveBeenLastCalledWith('mondarth-visualizer', 'hiddenCharts', {});
+    await waitFor(() => {
+      expect(screen.getByRole('img', { name: 'Turn' })).toHaveTextContent('Object interaction');
+    });
+    expect(ofMerric).toHaveTextContent('Hidden states (7)');
+    await app.close();
+  });
+
+  test('works for the Reaction too, but not for what belongs to no chart', async () => {
+    createWorld();
+    const app = await open();
+    await screen.findByRole('img', { name: 'Turn' });
+    await fireEvent.contextMenu(chartWith('waiting'));
+    expect(screen.queryByRole('button', HIDE)).toBeNull();
+
+    const reactions = (): number => document.querySelectorAll('[data-chart="reaction"]').length;
+    expect(reactions()).toBe(2);
+    await hide(document.querySelector('[data-actor="merric"] [data-chart="reaction"]') ?? document.body);
+    expect(reactions()).toBe(1);
+    expect(screen.getByText(/^Reaction$/, { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getAllByText('Reaction: available')).toHaveLength(2);
+    await app.close();
+  });
+
+  test('says only once why something is missing', async () => {
+    const { game } = createWorld();
+    const app = await open();
+    await game.settings.set('mondarth-visualizer', 'hiddenCharts', { merric: ['slot'] });
+    await waitFor(() => {
+      expect(screen.getAllByText('Spell slot')).toHaveLength(2);
+    });
+    expect(screen.queryByText(/Hidden by player/)).toBeNull();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Hide inaccessible activities' }));
+    expect(await screen.findByText(/Hidden by player/)).toBeInTheDocument();
     await app.close();
   });
 });

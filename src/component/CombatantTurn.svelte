@@ -5,7 +5,7 @@
   import type { TurnPreferences } from '@module/live/preferences';
   import type { Spent } from '@module/live/turn-state';
   import type { AttackWay } from '@module/model/attribute-attacks';
-  import { conditionalRegions2024 } from '@module/model/definitions/turn-2024';
+  import { conditionalRegions2024, reaction2024 } from '@module/model/definitions/turn-2024';
   import type { Wait } from '@module/model/definition';
   import AccessPanel from './AccessPanel.svelte';
   import TurnDiagrams from './TurnDiagrams.svelte';
@@ -14,10 +14,12 @@
     combatant: CombatantView;
     preferences: TurnPreferences;
     text: Localize;
+    /** Shows a chart again that the user hid. */
+    onshow: (chart: string) => void;
     expanded: boolean;
   }
 
-  let { combatant, preferences, text, expanded = $bindable() }: Props = $props();
+  let { combatant, preferences, text, onshow, expanded = $bindable() }: Props = $props();
 
   const { state: turn, current, name, targets, access } = $derived(combatant);
 
@@ -28,7 +30,7 @@
     return [{ id: 'bonus', label, kind: 'spent', words: text(`${LANG}.Live.Unavailable`) }];
   });
   // What the diagram leaves out, with what the combatant lacks for it.
-  const hidden = $derived(
+  const lacking = $derived(
     preferences.hideInaccessible
       ? conditionalRegions2024
           .filter(({ id }) => !turn.accessible.has(id))
@@ -42,6 +44,13 @@
           })
       : [],
   );
+  // What the user left out, unless it is missing anyway.
+  const chosen = $derived(
+    [...combatant.wholeMachine.nodes, { ...reaction2024, id: 'reaction' }]
+      .filter(({ id }) => preferences.hiddenCharts[combatant.actor]?.includes(id) && !lacking.some(o => o.id === id))
+      .map(({ id, label }) => ({ id, title: text(label) })),
+  );
+  const leftOut = $derived(lacking.length + chosen.length);
   const budgets = $derived([
     { id: 'action', label: text(`${LANG}.Turn.Action`), ...standing(turn.budgets.action) },
     ...bonusAction,
@@ -92,7 +101,7 @@
   });
 </script>
 
-<details class={{ current }} bind:open={expanded}>
+<details class={{ current }} data-actor={combatant.actor} bind:open={expanded}>
   <summary>
     <span class="name">{name}</span>
     {#if current}<span class="now">{text(`${LANG}.Live.Current`)}</span>{/if}
@@ -103,11 +112,25 @@
     </ul>
   </summary>
 
-  {#if hidden.length > 0}
+  {#if leftOut > 0}
     <details class="left-out">
-      <summary>{text(`${LANG}.Live.Hidden`, { count: `${hidden.length}` })}</summary>
+      <summary>{text(`${LANG}.Live.Hidden`, { count: `${leftOut}` })}</summary>
       <ul>
-        {#each hidden as { id, title, reason } (id)}
+        {#each chosen as { id, title } (id)}
+          <li>
+            <strong>{title}</strong>: {text(`${LANG}.Live.HiddenByPlayer`)}
+            <button
+              type="button"
+              class="show"
+              aria-label={text(`${LANG}.Live.ShowChart`, { name: title })}
+              onclick={() => {
+                onshow(id);
+              }}>
+              {text(`${LANG}.Live.Show`)}
+            </button>
+          </li>
+        {/each}
+        {#each lacking as { id, title, reason } (id)}
           <li><strong>{title}</strong>: {reason}</li>
         {/each}
       </ul>
@@ -219,6 +242,15 @@
 
   .left-out ul {
     margin: 0.25rem 0 0;
+  }
+
+  .show {
+    display: inline-block;
+    width: auto;
+    min-height: 0;
+    margin: 0 0 0 0.35rem;
+    padding: 0 0.5rem;
+    line-height: 1.4;
   }
 
   .diagrams {

@@ -36,6 +36,25 @@ export class LiveTurnsApp extends SvelteApp {
     this.#preferences = preferences;
   }
 
+  protected override async _onFirstRender(...rendered: Parameters<SvelteApp['_onFirstRender']>): Promise<void> {
+    await super._onFirstRender(...rendered);
+    this._createContextMenu(
+      () => [
+        {
+          label: `${LANG}.Live.HideChart`,
+          icon: 'fa-solid fa-eye-slash',
+          onClick: (_event, target) => {
+            const { actor } = target.closest<HTMLElement>('[data-actor]')?.dataset ?? {};
+            const { chart } = target.dataset;
+            if (actor && chart) this.#preferences.setHidden(actor, chart, true);
+          },
+        },
+      ],
+      '[data-chart]',
+      { fixed: true, jQuery: false },
+    );
+  }
+
   protected override prepareContent(): Mount {
     return target =>
       mount(LiveTurnsView, { target, props: { live: this.#live, preferences: this.#preferences, text: localize } });

@@ -90,6 +90,7 @@ test('the turns of a combat show as people play, to a player only for their own 
       await game.settings.set('mondarth-visualizer', 'focusOnAction', false);
       await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
       await game.settings.set('mondarth-visualizer', 'holdTime', 3);
+      await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
       await game.settings.set('mondarth-visualizer', 'hideInaccessible', true);
       const equipment = game.packs.get('dnd5e.equipment24');
       const entry = (await equipment?.getIndex())?.find(({ name }) => name === 'Halberd');
@@ -150,6 +151,29 @@ test('the turns of a combat show as people play, to a player only for their own 
     await expect(spellSlot).toHaveCount(1);
     await hide.check();
     await expect(spellSlot).toHaveCount(0);
+
+    // A chart can be hidden from its menu, by this user only, until it is shown again.
+    const movement = gmDiagram.locator('[data-node="movement.remaining"]');
+    await movement.click({ button: 'right' });
+    await page.getByText('Hide this state chart').click();
+    await expect(movement).toHaveCount(0);
+    await expect(playerTurns.locator('[data-node="movement.remaining"]')).toHaveCount(1);
+    await hero.getByText(/^Hidden states/).click();
+    await expect(hero.getByText('Movement: Hidden by player')).toBeVisible();
+    // What is hidden stays hidden after a reload.
+    const reaction = hero.locator('[data-chart="reaction"]');
+    await reaction.click({ button: 'right' });
+    await page.getByText('Hide this state chart').click();
+    await expect(reaction).toHaveCount(0);
+    await page.reload();
+    await page.waitForFunction(() => typeof game !== 'undefined' && game.ready);
+    await showTurns(page);
+    await expect(gmDiagram).toBeVisible();
+    await expect(movement).toHaveCount(0);
+    await hero.getByText(/^Hidden states/).click();
+    for (const chart of ['Movement', 'Reaction']) await hero.getByRole('button', { name: `Show ${chart}` }).click();
+    await expect(movement).toHaveCount(1);
+    await expect(reaction).toHaveCount(1);
 
     // Pointing at a current state shows what decides how it goes on.
     await gmDiagram.locator('[data-node="action.available"]').hover();

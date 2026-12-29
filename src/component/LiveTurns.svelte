@@ -65,6 +65,9 @@
         <CombatantTurn
           {combatant}
           preferences={chosen}
+          onshow={(chart: string) => {
+            preferences.setHidden(combatant.actor, chart, false);
+          }}
           {text}
           bind:expanded={
             () => expanded.get(combatant.id) ?? combatant.current,

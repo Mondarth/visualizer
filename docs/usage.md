@@ -71,6 +71,13 @@ Keep finished diagrams for (seconds)
 : How long the diagrams of what was used stay once it is over, up to a minute. They go earlier if the turn ends or something
   else is used. At 0 they stay until you dismiss them with the **X** at their top right, or something else is used.
 
+### Hiding a state chart
+
+Right-click a part of the turn, such as the Bonus Action or Movement, or the diagram of the Reaction, and choose **Hide this
+state chart**. It moves to **Hidden states** as *Hidden by player*, where **Show** brings it back. Only you stop seeing it. It
+stays hidden in later combats, and for every token of the same actor. Action, Bonus Action and Reaction still show at the
+top whether they are available.
+
 ### Multiattack
 
 A monster's Multiattack opens the Attack action, which stays open until the attacks it allows are made. Once it is
