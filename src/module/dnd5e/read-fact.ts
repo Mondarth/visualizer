@@ -2,6 +2,7 @@ import { LANG } from '@module/lib/localize';
 import type { Localize } from '@module/lib/localize';
 import type { Spent, TurnState } from '@module/live/turn-state';
 import type { Fact } from '@module/model/facts';
+import { castingOf } from './casting';
 import { incapacityOf } from './incapacity';
 import type { Dnd5eActor } from './types';
 
@@ -36,13 +37,20 @@ function readBudget(path: string, context: FactContext): Info[] | undefined {
     const count = range(Math.max(0, of - max), Math.max(0, of - min));
     return [{ label: text(`${LANG}.Fact.${name}`), value: text(`${LANG}.Fact.Of`, { left: count, of: `${of}` }) }];
   };
+  const ofBudget = {
+    action: () => left('Actions', budgets.action),
+    bonusAction: () => left('BonusActions', budgets.bonusAction),
+    reaction: () => left('Reactions', budgets.reaction),
+  };
   switch (path) {
     case 'turn.actions':
-      return left('Actions', budgets.action);
+      return ofBudget.action();
     case 'turn.bonusActions':
-      return left('BonusActions', budgets.bonusAction);
+      return ofBudget.bonusAction();
     case 'turn.reactions':
-      return left('Reactions', budgets.reaction);
+      return ofBudget.reaction();
+    case 'castingTime':
+      return [...castingOf(actor).costs].flatMap(cost => ofBudget[cost]());
     case 'turn.attacks': {
       const none = state.attacksUncounted ? text(`${LANG}.Fact.Unknown`) : '0';
       return [

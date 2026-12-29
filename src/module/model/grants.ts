@@ -3,6 +3,14 @@ import type { Expression, Provenance } from './definition';
 /** What an actor has a limited number of each round, and can pay for attacks with. */
 export type Budget = 'action' | 'bonusAction' | 'reaction';
 
+/** What an actor can cast spells with. */
+export interface Casting {
+  /** What the spells it can spend a slot on cost. */
+  costs: ReadonlySet<Budget>;
+  /** Whether it has any slot left. */
+  slotsLeft: boolean;
+}
+
 /**
  * What an actor's equipment, spells and activities make possible, where that is not a feature:
  * - `cleave`, `nick`: it has mastered a weapon with that property

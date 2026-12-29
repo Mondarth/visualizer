@@ -71,13 +71,14 @@ const attackWith = (grant: string): Expression => eventIs('grant', grant);
 const isMultiattack = eventIs('identifier', 'multiattack');
 
 /**
- * Add what happens to a budget once whoever has it cannot act.
+ * Add what happens to a budget once it cannot be used.
  * @param region - The nodes and transitions of the budget
  * @param prefix - What the IDs of its nodes begin with
  * @param parent - The region they are in, if any
+ * @param barred - When it cannot be used. While whoever has it cannot act, if left out
  * @returns Those with a state for that
  */
-function whileBarred(region: Region, prefix: string, parent?: string): Region {
+function whileBarred(region: Region, prefix: string, parent?: string, barred: Expression = canAct.of): Region {
   const [able, not] = [`${prefix}available`, `${prefix}unavailable`];
   return {
     nodes: [
@@ -86,8 +87,8 @@ function whileBarred(region: Region, prefix: string, parent?: string): Region {
     ],
     transitions: [
       ...region.transitions,
-      { id: `${prefix}bar`, from: able, to: not, guard: canAct.of },
-      { id: `${prefix}recover`, from: not, to: able, guard: canAct },
+      { id: `${prefix}bar`, from: able, to: not, guard: barred },
+      { id: `${prefix}recover`, from: not, to: able, guard: { op: 'not', of: barred } },
     ],
   };
 }
@@ -251,10 +252,18 @@ const bonusAction = budget(
 
 const spellSlot = budget('slot', text('SpellSlot'), {
   trigger: { event: 'activity.use', role: 'self' },
-  guard: { op: 'compare', left: { event: 'spellSlotUsed' }, is: '=', right: { value: true } },
-  operations: [spend('spellSlots')],
+  guard: {
+    op: 'all',
+    of: [canAct, { op: 'compare', left: { event: 'spellSlotUsed' }, is: '=', right: { value: true } }],
+  },
+  // Casting takes an Action, a Bonus Action or a Reaction as well, whichever the spell says.
+  operations: [spend('castingTime'), spend('spellSlots')],
   provenance: rules('XPHB p236, One Spell with a Spell Slot per Turn'),
 });
+
+const none = (path: string): Expression => ({ op: 'compare', left: own(path), is: '=', right: { value: 0 } });
+/** When no spell can be cast with a slot. */
+const cannotCast: Expression = { op: 'any', of: [canAct.of, none('castingTime'), none('spellSlots')] };
 
 const interaction = budget('interaction', text('Interaction'), {
   trigger: { event: 'object.interact', role: 'self' },
@@ -320,6 +329,8 @@ export interface TurnOptions {
   showInaccessible?: boolean;
   /** Whether the actor cannot act, which its budgets show only then. */
   incapacitated?: boolean;
+  /** Whether it has no slot, or nothing left to cast a spell with, which is shown only then. */
+  cannotCast?: boolean;
   /** The actor's Multiattack, if it has one. */
   multiattack?:
     | {
@@ -342,7 +353,13 @@ export function turn2024(
   abilities: Abilities = { features: new Set() },
   shown: TurnOptions = { accessible: accessibleRegions(abilities) },
 ): MachineDefinition {
-  const { accessible, showInaccessible = false, incapacitated = false, multiattack } = shown;
+  const {
+    accessible,
+    showInaccessible = false,
+    incapacitated = false,
+    cannotCast: slotBarred = false,
+    multiattack,
+  } = shown;
   const options = grantOptions(attackGrants2024, grantModifiers2024, abilities.features).filter(
     ({ modifier }) => !modifier || canUse(modifier, abilities),
   );
@@ -363,7 +380,9 @@ export function turn2024(
       return region(`grant.${grant.id}`, grant.label, () => grantRegion(grant, uses.length > 0 ? uses : [{ grant }]));
     }),
     ...region('surge', text('ActionSurge'), () => actionSurge),
-    ...region('slot', text('SpellSlot'), () => spellSlot),
+    ...region('slot', text('SpellSlot'), () =>
+      slotBarred ? whileBarred(spellSlot, 'slot.', 'slot', cannotCast) : spellSlot,
+    ),
     interaction,
   ];
 

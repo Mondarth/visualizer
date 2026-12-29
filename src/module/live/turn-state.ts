@@ -4,7 +4,7 @@ import { attackGrants2024, grantModifiers2024 } from '@module/model/definitions/
 import { accessibleRegions, conditionalRegions2024 } from '@module/model/definitions/turn-2024';
 import { evaluate } from '@module/model/evaluate';
 import type { Activity } from '@module/model/compose';
-import type { Budget, Capability } from '@module/model/grants';
+import type { Budget, Capability, Casting } from '@module/model/grants';
 import { grantOptions } from '@module/model/grants';
 import { multiattackStates } from '@module/model/definitions/multiattack';
 import type { MultiattackPlan } from '@module/model/multiattack';
@@ -29,6 +29,8 @@ export interface TurnState {
   attacksUncounted: boolean;
   /** Whether something keeps the combatant from acting. What it has not spent is unavailable then. */
   incapacitated: boolean;
+  /** How its one spell with a slot stands. It is `unavailable` without a slot, or anything left to cast it with. */
+  slot: 'available' | 'possible' | 'unavailable' | 'spent';
   /** Whether the combatant is carrying out its Multiattack in this turn, or has. */
   multiattackEngaged: boolean;
   /** The conditional regions of the turn that the combatant can use, or was seen to. */
@@ -64,6 +66,8 @@ export interface TurnInput {
   multiattack?: MultiattackPlan | undefined;
   /** Whether something keeps the combatant from acting, such as being Unconscious or dead. */
   incapacitated?: boolean;
+  /** What the spells it can spend a slot on cost, and whether it has a slot left. */
+  casting?: Casting;
   /** What another module recorded as spent. */
   recorded: Partial<Record<Budget, number>>;
   /** Whether it is the combatant's turn now. */
@@ -74,6 +78,9 @@ export interface TurnInput {
 
 /** How an attack that belongs to a Multiattack was made. */
 const MULTIATTACK_WAY: AttackWay = { grant: 'multiattack', cost: 'none', abilityModifier: 'normal', verified: true };
+
+/** What to go by where nothing is known of its spells. */
+const ANY_CASTING: Casting = { costs: new Set(['action']), slotsLeft: true };
 
 const COSTS: Partial<Record<string, Budget>> = { action: 'action', bonus: 'bonusAction', reaction: 'reaction' };
 
@@ -96,7 +103,17 @@ function costOf(use: RecordedUse): Budget | undefined {
  * @returns The state of its turn
  */
 export function computeTurnState(input: TurnInput): TurnState {
-  const { uses, features, capabilities, multiattack: plan, recorded, current, now, incapacitated = false } = input;
+  const {
+    uses,
+    features,
+    capabilities,
+    multiattack: plan,
+    recorded,
+    current,
+    now,
+    incapacitated = false,
+    casting = ANY_CASTING,
+  } = input;
   const accessible = accessibleRegions({ features, capabilities });
   const surged = uses.some(use => use.identifier === 'action-surge' && inOwnTurn(use));
   const total: Record<Budget, number> = { action: surged ? 2 : 1, bonusAction: 1, reaction: 1 };
@@ -181,6 +198,14 @@ export function computeTurnState(input: TurnInput): TurnState {
     return outcomes.includes('unknown') ? [{ grant: id, state: 'available', certainty: 'possible' }] : [];
   });
 
+  const { costs, slotsLeft } = casting;
+  const canPay = (budget: Budget, spentAt: 'min' | 'max'): boolean => budgets[budget][spentAt] < budgets[budget].of;
+  const slot = ((): TurnState['slot'] => {
+    if (uses.some(use => use.spellSlot && inOwnTurn(use))) return 'spent';
+    if (incapacitated || !slotsLeft || ![...costs].some(cost => canPay(cost, 'min'))) return 'unavailable';
+    return [...costs].some(cost => canPay(cost, 'max')) ? 'available' : 'possible';
+  })();
+
   const state: TurnState = {
     budgets,
     ...(counted && attacksLeft.max > 0 && { attacksLeft }),
@@ -192,6 +217,7 @@ export function computeTurnState(input: TurnInput): TurnState {
     attacksUncounted: uncounted,
     multiattackEngaged: current && run !== undefined,
     incapacitated,
+    slot,
     accessible,
     extras: incapacitated ? extras.filter(({ state: standing }) => standing === 'spent') : extras,
     active: new Map(),
@@ -274,7 +300,7 @@ function hostOf(use: RecordedUse, ways: AttackWay[]): Omit<LatestUse, 'use'> {
  * @returns The nodes. Object interactions and movement are missing: nothing in chat shows them
  */
 function activeNodes(state: TurnState, run: MultiattackRun | undefined): Map<string, Activity> {
-  const { budgets, attacksLeft, attacksUncounted, uses, extras, accessible, incapacitated } = state;
+  const { budgets, attacksLeft, attacksUncounted, extras, accessible, incapacitated, slot } = state;
   const active = new Map<string, Activity>([['acting', 'certain']]);
   const choose = (region: string, spent: Spent): void => {
     for (const [id, activity] of budgetNodes(`${region}.`, spent, incapacitated)) active.set(id, activity);
@@ -299,10 +325,10 @@ function activeNodes(state: TurnState, run: MultiattackRun | undefined): Map<str
     }
   }
   choose('bonus', budgets.bonusAction);
-  once(
-    'slot',
-    uses.some(({ spellSlot, ownTurn }) => spellSlot && ownTurn),
-  );
+  if (slot === 'possible') {
+    active.set('slot.available', 'possible');
+    active.set('slot.unavailable', 'possible');
+  } else active.set(`slot.${slot}`, 'certain');
   once('surge', budgets.action.of > 1);
 
   const known = new Map(extras.map(extra => [extra.grant, extra]));

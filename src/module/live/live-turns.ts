@@ -3,6 +3,7 @@ import { createSubscriber } from 'svelte/reactivity';
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
 import { capabilitiesOf } from '@module/dnd5e/capabilities';
+import { castingOf } from '@module/dnd5e/casting';
 import { incapacityOf } from '@module/dnd5e/incapacity';
 import { multiattackOf } from '@module/dnd5e/read-multiattack';
 import type { FactContext, Info } from '@module/dnd5e/read-fact';
@@ -146,6 +147,7 @@ export class LiveTurns {
         capabilities,
         multiattack: plan,
         incapacitated,
+        casting: castingOf(actor as unknown as Dnd5eActor),
         current,
         now: record.turns.at(-1),
       });
@@ -160,6 +162,7 @@ export class LiveTurns {
       );
       const abilities = { features, capabilities };
       const { accessible } = state;
+      const cannotCast = state.slot === 'unavailable' || state.slot === 'possible';
       const multiattack = plan && { plan, engaged: state.multiattackEngaged, text: localize };
       // A player is not told what an enemy's data says.
       const aims = game.user?.isGM ? (latest?.use.targets ?? []) : [];
@@ -181,9 +184,9 @@ export class LiveTurns {
           current,
           state,
           targets,
-          machine: this.#remember(turn2024(abilities, { accessible, incapacitated, multiattack })),
+          machine: this.#remember(turn2024(abilities, { accessible, incapacitated, cannotCast, multiattack })),
           wholeMachine: this.#remember(
-            turn2024(abilities, { accessible, showInaccessible: true, incapacitated, multiattack }),
+            turn2024(abilities, { accessible, showInaccessible: true, incapacitated, cannotCast, multiattack }),
           ),
           reactionMachine: incapacitated ? reactionIncapacitated2024 : reaction2024,
           inform: fact => readFact(fact, context),

@@ -133,7 +133,8 @@
       "action": "Action",
       "bonusAction": "Bonus Action",
       "reaction": "Reaction",
-      "movement": "movement"
+      "movement": "movement",
+      "castingTime": "casting time (Action, Bonus Action or Reaction)"
     },
     "Path": {
       "system": {
@@ -206,7 +207,9 @@
       "turn": {
         "actions": "Actions",
         "attacks": "attacks left"
-      }
+      },
+      "castingTime": "casting time available",
+      "spellSlots": "spell slots left"
     },
     "Turn": {
       "Turn": "Turn",

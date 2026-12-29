@@ -104,6 +104,12 @@ export interface Dnd5eActor {
       masteryOptions?: readonly { value: string }[] | null;
       properties?: ReadonlySet<string>;
       quantity?: number;
+      /** On spells, as are those that follow. 0 for a cantrip. */
+      level?: number;
+      /** How it is cast, such as `spell` or `pact` for the ways that spend slots. */
+      method?: string;
+      /** 0 while it is not prepared. */
+      prepared?: number;
     };
   }>;
   statuses?: ReadonlySet<string>;
