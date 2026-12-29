@@ -17,6 +17,7 @@
     "Node": {
       "Use": "Use",
       "Placing": "Place the area",
+      "Targeting": "Choosing targets",
       "Resolve": "Resolve",
       "Applying": "Apply the results",
       "AttackRoll": "Attack roll",
@@ -29,6 +30,7 @@
     "Wait": {
       "roll": "⏳ {role} to roll",
       "placement": "⏳ {role} to place it",
+      "targets": "⏳ {role} to choose targets",
       "choice": "⏳ {role} to choose",
       "application": "⏳ {role}'s owner or GM to apply",
       "damage": "⏳ {role} to roll damage or healing"
@@ -74,9 +76,12 @@
       "movement": "{role} moves",
       "object-interact": "{role} interacts with an object",
       "area-placed": "area placed",
+      "area-skipped": "area not placed",
+      "targets-chosen": "targets chosen",
       "roll-attack": "attack rolled",
       "roll-save": "save rolled",
       "damage-taken": "{role} takes damage",
+      "healing-received": "{role} regains Hit Points",
       "effect-applied": "effects applied",
       "effect-removed": "effect removed",
       "status-gained": "{role} gains a status",

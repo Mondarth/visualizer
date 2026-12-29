@@ -1,3 +1,4 @@
+import { isHidden } from '@module/dnd5e/card-reading';
 import { activityData, known } from '@module/dnd5e/events';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import type { PlaySource } from '@module/events/catalogue';
@@ -25,6 +26,7 @@ export const midiEvents: PlaySource = {
         subject,
         targets: (message.system.targets ?? []).map(({ actor }) => actor),
         card: message.id,
+        ...(isHidden(message) && { hidden: true }),
         certainty: 'recorded',
         ref: message.uuid,
         data: known({

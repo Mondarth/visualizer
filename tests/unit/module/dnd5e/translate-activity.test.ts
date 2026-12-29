@@ -104,6 +104,15 @@ describe('translateActivity', () => {
     ]);
   });
 
+  test.each([
+    ['no type of area', {}, false],
+    ['an empty one', { type: '' }, false],
+    ['a cone', { type: 'cone' }, true],
+  ])('an area is placed only if there is one: %s', async (_case, template, placed) => {
+    const [source] = await translate(createActivity({ target: { prompt: true, template } }));
+    expect(source?.nodes.some(({ id }) => id === 'placing')).toBe(placed);
+  });
+
   test('a cost can be an attribute', async () => {
     const [source] = await translate(
       createActivity({

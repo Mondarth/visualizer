@@ -103,6 +103,7 @@ export function waitsOf(run: Run, definitions: readonly MachineDefinition[]): Pe
         ? {
             ...waitsFor,
             instance: instance.id,
+            node: id,
             participants: instance.participants[waitsFor.role] ?? [],
             certain: active.get(id) === 'certain',
           }
@@ -135,7 +136,7 @@ class Work {
     const known = this.#definitions.get(definition);
     if (!known) return;
     const instance: MachineInstance = {
-      id: `${definition}#${String(this.instances.length)}`,
+      id: `${definition}#${String(1 + Math.max(-1, ...this.instances.map(({ id }) => Number(id.split('#').at(-1)))))}`,
       definition,
       participants,
       certain,
@@ -258,13 +259,10 @@ class Work {
         continue;
       }
       const roles = Object.keys(bind).filter(role => bind[role] === forEach);
-      for (const actor of before.participants[forEach] ?? []) {
-        this.begin(
-          machine,
-          { ...bound, ...Object.fromEntries(roles.map(role => [role, [actor]])) },
-          certain,
-          before.id,
-        );
+      const actors = before.participants[forEach] ?? [];
+      // Nobody is known to be in that role, so one stands for whoever may be.
+      for (const each of actors.length > 0 ? actors.map(actor => [actor]) : [[]]) {
+        this.begin(machine, { ...bound, ...Object.fromEntries(roles.map(role => [role, each])) }, certain, before.id);
       }
     }
 
@@ -288,6 +286,43 @@ export function startRun(
 ): Run {
   const work = new Work({ instances: [] }, surroundings);
   work.begin(definition, participants, true);
+  work.finish();
+  return { instances: work.instances };
+}
+
+/**
+ * Change who is in a role that a machine runs once for each of. Whoever is in it already goes on as before.
+ * @param run - The run
+ * @param definition - The ID of the machine that runs once for each of them
+ * @param role - The role
+ * @param actors - The UUIDs of all actors in it
+ * @param surroundings - What the engine works with
+ * @returns The run with a machine for each of them, if it has got that far. The same object, if nothing changes
+ */
+export function assign(
+  run: Run,
+  definition: string,
+  role: Role,
+  actors: readonly string[],
+  surroundings: Surroundings,
+): Run {
+  const inRole = ({ participants }: MachineInstance): string[] => participants[role] ?? [];
+  const [first, ...others] = run.instances;
+  if (!first || (inRole(first).length === actors.length && actors.every(actor => inRole(first).includes(actor)))) {
+    return run;
+  }
+  const begun: MachineInstance = { ...first, participants: { ...first.participants, [role]: [...actors] } };
+  const [example] = others.filter(instance => instance.definition === definition);
+  if (!example) return { instances: [begun, ...others] };
+
+  const staying = others.filter(
+    instance => instance.definition !== definition || inRole(instance).some(actor => actors.includes(actor)),
+  );
+  const work = new Work({ instances: [begun, ...staying] }, surroundings);
+  for (const actor of actors) {
+    if (staying.some(instance => instance.definition === definition && inRole(instance).includes(actor))) continue;
+    work.begin(definition, { ...example.participants, [role]: [actor] }, example.certain, example.startedBy);
+  }
   work.finish();
   return { instances: work.instances };
 }

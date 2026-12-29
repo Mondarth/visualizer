@@ -157,7 +157,7 @@ function translateTarget(
         id: `${id}.damage`,
         from: id,
         to: effects.length > 0 ? id : 'done',
-        trigger: { event: 'damage.taken', role: 'target' },
+        trigger: { event: activity.type === 'heal' ? 'healing.received' : 'damage.taken', role: 'target' },
         operations: damage,
       });
     }
@@ -275,7 +275,7 @@ export async function translateActivity(
   }
   const target = translateTarget(activity, applied, { ruleset, text });
   const hasTarget = target.nodes.length > 2; // More than where it begins and ends.
-  const placed = activity.target.prompt && activity.target.template.type !== '';
+  const placed = activity.target.prompt && Boolean(activity.target.template.type);
 
   const costs = activity.consumption.targets.map((cost): Operation => ({
     do: 'spend',
@@ -326,6 +326,12 @@ export async function translateActivity(
               label: `${LANG}.Node.Placing`,
               waitsFor: { role: 'source', for: 'placement' },
             } as const,
+            {
+              id: 'targeting',
+              type: 'state',
+              label: `${LANG}.Node.Targeting`,
+              waitsFor: { role: 'source', for: 'targets' },
+            } as const,
           ]
         : []),
       ...(resolve.length > 0
@@ -339,12 +345,12 @@ export async function translateActivity(
   const next = resolve.length > 0 ? 'resolve' : 'done';
   source.transitions.push({ id: 'used', from: 'use', to: placed ? 'placing' : next });
   if (placed) {
-    source.transitions.push({
-      id: 'placed',
-      from: 'placing',
-      to: next,
-      trigger: { event: 'area.placed', role: 'source' },
-    });
+    source.transitions.push(
+      // Whoever is in the area may be chosen automatically, and can still be changed.
+      { id: 'placed', from: 'placing', to: 'targeting', trigger: { event: 'area.placed', role: 'source' } },
+      { id: 'skipped', from: 'placing', to: 'targeting', trigger: { event: 'area.skipped', role: 'source' } },
+      { id: 'chosen', from: 'targeting', to: next, trigger: { event: 'targets.chosen', role: 'source' } },
+    );
   }
   if (resolve.length > 0) source.transitions.push({ id: 'finish', from: 'resolve', to: 'done' });
 

@@ -1,6 +1,10 @@
+import { startCatalogue } from '@module/events/catalogue';
+import type { PlaySource } from '@module/events/catalogue';
+import { log } from '@module/lib/logger';
 import type { RecordStore, ReportChannel, Source } from './ports';
 import type { TurnReport } from './record';
 import { Recorder } from './recorder';
+import { Watcher } from './watcher';
 
 /**
  * Start observing play, and recording what every client observes. To be called once, when the game is ready.
@@ -8,9 +12,15 @@ import { Recorder } from './recorder';
  * @param options.channel - Carries reports to the client that records them
  * @param options.store - Holds the records
  * @param options.sources - Observe play on this client
+ * @param options.events - Name what happens in play, for charts to follow
  */
-export function startLive(options: { channel: ReportChannel; store: RecordStore; sources: Source[] }): void {
-  const { channel, store, sources } = options;
+export function startLive(options: {
+  channel: ReportChannel;
+  store: RecordStore;
+  sources: Source[];
+  events: PlaySource[];
+}): void {
+  const { channel, store, sources, events } = options;
   const recorder = new Recorder(store);
   channel.receive((combat, report) => {
     recorder.add(combat, report);
@@ -35,4 +45,12 @@ export function startLive(options: { channel: ReportChannel; store: RecordStore;
     recorded: () => store.read(game.combat?.id ?? '')?.uses ?? [],
   };
   for (const source of sources) source.start(sink);
+
+  const watcher = new Watcher(store, (combat, run) => {
+    recorder.add(combat, { type: 'run', run });
+  });
+  startCatalogue(events, observation => {
+    log.debug(observation.event, observation);
+    watcher.hear(observation);
+  });
 }

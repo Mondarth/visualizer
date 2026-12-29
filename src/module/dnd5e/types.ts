@@ -19,7 +19,8 @@ export interface Dnd5eActivity {
   consumption: { targets: { type: string; target: string; value: string }[] };
   requiresSpellSlot: boolean;
   requiresConcentration: boolean;
-  target: { prompt: boolean; template: { type: string } };
+  /** The type of the area is empty or missing, if there is none. */
+  target: { prompt: boolean; template: { type?: string } };
   /** `getEffect` looks up effects kept in a compendium, so may have to wait for them. `onSave` is on `save` activities. */
   effects: {
     getEffect: () => Dnd5eEffect | null | undefined | Promise<Dnd5eEffect | null | undefined>;
@@ -68,6 +69,7 @@ export interface Dnd5eMessage {
   /** The users it is limited to. Everybody, if empty. */
   whisper: string[];
   blind: boolean;
+  flags?: { 'mondarth-visualizer'?: { areaSkipped?: boolean } };
   speaker: { actor?: string | null; token?: string | null };
   rolls: {
     total?: number;
@@ -83,6 +85,8 @@ export interface Dnd5eMessage {
     activation?: { type: string | null };
     /** On rolls. */
     ability?: string;
+    /** On saves: `ability`, `concentration` or `death`. */
+    type?: string;
     concentration?: string | null;
     deltas?: { actor?: { keyPath: string }[] } | null;
     effects?: string[];

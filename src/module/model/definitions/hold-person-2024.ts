@@ -210,5 +210,7 @@ export const concentration2024: MachineDefinition = {
     },
     { id: 'replaced', from: 'active', to: 'ended', trigger: { event: 'concentration.start', role: 'source' } },
     { id: 'expired', from: 'active', to: 'ended', trigger: { event: 'duration.expired', role: 'source' } },
+    // Whoever concentrates can stop at any time.
+    { id: 'stopped', from: 'active', to: 'ended', trigger: { event: 'effect.removed', role: 'source' } },
   ],
 };

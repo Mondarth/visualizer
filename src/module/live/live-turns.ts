@@ -8,8 +8,8 @@ import { incapacityOf } from '@module/dnd5e/incapacity';
 import { multiattackOf } from '@module/dnd5e/read-multiattack';
 import type { FactContext, Info } from '@module/dnd5e/read-fact';
 import { readFact } from '@module/dnd5e/read-fact';
-import { translateActivity } from '@module/dnd5e/translate-activity';
-import type { Dnd5eActor, Dnd5eItem } from '@module/dnd5e/types';
+import { findMachines } from '@module/dnd5e/find-machines';
+import type { Dnd5eActor } from '@module/dnd5e/types';
 import { featuresOf } from '@module/dnd5e/types';
 import { localize } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
@@ -17,6 +17,7 @@ import type { MachineDefinition } from '@module/model/definition';
 import { reaction2024, reactionIncapacitated2024, turn2024 } from '@module/model/definitions/turn-2024';
 import type { Fact } from '@module/model/facts';
 import type { Budget } from '@module/model/grants';
+import type { Run } from '@module/model/runtime';
 import type { RecordStore } from './ports';
 import type { RecordedSpending, RecordedUse } from './record';
 import { emptyRecord, sinceLatestTurn } from './record';
@@ -39,6 +40,8 @@ export interface CombatantView {
   latest?: LatestUse & {
     /** The machines of the activity, the source's own first. The same promise each time. None, if it may not be shown. */
     machines: Promise<readonly MachineDefinition[]>;
+    /** Where they stand, if somebody is there to run them. */
+    run?: Run;
   };
   /** The machine of its turn, with only what it can use. The same object for as long as that stays the same. */
   machine: MachineDefinition;
@@ -160,6 +163,7 @@ export class LiveTurns {
             ])
           : [],
       );
+      const run = latest && record.runs.find(({ card }) => card === latest.use.card)?.run;
       const abilities = { features, capabilities };
       const { accessible } = state;
       const cannotCast = state.slot === 'unavailable' || state.slot === 'possible';
@@ -190,7 +194,7 @@ export class LiveTurns {
           ),
           reactionMachine: incapacitated ? reactionIncapacitated2024 : reaction2024,
           inform: fact => readFact(fact, context),
-          ...(latest && { latest: { ...latest, machines: this.#machinesOf(latest.use) } }),
+          ...(latest && { latest: { ...latest, machines: this.#machinesOf(latest.use), ...(run && { run }) } }),
           ...(access && { access }),
         },
       ];
@@ -222,11 +226,7 @@ export class LiveTurns {
     const known = this.#activities.get(combatant);
     if (known?.used === used) return known.machines;
 
-    const { system } = item as unknown as Dnd5eItem;
-    const found = [...(system.activities ?? [])].find(({ id }) => id === activity.id);
-    if (!found) return NOTHING;
-    const ruleset = system.source?.rules === '2014' ? '2014' : '2024';
-    const machines = translateActivity(found, { ruleset, text: localize }).catch((error: unknown) => {
+    const machines = findMachines(activity).catch((error: unknown) => {
       log.warn('An activity could not be shown.', error);
       return [];
     });

@@ -94,6 +94,7 @@ export function createActorEffect(effect: object = {}): never {
 export function createUse(use: Partial<RecordedUse> = {}): RecordedUse {
   return {
     id: 'use',
+    card: use.id ?? 'use',
     source: 'dnd5e',
     combatant: 'merric',
     turn: { round: 1, combatant: 'merric' },

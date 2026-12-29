@@ -60,7 +60,7 @@ export const combatFlagStore: RecordStore = {
   read: combat => {
     const record = findCombat(combat)?.getFlag(MODULE_ID, 'record');
     // Whatever another version of this module wrote is of no use.
-    return record?.version === 1 ? record : undefined;
+    return record?.version === 2 ? record : undefined;
   },
   write: async (combat, record) => {
     // Lists are replaced whole, and every property is always present, so nothing of the old record is left behind.
