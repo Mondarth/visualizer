@@ -10,7 +10,7 @@ interface MidiResult {
 }
 
 /** What midi-qol keeps on a card while it works through the activity. Read from its 14.7 source. */
-interface MidiCard {
+export interface MidiCard {
   attackRollCount?: number;
   damageRollCount?: number;
   progress?: { savesResolved?: boolean; finished?: boolean };

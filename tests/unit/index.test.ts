@@ -54,4 +54,19 @@ describe('module entry point', () => {
     hooks.run('ready');
     expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
   });
+
+  test('writes what happens to the console while hooks are being debugged', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    const { hooks } = await loadModule();
+    CONFIG.debug.hooks = true;
+    hooks.run('ready');
+
+    hooks.run('dnd5e.damageActor', { uuid: 'Actor.bear' }, { hp: -7, temp: 0, total: -7 }, {}, 'gm');
+
+    expect(debug).toHaveBeenCalledExactlyOnceWith(
+      'mondarth-visualizer |',
+      'damage.taken',
+      expect.objectContaining({ subject: 'Actor.bear' }),
+    );
+  });
 });

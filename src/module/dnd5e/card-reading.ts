@@ -57,7 +57,7 @@ export function awaitsApplication(message: Dnd5eMessage, context: CardContext): 
  * @param message - The message with the roll
  * @returns Whether it did, or `undefined` if that cannot be told, such as without a target
  */
-function didHit(message: Dnd5eMessage): boolean | undefined {
+export function didHit(message: Dnd5eMessage): boolean | undefined {
   const { targets = [] } = message.system;
   const [roll] = message.rolls;
   const [target] = targets;

@@ -42,6 +42,7 @@ export function createMessage(message: Partial<Dnd5eMessage> = {}, system: objec
       effects: [],
       ...system,
     },
+    getAssociatedActor: () => ({ uuid: 'Actor.merric' }),
     getAssociatedActivity: () => undefined,
     getAssociatedItem: () => document.halberd as never,
     ...message,

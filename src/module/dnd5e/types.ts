@@ -69,11 +69,20 @@ export interface Dnd5eMessage {
   whisper: string[];
   blind: boolean;
   speaker: { actor?: string | null; token?: string | null };
-  rolls: { total?: number; isCritical?: boolean; isFumble?: boolean; options?: { mastery?: string } }[];
+  rolls: {
+    total?: number;
+    isCritical?: boolean;
+    isFumble?: boolean;
+    isSuccess?: boolean;
+    /** `target` is the AC or DC to reach. */
+    options?: { mastery?: string; target?: number };
+  }[];
   system: {
     activity?: { id: string; type: string };
     item?: { id: string; name: string; type: string; uuid: string; properties?: Set<string> };
     activation?: { type: string | null };
+    /** On rolls. */
+    ability?: string;
     concentration?: string | null;
     deltas?: { actor?: { keyPath: string }[] } | null;
     effects?: string[];
@@ -83,6 +92,7 @@ export interface Dnd5eMessage {
     origin?: { id: string } | null;
     targets?: { actor: string; ac: number | null; name: string; token: string }[];
   };
+  getAssociatedActor: () => { uuid: string } | null | undefined;
   getAssociatedActivity: () => Dnd5eActivity | undefined;
   getAssociatedItem: () => Dnd5eItem | undefined;
 }
