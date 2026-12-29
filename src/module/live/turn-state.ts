@@ -27,6 +27,8 @@ export interface TurnState {
   attacksLeft?: { min: number; max: number };
   /** Whether attacks were made with an Attack action that allows an unknown number. */
   attacksUncounted: boolean;
+  /** Whether something keeps the combatant from acting. What it has not spent is unavailable then. */
+  incapacitated: boolean;
   /** Whether the combatant is carrying out its Multiattack in this turn, or has. */
   multiattackEngaged: boolean;
   /** The conditional regions of the turn that the combatant can use, or was seen to. */
@@ -60,6 +62,8 @@ export interface TurnInput {
   capabilities?: ReadonlySet<Capability>;
   /** What its Multiattack allows, if it has one. */
   multiattack?: MultiattackPlan | undefined;
+  /** Whether something keeps the combatant from acting, such as being Unconscious or dead. */
+  incapacitated?: boolean;
   /** What another module recorded as spent. */
   recorded: Partial<Record<Budget, number>>;
   /** Whether it is the combatant's turn now. */
@@ -92,7 +96,7 @@ function costOf(use: RecordedUse): Budget | undefined {
  * @returns The state of its turn
  */
 export function computeTurnState(input: TurnInput): TurnState {
-  const { uses, features, capabilities, multiattack: plan, recorded, current, now } = input;
+  const { uses, features, capabilities, multiattack: plan, recorded, current, now, incapacitated = false } = input;
   const accessible = accessibleRegions({ features, capabilities });
   const surged = uses.some(use => use.identifier === 'action-surge' && inOwnTurn(use));
   const total: Record<Budget, number> = { action: surged ? 2 : 1, bonusAction: 1, reaction: 1 };
@@ -147,8 +151,8 @@ export function computeTurnState(input: TurnInput): TurnState {
     min: Math.max(0, allowed * attribution.spent.action.min - made.max),
     max: Math.max(0, allowed * attribution.spent.action.max - made.min),
   };
-  const uncounted = run !== undefined && !run.left;
-  const counted = !uncounted && (made.max > 0 || run !== undefined);
+  const uncounted = !incapacitated && run !== undefined && !run.left;
+  const counted = !incapacitated && !uncounted && (made.max > 0 || run !== undefined);
 
   const own = attacks.filter(({ ownTurn }) => ownTurn);
   const extras = attackGrants2024.flatMap(({ id, unlockedBy }): TurnState['extras'] => {
@@ -187,10 +191,11 @@ export function computeTurnState(input: TurnInput): TurnState {
     })),
     attacksUncounted: uncounted,
     multiattackEngaged: current && run !== undefined,
+    incapacitated,
     accessible,
-    extras,
+    extras: incapacitated ? extras.filter(({ state: standing }) => standing === 'spent') : extras,
     active: new Map(),
-    reaction: budgetNodes('', budgets.reaction),
+    reaction: budgetNodes('', budgets.reaction, incapacitated),
   };
   const last = uses.at(-1);
   // A Multiattack is carried out in the attacks that follow, not in itself.
@@ -225,11 +230,13 @@ export function computeTurnState(input: TurnInput): TurnState {
  * Find the active nodes of a budget.
  * @param prefix - What the IDs of its nodes begin with
  * @param spent - The budget
+ * @param incapacitated - Whether the combatant cannot act
  * @returns The nodes
  */
-function budgetNodes(prefix: string, spent: Spent): Map<string, Activity> {
+function budgetNodes(prefix: string, spent: Spent, incapacitated: boolean): Map<string, Activity> {
   const { min, max, of } = spent;
   if (min >= of) return new Map([[`${prefix}spent`, 'certain']]);
+  if (incapacitated) return new Map([[`${prefix}unavailable`, 'certain']]);
   if (max < of) return new Map([[`${prefix}available`, 'certain']]);
   return new Map([
     [`${prefix}available`, 'possible'],
@@ -267,10 +274,10 @@ function hostOf(use: RecordedUse, ways: AttackWay[]): Omit<LatestUse, 'use'> {
  * @returns The nodes. Object interactions and movement are missing: nothing in chat shows them
  */
 function activeNodes(state: TurnState, run: MultiattackRun | undefined): Map<string, Activity> {
-  const { budgets, attacksLeft, attacksUncounted, uses, extras, accessible } = state;
+  const { budgets, attacksLeft, attacksUncounted, uses, extras, accessible, incapacitated } = state;
   const active = new Map<string, Activity>([['acting', 'certain']]);
   const choose = (region: string, spent: Spent): void => {
-    for (const [id, activity] of budgetNodes(`${region}.`, spent)) active.set(id, activity);
+    for (const [id, activity] of budgetNodes(`${region}.`, spent, incapacitated)) active.set(id, activity);
   };
   const once = (region: string, done: boolean): void => {
     active.set(`${region}.${done ? 'spent' : 'available'}`, 'certain');

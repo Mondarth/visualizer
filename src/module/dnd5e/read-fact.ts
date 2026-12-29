@@ -2,6 +2,7 @@ import { LANG } from '@module/lib/localize';
 import type { Localize } from '@module/lib/localize';
 import type { Spent, TurnState } from '@module/live/turn-state';
 import type { Fact } from '@module/model/facts';
+import { incapacityOf } from './incapacity';
 import type { Dnd5eActor } from './types';
 
 /** A line of information. */
@@ -99,8 +100,13 @@ export function readFact(fact: Fact, context: FactContext): Info[] {
   return about.flatMap(({ name, actor: subject }) => {
     let lines: Info[];
     if (fact.about === 'status') {
-      const holds = subject.statuses?.has(fact.status) === true;
-      lines = [{ label: text(`${LANG}.Status.${fact.status}`), value: text(`${LANG}.Fact.${holds ? 'Yes' : 'No'}`) }];
+      const why = fact.status === 'incapacitated' ? incapacityOf(subject) : undefined;
+      const holds = why !== undefined || subject.statuses?.has(fact.status) === true;
+      const value =
+        why === undefined || why === fact.status
+          ? text(`${LANG}.Fact.${holds ? 'Yes' : 'No'}`)
+          : text(`${LANG}.Fact.YesAs`, { reason: text(`${LANG}.Fact.Incapacity.${why}`) });
+      lines = [{ label: text(`${LANG}.Status.${fact.status}`), value }];
     } else if (fact.about === 'weapons') {
       const names = [...subject.items].flatMap(({ name: weapon, system }) => {
         const has =

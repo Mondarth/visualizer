@@ -87,6 +87,12 @@ monster has a choice, the options are shown until its attacks tell which it took
 What a Multiattack allows is read from its description, which has to be worded as in the 2024 rules. The number of attacks is
 *not known* if it cannot be read. Multiattack itself need not be used: the attacks show it as well.
 
+### A combatant that cannot act
+
+The Action, Bonus Action and Reaction show as *Unavailable* while a combatant is Incapacitated, by itself or through another
+condition such as Unconscious, while it is dead, and while it is at 0 Hit Points, also if no condition was set for that.
+What it already spent still shows as spent. Point at *Unavailable* to see the reason.
+
 ### Why a state is as it is
 
 Point at a coloured state to see what decides how it goes on from there. For the Action, that is how many actions are left

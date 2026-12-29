@@ -182,6 +182,26 @@ test('the turns of a combat show as people play, to a player only for their own 
     await page.mouse.move(0, 0);
     await expect(gmTurns.getByRole('tooltip')).toHaveCount(0);
 
+    // Nobody acts at 0 Hit Points, whether or not a condition says so.
+    const setHitPoints = (value: number): Promise<void> =>
+      page.evaluate(
+        async ({ name, hp }) => {
+          if (!game.ready) throw new Error('Foundry is not ready');
+          const changes = { 'system.attributes.hp.value': hp, 'system.attributes.hp.max': 20 };
+          await game.actors.getName(name)?.update(changes as object);
+        },
+        { name: HERO, hp: value },
+      );
+    await setHitPoints(0);
+    for (const turns of [gmTurns, playerTurns]) {
+      await expect(turns.getByText('Action: unavailable', { exact: true }).first()).toBeVisible();
+    }
+    await gmDiagram.locator('[data-node="action.unavailable"]').hover();
+    await expect(gmTurns.getByRole('tooltip')).toContainText(/Incapacitated\s*yes/);
+    await page.mouse.move(0, 0);
+    await setHitPoints(20);
+    await expect(gmDiagram.locator('[data-node="action.available"]')).toHaveAttribute('aria-current', 'step');
+
     // While the attack goes on, it shows in the state of the turn that it is made in.
     const card = await beginAttack(playerPage);
     for (const turns of [gmTurns, playerTurns]) {

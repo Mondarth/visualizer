@@ -71,6 +71,28 @@ const attackWith = (grant: string): Expression => eventIs('grant', grant);
 const isMultiattack = eventIs('identifier', 'multiattack');
 
 /**
+ * Add what happens to a budget once whoever has it cannot act.
+ * @param region - The nodes and transitions of the budget
+ * @param prefix - What the IDs of its nodes begin with
+ * @param parent - The region they are in, if any
+ * @returns Those with a state for that
+ */
+function whileBarred(region: Region, prefix: string, parent?: string): Region {
+  const [able, not] = [`${prefix}available`, `${prefix}unavailable`];
+  return {
+    nodes: [
+      ...region.nodes,
+      { id: not, type: 'state', label: text('Unavailable'), ...(parent !== undefined && { parent }) },
+    ],
+    transitions: [
+      ...region.transitions,
+      { id: `${prefix}bar`, from: able, to: not, guard: canAct.of },
+      { id: `${prefix}recover`, from: not, to: able, guard: canAct },
+    ],
+  };
+}
+
+/**
  * The Action: spent at once by most things, but opened by the Attack action, which stays open until its attacks are
  * made. Action Surge adds to `turn.actions`, which makes the Action available again.
  * @param attacks - How many attacks the Attack action allows
@@ -296,6 +318,8 @@ export interface TurnOptions {
   accessible: ReadonlySet<string>;
   /** Whether to show those it cannot use, as unavailable. */
   showInaccessible?: boolean;
+  /** Whether the actor cannot act, which its budgets show only then. */
+  incapacitated?: boolean;
   /** The actor's Multiattack, if it has one. */
   multiattack?:
     | {
@@ -318,7 +342,7 @@ export function turn2024(
   abilities: Abilities = { features: new Set() },
   shown: TurnOptions = { accessible: accessibleRegions(abilities) },
 ): MachineDefinition {
-  const { accessible, showInaccessible = false, multiattack } = shown;
+  const { accessible, showInaccessible = false, incapacitated = false, multiattack } = shown;
   const options = grantOptions(attackGrants2024, grantModifiers2024, abilities.features).filter(
     ({ modifier }) => !modifier || canUse(modifier, abilities),
   );
@@ -330,9 +354,10 @@ export function turn2024(
   const inMultiattack = multiattack?.engaged
     ? multiattackMachine(multiattack.plan, multiattack.text)
     : multiattack && { nodes: [], transitions: [] };
+  const unlessAble = (id: string, usual: Region): Region => (incapacitated ? whileBarred(usual, `${id}.`, id) : usual);
   const regions = [
-    actionRegion(attacks, inMultiattack),
-    ...region('bonus', text('BonusAction'), () => bonusAction),
+    unlessAble('action', actionRegion(attacks, inMultiattack)),
+    ...region('bonus', text('BonusAction'), () => unlessAble('bonus', bonusAction)),
     ...extraGrants.flatMap(grant => {
       const uses = options.filter(option => option.grant.id === grant.id);
       return region(`grant.${grant.id}`, grant.label, () => grantRegion(grant, uses.length > 0 ? uses : [{ grant }]));
@@ -413,4 +438,10 @@ export const reaction2024: MachineDefinition = {
     { id: 'finish', from: 'underway', to: 'spent' },
     { id: 'regain', from: 'spent', to: 'available', trigger: { event: 'turn.start', role: 'self' } },
   ],
+};
+
+/** The reaction of a combatant that cannot act. */
+export const reactionIncapacitated2024: MachineDefinition = {
+  ...reaction2024,
+  ...whileBarred(reaction2024, ''),
 };
