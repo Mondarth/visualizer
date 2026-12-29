@@ -2,8 +2,8 @@
 
 :::{note}
 A design proposal. Nothing here is built, and the current code is not taken as a constraint. What it says about Foundry VTT
-14.371, dnd5e 6.1.2 and midi-qol 14.7.5 was read in their source. Only correcting midi-qol 14.7.5 and
-CPR 2.2.1 has been tried in play. The results, and what has to be tried next, are under [](#edd-spikes).
+14.371, dnd5e 6.1.2 and midi-qol 14.7.5 was read in their source, and partly tried in play. The results, and what has to be tried
+next, are under [](#edd-spikes).
 :::
 
 ## Summary
@@ -66,7 +66,7 @@ return `false`, but never "wait". That leaves these places:
 | Hold | How | Quality |
 | --- | --- | --- |
 | Between using an activity and its roll | Return `false` from `dnd5e.postUseActivity`, then call `rollAttack` or `rollDamage` when ready. Saves and checks wait anyway | Good |
-| Before a roll | dnd5e awaits `dialog.applicationClass.configure(…)`, and `dnd5e.preRoll` can replace that class with one that waits | Promising, to be tried |
+| Before a roll | dnd5e awaits `dialog.applicationClass.configure(…)`, and `dnd5e.preRoll` can replace that class with one that waits | Good, tried |
 | Before an activity is used, or damage applied | Refuse, then make the same call again later | Workable. Other modules' listeners run twice |
 | During movement | `TokenDocument#pauseMovement` and `resumeMovement`, made for this. Only the user who is moving can pause | Good |
 | Between a roll's result and its card | None, if dnd5e started the roll | Not available |
@@ -115,6 +115,10 @@ Perception. So a result has to stay readable for as long as the state that it le
 Listeners of `preUpdate…` can change the operation's options, and Foundry sends those to every client along with the
 change. A small tag there, with the run and step that caused it, lets every client connect a lost Hit Point to the attack
 without guessing. The tag on a chat message can go in its flags.
+
+The tag has to be tied to one exact change, not to "whatever this client changes during this step". When tried, a heal that
+was applied meanwhile on the same client was tagged as part of the attack. dnd5e's `applyDamage` does not pass
+our options on, so the listener has to recognize the change by its actor and values.
 
 ## Architecture
 
@@ -332,9 +336,10 @@ The switch must work when the rest does not. It is a world setting that every cl
 anything, and does not depend on the engine. A chart that fails with an error is suspended by itself for that run, and the GM is
 offered to suspend it altogether.
 
-One case needs care: a CPR feature replaced through CAT is replaced for everybody. Suspending that for everybody means turning the
-replacement off. For a single user, the replacement itself has to check, and call CPR's original. Whether it can reach the original by
-supported means has to be tried.
+One case needs care: a CPR feature replaced through CAT is replaced for everybody. Suspending it for everybody means turning the
+replacement off. For a single user, the replacement checks the switch itself and calls CPR's original. That works, but the
+original is only found in CAT's internals (`cat.lib`), not through its API. It belongs behind one adapter, and is worth asking CAT's
+author for.
 
 ### Interactive charts
 
@@ -411,6 +416,9 @@ One client must decide, or two could apply the same damage. As now, that is the 
 - Rolls and choices are requested from the client of whoever makes them, through Foundry's user queries.
 - Refusing must happen at once, in the acting client's hook. It decides on its own copy, and the GM's client has the last word.
 - Without a GM connected, machines only watch.
+- **A reload must not lose a step.** The run says what was still to be done, so that it can be offered again. For midi-qol this
+  depends on the place, see [](#edd-spikes): the last hold before damage is not safe there. The performer therefore holds earlier where
+  it can, and otherwise applies the outstanding damage itself, once the GM agrees.
 
 | Run | Saved in |
 | --- | --- |
@@ -460,6 +468,8 @@ A default chart comes from three sources:
 What dnd5e's or another module's code does out of sight stays *opaque*: drawn, but not run. Somebody can replace it with
 operations, or with a snippet.
 
+(edd-snippets)=
+
 ### Code snippets
 
 Some behavior needs code. In the editor, a transition's effect, a state's `entry`, `do` or `exit`, or a guard can be a
@@ -488,8 +498,10 @@ Two limits follow from how Foundry runs macros:
 
 - Script macros are asynchronous. A guard written as code therefore cannot refuse something inside a hook. It works
   wherever the machine makes the calls itself.
-- A macro runs with the rights of the user whose client runs it, so each snippet says whose client that is: the acting
-  user's by default, or the GM's.
+- A macro runs with the rights of the user whose client runs it. That is the acting user's. A snippet that needs a GM's rights
+  says so in the chart, and runs on the GM's client only if a GM agreed to that when approving it. It is then invoked there through
+  Foundry's user queries. The request names the chart and the snippet and never contains code, and the GM's client checks the approval
+  again before running it. Without that agreement the step falls back to a person.
 
 In *Watch*, snippets do not run, and a guard written as code is *unknown*. *Try it out* skips them, and lets the user fill in a result.
 
@@ -526,9 +538,20 @@ without that compendium. When the original is newer, the editor offers the updat
 If several charts apply, the most specific wins: activity, item, actor, region, scene, world default, derived. A scene
 or region normally *adds* a machine, such as "no Reactions in this fog", instead of replacing another.
 
+(edd-editing)=
+
+### Who may edit
+
+Players cannot edit charts by default, not even those of their own characters. A GM can allow it for chosen players, just as
+for seeing a chart: on one document, or on an actor with everything it has. Being allowed to edit includes being allowed to see.
+
+Being allowed to edit is not being allowed to act: what a player changed is only watched until a GM approves it. So a player and GM
+can work on a chart together, and the GM has the last word. The rule belongs in the same place that decides who may see a
+chart, so that every view and the editor ask the same question.
+
 ### Safety
 
-Players can edit the flags of items they own. If the GM's client ran whatever it found there, any player could act with
+The editor can refuse, but Foundry lets players change the flags of items they own by other means, such as a macro. If the GM's client ran whatever it found there, any player could act with
 the GM's rights. Therefore:
 
 - Operations come from a fixed list, and code runs only as a macro, never from a flag. Foundry's rules for macros then apply:
@@ -591,8 +614,8 @@ activity moves to *Run* only if that is better than correcting what is there.
 
 ### Tried so far
 
-Both were tried on a separate server with midi-qol 14.7.5, CAT 1.0.1, CPR 2.2.1 and dnd5e 6.1.2. midi-qol rolled and
-applied everything itself, for a GM on one client.
+All of this was tried on a separate server with dnd5e 6.1.2. Where midi-qol took part, it was 14.7.5 with CAT 1.0.1 and CPR 2.2.1, and
+rolled and applied everything itself.
 
 **Correcting midi-qol works.** A sword's hit of 14 damage was corrected in different ways:
 
@@ -614,23 +637,45 @@ So each change has to be made with the means that midi-qol provides for its step
 - CAT's API replaces it too, but has no call to undo that. The replacement also disappears whenever CAT reads its custom macros
   again. The compendium is therefore the way to use.
 
-Not tried: players' clients, reactions, a reload during a hold, and a run left on hold for longer. midi-qol's
-`completeActivityUse` stops waiting for a result after 90 seconds, for whoever called it.
+**One attack driven with dnd5e alone works**, without midi-qol, for a GM with a player connected:
+
+- Using the activity, rolling to attack, rolling damage and applying it are four separate calls. Nothing happens between them, for as
+  long as wanted. The attack's hook already names its card.
+- Damage can be halved by the machine as it applies it, or in dnd5e's `preApplyDamage` when somebody else applies it.
+- A roll can be held before it is made, both with its dialog and with the dialog skipped.
+- A tag on a change reaches the other client. Roll hooks do not, as expected.
+- An attack was undone after the target had been healed: from 480 Hit Points, a hit for 10, healing of 5 and undoing the hit gave
+  485. The result has to be limited to the maximum by us.
+
+**Correcting a player's attack works**, with midi-qol on the player's client:
+
+| Tried | Result |
+| --- | --- |
+| Correction of -7, for a player | 7 damage instead of 14. It acts on the player's client only |
+| Suspended for that player | 14 for the player, while the GM's own attack was still corrected to 7 |
+| Suspended during a hold | The run was released at once and ended without the correction, with 14 |
+| A snippet on the GM's client, through a user query | Changed a target that the player may not change. Refused for another snippet, and once the macro's text was changed |
+| A replaced CPR feature, suspended for that player | CPR's original ran |
+
+**Reloading during a hold** depends on where the run was held. midi-qol restores a run from its card, and `resume` continues it:
+
+| Held | After reloading and resuming |
+| --- | --- |
+| Before or just after the damage roll | The run finished normally, with its damage applied. It is rolled again |
+| As the last thing before the damage is applied | midi-qol takes the run for completed. **The damage is never applied**, though the card shows it |
+
+Not tried: reactions, several targets, and a run left on hold for longer. midi-qol's `completeActivityUse` stops waiting
+for a result after 90 seconds, for whoever called it.
 
 ### Still to try
 
 Small experiments, each of which could change the design:
 
-1. **Hold a roll** through the replaced dialog class, also when the user skips the dialog with a key, and with midi-qol active.
-2. **Drive an attack** from use to applied damage with dnd5e's public calls, stopping after each one.
-3. **Ask another client for a save**, and get its result back into the run. Also with nobody answering.
-4. **Tag changes** and see the tag arrive on a second client.
-5. **Undo an attack** that was driven that way, also after somebody else changed the target's Hit Points.
-6. **Correct a player's activity**, with midi-qol's workflow on the player's client, and reload during a hold.
-7. **Suspend a correction for one user**, during a hold, and also where it replaces a CPR feature.
-8. **Turn midi-qol off** for a single activity, or find that it cannot be done. Only *Run* depends on this.
-9. **Disable the module** and see what becomes of its journal pages and Region Behaviors.
-10. **Share a chart with a snippet** through an Adventure into an empty world, and see which approvals Foundry asks for there.
+1. **Ask another client for a save**, and get its result back into the run. Also with nobody answering.
+2. **Turn midi-qol off** for a single activity, or find that it cannot be done. Only *Run* depends on this.
+3. **Hold a roll with midi-qol active**, through the replaced dialog class.
+4. **Disable the module** and see what becomes of its journal pages and Region Behaviors.
+5. **Share a chart with a snippet** through an Adventure into an empty world, and see which approvals Foundry asks for there.
 
 ## Order of work
 
@@ -650,13 +695,16 @@ Stage 2 also covers the "auto" view, since the engine knows what is running. The
 [outside combat](#edd-outside-combat) start there, deciding what is shown. From stage 6 they also decide what is allowed. Seeing what affects a roll needs
 the catalogue's roll events, so it fits after stage 2.
 
-## Decisions needed
+## Decisions
 
-1. **Named events between hooks and charts?** Recommended, with custom events for advanced users.
-2. **Does the machine make the calls when stepping?** Recommended. The alternative, holding dnd5e's own flow, has gaps.
-3. **Refinements or complete copies?** Recommended: refinements, with *Detach* for homebrew.
-4. **May players edit charts?** Suggested: of what they own, for watching. A GM approves anything that acts.
-5. **On whose client does a snippet run by default?** Suggested: the acting user's, and the GM's only where the chart says so.
-6. **Which basic rule applies outside combat at first?** Suggested: everything is allowed, as without this module.
-7. **Is this a rewrite, or a replacement from below?** Suggested: from below. The model, guards, layout and display fit this design,
-   while the card readers and the recorder would go.
+Decided on 2026-12-29:
+
+1. **Named events stand between hooks and charts**, with custom events for advanced users.
+2. **The machine makes the calls itself when stepping**, instead of holding dnd5e's own flow.
+3. **Only changes to a derived chart are stored**, as refinements, with *Detach* for homebrew.
+4. **Players cannot edit charts, unless a GM allows it**, in the same way as a GM allows them to see charts that they otherwise
+   could not. See [](#edd-editing).
+5. **A snippet runs on the acting user's client**, unless a GM agreed that it runs on theirs. See [](#edd-snippets).
+6. **Outside combat, everything is allowed at first**, as without this module.
+7. **The present code is replaced from below.** The model, guards, layout and display fit this design and stay. The card readers and
+   the recorder go.
