@@ -7,7 +7,7 @@ import { readMultiattack } from '@module/dnd5e/read-multiattack';
 import type { MultiattackPlan } from '@module/model/multiattack';
 import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
 import { english } from '../../mocks/dnd5e';
-import type { Capability } from '@module/model/grants';
+import type { Budget, Capability } from '@module/model/grants';
 import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
 import { createAttack, createUse } from '../../mocks/live';
 
@@ -15,7 +15,8 @@ const stateOf = (uses: TurnInput['uses'], features: string[] = [], input: Partia
   const state = computeTurnState({ uses, features: new Set(features), recorded: {}, current: true, ...input });
   // Whatever is active has to be in the diagram.
   const { accessible, incapacitated } = state;
-  const shown = { accessible, incapacitated, showInaccessible: true };
+  const cannotCast = state.slot === 'unavailable' || state.slot === 'possible';
+  const shown = { accessible, incapacitated, cannotCast, showInaccessible: true };
   const multiattack = input.multiattack && {
     plan: input.multiattack,
     engaged: state.multiattackEngaged,
@@ -117,6 +118,47 @@ describe('budgets', () => {
   test('a spell slot used in the own turn shows', () => {
     expect(stateOf([createUse({ spellSlot: true })]).active.get('slot.spent')).toBe('certain');
     expect(stateOf([createUse({ spellSlot: true, ...during })]).active.get('slot.available')).toBe('certain');
+  });
+
+  describe('casting a spell with a slot', () => {
+    const slot = (...given: Parameters<typeof stateOf>): string[] =>
+      [...stateOf(...given).active].filter(([id]) => id.startsWith('slot.')).map(entry => entry.join(' '));
+    const casting = (...costs: Budget[]): Partial<TurnInput> => ({
+      casting: { costs: new Set(costs), slotsLeft: true },
+    });
+
+    test('spends what it is cast with as well', () => {
+      const cast = stateOf([createUse({ spellSlot: true })]);
+      expect(spent(cast)).toBe('1-1/1 0-0/1 0-0/1');
+      expect(cast.active.get('action.spent')).toBe('certain');
+      expect(spent(stateOf([createUse({ spellSlot: true, activation: 'bonus' })]))).toBe('0-0/1 1-1/1 0-0/1');
+    });
+
+    test('takes something to cast it with', () => {
+      const acted = [createUse()];
+      expect(slot([])).toEqual(['slot.available certain']);
+      expect(slot(acted)).toEqual(['slot.unavailable certain']);
+      expect(slot(acted, [], casting('action', 'bonusAction'))).toEqual(['slot.available certain']);
+      const both = [...acted, createUse({ id: '2', activation: 'bonus' })];
+      expect(slot(both, [], casting('action', 'bonusAction'))).toEqual(['slot.unavailable certain']);
+    });
+
+    test('may not be possible, if it is not certain what was spent', () => {
+      // The second attack was made with a Bonus Action, or not at all as the rules allow.
+      const uses = [
+        createAttack({ id: '1' }, { mastery: null, properties: ['lgt'] }),
+        createAttack({ id: '2' }, { mastery: 'nick', properties: ['lgt'], weapon: 'dagger' }),
+      ];
+      expect(slot(uses, [], casting('bonusAction'))).toEqual(['slot.available possible', 'slot.unavailable possible']);
+    });
+
+    test('takes a slot, and being able to act', () => {
+      expect(slot([], [], { casting: { costs: new Set(['action']), slotsLeft: false } })).toEqual([
+        'slot.unavailable certain',
+      ]);
+      expect(slot([], [], { incapacitated: true })).toEqual(['slot.unavailable certain']);
+      expect(slot([createUse({ spellSlot: true })], [], { incapacitated: true })).toEqual(['slot.spent certain']);
+    });
   });
 });
 

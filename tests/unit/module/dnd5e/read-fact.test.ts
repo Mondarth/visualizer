@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { castingOf } from '@module/dnd5e/casting';
 import { capabilitiesOf } from '@module/dnd5e/capabilities';
 import type { FactContext } from '@module/dnd5e/read-fact';
 import { readFact } from '@module/dnd5e/read-fact';
@@ -43,6 +44,39 @@ describe('what an actor can do', () => {
   test('spell slots count even when expended, and not when there are none', () => {
     expect(of([], { spells: { spell1: { value: 0, max: 2 } } })).toEqual(['spell-slots']);
     expect(of([], { spells: { spell1: { value: 0, max: 0 } } })).toEqual([]);
+  });
+});
+
+describe('what spells can be cast with', () => {
+  const spell = (type: string, system: object = {}): unknown => ({
+    type: 'spell',
+    system: { level: 1, method: 'spell', prepared: 1, activities: [{ activation: { type } }], ...system },
+  });
+  const costsOf = (...items: unknown[]): string[] => [
+    ...castingOf(createActor({ items: items as unknown as Items })).costs,
+  ];
+
+  test('goes by the spells that take a slot and are prepared', () => {
+    expect(costsOf(spell('action'), spell('bonus'), spell('reaction', { method: 'pact' }))).toEqual([
+      'action',
+      'bonusAction',
+      'reaction',
+    ]);
+    const others = [
+      spell('bonus', { level: 0 }),
+      spell('bonus', { prepared: 0 }),
+      spell('bonus', { method: 'innate' }),
+      spell('minute'),
+      halberd,
+    ];
+    expect(costsOf(...others)).toEqual(['action']);
+  });
+
+  test('and by the slots left', () => {
+    const left = (value: number, max: number): boolean =>
+      castingOf(createActor({ system: { spells: { spell1: { value, max } } } })).slotsLeft;
+    expect([left(1, 2), left(0, 2), left(0, 0)]).toEqual([true, false, false]);
+    expect(castingOf(createActor()).slotsLeft).toBe(false);
   });
 });
 
@@ -92,8 +126,11 @@ describe('what matters to a state', () => {
   test('a state that lasts goes by what is beside it', () => {
     expect(read(turn, 'bonus.spent')).toContain('Bonus Actions: 1 of 1');
     expect(read(reaction2024, 'spent')).toContain('Reactions: 1 of 1');
-    expect(read(turn, 'slot.spent')).toEqual(['Level 1 spell slots: 3 of 4']);
-    expect(read(turn, 'slot.spent', { actor: createActor() })).toEqual(['Spell slots: none']);
+    const slot = ['Incapacitated: yes', 'Actions: 1 of 1', 'Level 1 spell slots: 3 of 4'];
+    expect(read(turn, 'slot.spent').toSorted()).toEqual(slot.toSorted());
+    const barred = turn2024(undefined, { accessible: new Set(['slot']), cannotCast: true });
+    expect(read(barred, 'slot.unavailable').toSorted()).toEqual(slot.toSorted());
+    expect(read(turn, 'slot.spent', { actor: createActor() })).toContain('Spell slots: none');
   });
 
   test('extra attacks', () => {

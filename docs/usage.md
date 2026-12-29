@@ -93,6 +93,10 @@ The Action, Bonus Action and Reaction show as *Unavailable* while a combatant is
 condition such as Unconscious, while it is dead, and while it is at 0 Hit Points, also if no condition was set for that.
 What it already spent still shows as spent. Point at *Unavailable* to see the reason.
 
+Casting a spell with a slot takes an Action, a Bonus Action or a Reaction too, whichever the spell says. So the spell slot is
+*Unavailable* not only then, but also once the combatant has no slots left, or has spent everything that the spells it has
+prepared can be cast with.
+
 ### Why a state is as it is
 
 Point at a coloured state to see what decides how it goes on from there. For the Action, that is how many actions are left
