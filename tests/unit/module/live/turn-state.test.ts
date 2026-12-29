@@ -14,7 +14,8 @@ import { createAttack, createUse } from '../../mocks/live';
 const stateOf = (uses: TurnInput['uses'], features: string[] = [], input: Partial<TurnInput> = {}): TurnState => {
   const state = computeTurnState({ uses, features: new Set(features), recorded: {}, current: true, ...input });
   // Whatever is active has to be in the diagram.
-  const shown = { accessible: state.accessible, showInaccessible: true };
+  const { accessible, incapacitated } = state;
+  const shown = { accessible, incapacitated, showInaccessible: true };
   const multiattack = input.multiattack && {
     plan: input.multiattack,
     engaged: state.multiattackEngaged,
@@ -147,6 +148,28 @@ describe('what the combatant cannot use', () => {
     const light = createAttack({}, { mastery: null, properties: ['lgt'] });
     expect(stateOf([light]).extras.map(({ grant }) => grant)).toEqual(['light']);
     expect(stateOf([light], [], bear).extras).toEqual([]);
+  });
+});
+
+describe('a combatant that cannot act', () => {
+  const down = { incapacitated: true, capabilities: new Set<Capability>(['bonus-action', 'cleave']) };
+
+  test('has nothing available, and can get to it again', () => {
+    const { active, reaction } = stateOf([], [], down);
+    expect([...active.keys()]).toEqual(expect.arrayContaining(['action.unavailable', 'bonus.unavailable']));
+    expect([...active.keys()]).not.toContain('action.available');
+    expect([...reaction.keys()]).toEqual(['unavailable']);
+    const machine = turn2024(undefined, { accessible: new Set(), incapacitated: true });
+    expect(machine.transitions.find(({ from }) => from === 'action.unavailable')?.to).toBe('action.available');
+  });
+
+  test('has still spent what it spent, but gets nothing more out of it', () => {
+    const { active, extras, attacksLeft } = stateOf([createAttack()], ['extra-attack'], down);
+    expect(attacksLeft).toBeUndefined();
+    expect(active.get('action.spent')).toBe('certain');
+    expect(active.get('bonus.unavailable')).toBe('certain');
+    expect(active.get('grant.cleave.unavailable')).toBe('certain');
+    expect(extras).toEqual([]);
   });
 });
 

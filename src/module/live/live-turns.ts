@@ -3,6 +3,7 @@ import { createSubscriber } from 'svelte/reactivity';
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
 import { capabilitiesOf } from '@module/dnd5e/capabilities';
+import { incapacityOf } from '@module/dnd5e/incapacity';
 import { multiattackOf } from '@module/dnd5e/read-multiattack';
 import type { FactContext, Info } from '@module/dnd5e/read-fact';
 import { readFact } from '@module/dnd5e/read-fact';
@@ -12,7 +13,7 @@ import { featuresOf } from '@module/dnd5e/types';
 import { localize } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
 import type { MachineDefinition } from '@module/model/definition';
-import { turn2024 } from '@module/model/definitions/turn-2024';
+import { reaction2024, reactionIncapacitated2024, turn2024 } from '@module/model/definitions/turn-2024';
 import type { Fact } from '@module/model/facts';
 import type { Budget } from '@module/model/grants';
 import type { RecordStore } from './ports';
@@ -42,6 +43,8 @@ export interface CombatantView {
   machine: MachineDefinition;
   /** That with what it cannot use, too. */
   wholeMachine: MachineDefinition;
+  /** The machine of its Reaction. */
+  reactionMachine: MachineDefinition;
   /** Say how something that matters to a state stands now. */
   inform: (fact: Fact) => Info[];
 }
@@ -134,6 +137,7 @@ export class LiveTurns {
       const features = featuresOf(actor);
       const capabilities = capabilitiesOf(actor as unknown as Dnd5eActor);
       const plan = multiattackOf(actor as unknown as Dnd5eActor);
+      const incapacitated = incapacityOf(actor as unknown as Dnd5eActor) !== undefined;
       const current = combat.combatant?.id === id;
       const state = computeTurnState({
         uses: since.uses,
@@ -141,6 +145,7 @@ export class LiveTurns {
         recorded: highest(record.spending.filter(spending => spending.combatant === id)),
         capabilities,
         multiattack: plan,
+        incapacitated,
         current,
         now: record.turns.at(-1),
       });
@@ -176,8 +181,11 @@ export class LiveTurns {
           current,
           state,
           targets,
-          machine: this.#remember(turn2024(abilities, { accessible, multiattack })),
-          wholeMachine: this.#remember(turn2024(abilities, { accessible, showInaccessible: true, multiattack })),
+          machine: this.#remember(turn2024(abilities, { accessible, incapacitated, multiattack })),
+          wholeMachine: this.#remember(
+            turn2024(abilities, { accessible, showInaccessible: true, incapacitated, multiattack }),
+          ),
+          reactionMachine: incapacitated ? reactionIncapacitated2024 : reaction2024,
           inform: fact => readFact(fact, context),
           ...(latest && { latest: { ...latest, machines: this.#machinesOf(latest.use) } }),
           ...(access && { access }),

@@ -75,6 +75,20 @@ describe('what matters to a state', () => {
     expect(read(turn, 'action.attacking', {}, many)).toEqual(['Attacks left: not known']);
   });
 
+  test.each([
+    ['is well', { hp: { value: 7, max: 30 } }, [], 'no'],
+    ['has a condition that includes it', { hp: { value: 7, max: 30 } }, ['unconscious', 'incapacitated'], 'yes'],
+    ['is dead', { hp: { value: 0, max: 30 } }, ['dead'], 'yes (dead)'],
+    ['is at 0 Hit Points without any condition', { hp: { value: 0, max: 30 } }, [], 'yes (at 0 Hit Points)'],
+    ['has no Hit Points filled in', { hp: { value: 0, max: 0 } }, [], 'no'],
+    ['has none at all', {}, [], 'no'],
+  ])('whether it can act, when it %s', (_case, attributes, statuses, expected) => {
+    const actor = createActor({ statuses: new Set(statuses), system: { attributes } });
+    expect(read(turn, 'action.available', { actor })[0]).toBe(`Incapacitated: ${expected}`);
+    const unable = turn2024(undefined, { accessible: new Set(), incapacitated: true });
+    expect(read(unable, 'action.unavailable', { actor })).toEqual([`Incapacitated: ${expected}`]);
+  });
+
   test('a state that lasts goes by what is beside it', () => {
     expect(read(turn, 'bonus.spent')).toContain('Bonus Actions: 1 of 1');
     expect(read(reaction2024, 'spent')).toContain('Reactions: 1 of 1');

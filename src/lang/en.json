@@ -337,7 +337,12 @@
       "None": "none",
       "Unknown": "not known",
       "Yes": "yes",
-      "No": "no"
+      "No": "no",
+      "YesAs": "yes ({reason})",
+      "Incapacity": {
+        "dead": "dead",
+        "down": "at 0 Hit Points"
+      }
     },
     "Lacks": {
       "Feature": "needs the {feature} feature or feat.",

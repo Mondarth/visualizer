@@ -671,6 +671,29 @@ describe('what a combatant cannot use', () => {
   });
 });
 
+describe('a combatant at 0 Hit Points', () => {
+  test('has nothing available, from the moment it drops until it is healed', async () => {
+    const { merric, hooks } = createWorld();
+    const app = await open();
+    const setHitPoints = (value: number): void => {
+      Object.assign(merric.actor, { system: { attributes: { hp: { value, max: 20 } } } });
+      hooks.run('updateActor', merric.actor);
+    };
+    expect(screen.getAllByText('Action: available')).toHaveLength(2);
+    setHitPoints(0);
+    expect(await screen.findByText('Action: unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Reaction: unavailable')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector('[data-node="action.unavailable"]')).toHaveAttribute('aria-current', 'step');
+    });
+    setHitPoints(1);
+    await waitFor(() => {
+      expect(screen.getAllByText('Action: available')).toHaveLength(2);
+    });
+    await app.close();
+  });
+});
+
 describe('hiding a state chart', () => {
   const chartWith = (node: string): Element => {
     const found = document.querySelector(`[data-node="${node}"]`);

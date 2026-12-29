@@ -15,7 +15,6 @@
   import type { MachineDefinition } from '@module/model/definition';
   import { factsAt } from '@module/model/facts';
   import { hostWithin } from '@module/model/definitions/multiattack';
-  import { reaction2024 } from '@module/model/definitions/turn-2024';
   import StateDiagram from './StateDiagram.svelte';
 
   interface Props {
@@ -34,6 +33,7 @@
   const hidden = $derived((preferences.hiddenCharts[combatant.actor] ?? []).join(' '));
   const machine = $derived(withoutRegions(whole, hidden.split(' ')));
   const REACTION = 'reaction';
+  const reactionChart = $derived(combatant.reactionMachine);
 
   /** What is being used, with its machines. */
   let doing = $state.raw<LatestUse & { machines: readonly MachineDefinition[]; label: string }>();
@@ -99,7 +99,7 @@
   const label = $derived(doing?.label ?? '');
   const host = $derived(doing && hostWithin(machine, doing.host));
   const place = $derived(doing?.machine);
-  const describer = $derived(createDescriber([machine, reaction2024, ...(machines ?? [])], text));
+  const describer = $derived(createDescriber([machine, reactionChart, ...(machines ?? [])], text));
   const { focusOnAction, doNotFollow } = $derived(preferences);
 
   /**
@@ -123,7 +123,7 @@
   }
 
   const turnMachine = $derived(compose(machine, 'turn'));
-  const reactionMachine = $derived(compose(reaction2024, 'reaction'));
+  const reactionMachine = $derived(compose(reactionChart, 'reaction'));
 
   /**
    * Find what is active in a machine, and what to keep in view.
@@ -175,7 +175,7 @@
   }
 
   const inTurn = $derived(stand(machine, 'turn', turn.active));
-  const inReaction = $derived(stand(reaction2024, 'reaction', turn.reaction));
+  const inReaction = $derived(stand(reactionChart, 'reaction', turn.reaction));
 
   // Open while there is something to follow, unless the user decided otherwise.
   let turnOpen = $state<boolean>();

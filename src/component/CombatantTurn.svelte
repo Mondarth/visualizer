@@ -64,6 +64,7 @@
    */
   function standing(spent: Spent): { kind: string; words: string } {
     const { min, max, of } = spent;
+    if (turn.incapacitated && min < of) return { kind: 'spent', words: text(`${LANG}.Live.Unavailable`) };
     if (of > 1 || min > of) {
       const count = min === max ? `${min}` : `${min}–${max}`;
       const words = text(`${LANG}.Live.Over`, { spent: count, of: `${of}` });
