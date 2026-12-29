@@ -26,11 +26,22 @@ package lays it out. If the module gains other folders that Foundry VTT loads, s
    pnpm build
    ```
 
-3. Start Foundry VTT on <http://localhost:30000>:
+3. Start Foundry VTT, on <http://localhost:30000>:
 
    ```sh
    pnpm serve:vtt
    ```
+
+   To use another host name or port on your machine, create `.foundryvtt/.env.local`, which is ignored by
+   {program}`git`, before you start it. Either line can be left out:
+
+   ```sh
+   FOUNDRY_HOSTNAME=my-dev-box
+   FOUNDRY_PORT=30001
+   ```
+
+   Do not put these two in `.foundryvtt/.env`: that file is committed, and is for what every developer shares. Foundry VTT
+   ties its signed licence to the host name, so changing it means accepting the licence again.
 
    The server keeps its data in `.foundryvtt/data`, which is ignored by {program}`git`. The script creates the
    directory if it is missing, down to the places this project is mounted inside it, so that they belong to you: left
@@ -50,7 +61,7 @@ package lays it out. If the module gains other folders that Foundry VTT loads, s
    pnpm dev
    ```
 
-   Open <http://localhost:31002> rather than port 30000. The development server serves the module straight from `src/`
+   Open <http://localhost:31002> rather than Foundry VTT's own port. The development server serves the module straight from `src/`
    and passes everything else on to Foundry VTT.
 
    The host name the development server answers to (besides `localhost`) and the two ports default to the values in
@@ -58,8 +69,11 @@ package lays it out. If the module gains other folders that Foundry VTT loads, s
    `.pdt/mount.json`, which is ignored by {program}`git`. Every key is optional:
 
    ```json
-   { "hostname": "my-dev-box", "ports": { "base": 30000, "dev": 31002 } }
+   { "hostname": "my-dev-box", "ports": { "base": 30001, "dev": 31002 } }
    ```
+
+   `ports.base` must be the port Foundry VTT is published on (`FOUNDRY_PORT`), or the development server passes requests on
+   to the wrong server.
 
    Set the `PDT_MOUNT_CONFIG` environment variable to read the settings from a different file; a relative path is
    resolved from the directory containing `vite.config.ts`.

@@ -1,0 +1,187 @@
+# The behaviour model
+
+How the module describes what an activity does, and how it follows one in play. The model is in `src/module/model`.
+**Show State Diagram**, in the menus of a dnd5e item, draws the item's activities from it. Following play is
+designed, but not built yet.
+
+## Goals
+
+- Show an activity or effect in full: its states, the events that move it between them, the conditions that guard them,
+  and the changes it makes to rolls and data.
+- Follow both sides: the source, and each target separately.
+- Map what other modules do into the same terms, without depending on any of them.
+- Use one representation for looking, editing and, eventually, running, so that none of them needs a second model.
+
+## Definitions
+
+A `MachineDefinition` is a statechart written as plain JSON values.
+
+| UML                   | In the model                                        | Example                                     |
+| --------------------- | --------------------------------------------------- | ------------------------------------------- |
+| Trigger               | `Trigger`: a game event, and who it happens to      | The target's turn ends                      |
+| Guard                 | `Expression`: a tree that can be shown and edited   | The save failed                             |
+| Transition effect     | `Operation` list on the transition                  | Spend 5 feet of movement                    |
+| Entry, exit           | `Operation` lists on the state                      | Roll a Wisdom save                          |
+| (stereotype)          | `while`: in force as long as the state is active    | Attacks against the target have advantage   |
+| Parallel regions      | `parallel` and `region` nodes                       | Action, Bonus Action and movement in a turn |
+
+`while` is what an active effect's changes are, which is why ongoing effects fit the same model as everything else.
+
+Events are named for the game (`damage.taken`), not for hooks (`dnd5e.applyDamage`). Each adapter supplies the
+translation, so a definition does not change with the modules installed.
+
+### What cannot be translated
+
+Behaviour that exists only as code, such as a macro, becomes an `opaque` guard or operation with a summary and a
+reference to where it came from. It is drawn, and what happens around it is followed, but it cannot be edited or run by
+this module until somebody describes it properly.
+
+## Source and targets
+
+An activity's machine belongs to its source. What it does to each target is a separate machine, one per target, and
+what it leaves behind on anybody is a machine too. They affect each other only through events. For Hold Person:
+
+```{mermaid}
+stateDiagram-v2
+  state "Source: Concentration" as C {
+    [*] --> Concentrating
+    Concentrating --> Tested: damage taken / roll Con save
+    Tested --> Concentrating: save [success]
+    Tested --> [*]: save [failure]
+    Concentrating --> [*]: incapacitated, replaced or expired
+  }
+  state "Each target: Hold Person" as T {
+    [*] --> Resisting: / roll Wis save
+    Resisting --> [*]: save [success]
+    Resisting --> Held: save [failure]
+    state Held {
+      [*] --> Paralyzed
+      Paralyzed --> Struggling: turn ends / roll Wis save
+      Struggling --> Paralyzed: save [failure]
+    }
+    Struggling --> [*]: save [success]
+    Held --> [*]: source's Concentration ended
+  }
+```
+
+While *Held*, attacks against the target have advantage, hits from within 5 feet are critical, its Strength and
+Dexterity saves fail, and its speed is 0. The full definition is in `definitions/hold-person-2024.ts`.
+
+## Waiting for a person
+
+Play often stops until somebody does something, and nothing else shows who. A state with `waitsFor` names whoever has to
+act, and for what: a `roll`, the `placement` of an area, a `choice`, or the `application` of results from a chat card.
+Waiting for an event that comes by itself, such as the end of a turn, is an ordinary trigger.
+
+Another module can also stop an activity to ask something its definition knows nothing of, such as whether to use Savage
+Attacker. A running `MachineInstance` therefore lists everybody it is `waiting` for apart from its active states.
+
+## Attacks
+
+Taking the Attack action and making an attack are different things: with a weapon in each hand, or with one two-handed
+weapon, a level 5 character can make four attacks in a turn. An `AttackGrant` is permission to make attacks, and the Attack
+action is one among others. Each has:
+
+- what it costs: the Action, the Bonus Action, the Reaction or nothing
+- how many attacks it allows, and how often it can be used
+- the earlier attack that unlocks it, such as one that hit with a Cleave weapon
+- which attacks it allows, such as one with a different Light weapon
+- whether the damage includes the ability modifier
+
+A `GrantModifier` alters grants instead of adding one. Extra Attack raises the number of attacks of the Attack action; Nick
+offers a second way of using Light's extra attack, which does not cost the Bonus Action. The 2024 grants are in
+`definitions/attack-grants-2024.ts`, and `turn2024` gives each one a region of the turn, so a new feature adds a region
+and leaves the rest as it was.
+
+Nothing records which feature an extra attack came from, apart from CAT's Cleave. `attributeAttacks` finds every
+explanation that fits all of a round's attacks at once, and leaves the choice open where there are several: "Nick or the
+Bonus Action". An attack that nothing explains is reported as such. It does not check two things: that Cleave's second
+target is within 5 feet of the first, and that Great Weapon Master's attack comes immediately after the critical hit or
+kill.
+
+## Following play
+
+The live view is made of parts that know nothing of each other's insides:
+
+```
+sources ──reports──▶ channel ──▶ recorder ──▶ store ──▶ every client's views
+```
+
+Source
+: Observes play in one particular way and reports it in this module's own terms (`src/module/live/record.ts`). Each client
+  runs the sources, and reports only what its own user did.
+
+Channel
+: Carries reports to the one client that records them, the active GM's. It uses Foundry's user queries.
+
+Recorder
+: Applies the reports in order. `applyReport` is a pure function of a record and a report.
+
+Store
+: Holds the record where every client can read it: the flag `flags.mondarth-visualizer.record` of the combat. It covers the
+  last two rounds, and is deleted with the combat.
+
+Views read the record and nothing else. `computeTurnState` works out the state of a turn from it, with a least and most for
+whatever is uncertain. The interfaces are in `src/module/live/ports.ts`, and `src/index.ts` puts the parts together.
+
+**Other modules are optional.** `src/module/live/sources.ts` is the only place that knows of them all. dnd5e's chat cards
+are read completely without them; an adapter in a folder of its own, such as `src/module/midi-qol`, adds or corrects what a
+module changes about them. When this module comes to do itself what another does now, it becomes one more source.
+
+| What                              | dnd5e and core                               | Optional modules                                      |
+| --------------------------------- | -------------------------------------------- | ----------------------------------------------------- |
+| Turn changes                      | `combatTurnChange`                           |                                                       |
+| Use of an activity                | Its `usage` chat card                        |                                                       |
+| Attacks, and whether they hit     | `attack` messages, and the target's AC       | midi-qol: `system.midi` on the card                   |
+| Action, Bonus Action and Reaction | Inferred from the activation and the attacks | midi-qol: `flags.midi-qol.actions`                    |
+| Who a card is waiting for         | Rolls and effects still missing              | midi-qol: placement, and the choices before damage    |
+| Cleave's extra attack             | Inferred from the attacks                    | CAT: `masteryCleave` on the card                      |
+
+**What is being used is drawn inside the turn.** A recorded use names its activity, and `waitsFor` says what has to happen
+for it to go on; without that, it is over. `computeTurnState` finds the state that the latest use is carried out in,
+`translateActivity` makes the activity's machines, and `nestMachines` (`src/module/model/compose.ts`) puts them in that state.
+`activityStanding` finds their active nodes from `waitsFor`. All but the translation are pure functions, so another view, such
+as one that switches to whatever is running, can use them as they are.
+
+**What a combatant cannot use is left out.** `conditionalRegions2024` lists the regions of the turn that take a feature
+(`feature`) or something else (`needs`, a `Capability`). `capabilitiesOf` finds the latter on the actor. They decide only what
+is shown: attacks are attributed by the rules alone, and `TurnState.accessible` includes whatever was seen to be used.
+
+**A Multiattack is a plan, not a number.** `readMultiattack` (`src/module/dnd5e/read-multiattack.ts`) turns the description
+into a `MultiattackPlan`: routines of pools of attacks, and replacements that cost one or more of them. `followMultiattack`
+matches what is used with it, keeping every explanation that fits. The uses it explains are paid for by one Action, and are
+left out of the attribution of attacks. `multiattackMachine` draws it, inside the state of the Attack action, once
+`TurnState.multiattackEngaged` says that it is being carried out.
+
+**What matters to a state is read from the machine.** `factsAt` (`src/module/model/facts.ts`) collects what a state's
+transitions depend on and change, and `readFact` (`src/module/dnd5e/read-fact.ts`) says how that stands. A new guard therefore
+needs a case in `readFact` only if it reads something new.
+
+Hooks around rolls and damage run only on the client that made them, so what is known only there must be reported to reach
+the others. `Observation`s and `MachineInstance`s, for following a single activity step by step, are defined but not
+used yet.
+
+## Who may see it
+
+`src/module/access/access.ts` alone decides who may see something: whoever is an Observer or Owner of the actor or item, or
+is listed in its `flags.mondarth-visualizer.viewers`, or in that of the actor it belongs to. Every view must ask `canView`,
+above all one that chooses by itself what to show. It is about what is shown, not a secret: the flags, like all of an
+actor's data and chat, reach every client.
+
+## Translating dnd5e
+
+`src/module/dnd5e` is the only place that reads dnd5e's documents. `translateActivity` returns the machines of one
+activity: the source's, each target's, one for each effect, and concentration. It describes attack, damage, heal, save and
+utility activities. What the others do, such as summoning, exists only as dnd5e's code, and is shown as opaque.
+
+A link between two activities that only their descriptions mention is not found: the second save of a basilisk's Petrifying
+Gaze is an activity of its own, and nothing in its data says that it follows the first.
+
+## Editing and running
+
+Later stages, which the model allows for but does not implement:
+
+1. **Edit**: change a definition, checked by `validateDefinitions`, and write what dnd5e can express back to the activity
+   and its effects. The rest is kept with the item in this module's own flags.
+2. **Run**: an engine that performs the operations rather than watching them. It has to take over a whole activity, not
+   part of one, so that another module does not also apply its results.

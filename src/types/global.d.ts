@@ -5,16 +5,36 @@
  * `fvtt-types/configuration` (`SettingConfig`, `FlagConfig`, `ModuleConfig`, `Hooks.HookConfig`).
  * @see https://github.com/League-of-Foundry-Developers/foundry-vtt-types
  */
+import type { CombatRecord } from '@module/live/record';
+
 declare module 'fvtt-types/configuration' {
   /** Everything the module runs is started from the `init` hook, so the parts of `game` set up by then can be assumed. */
   interface AssumeHookRan {
     init: never;
   }
 
-  // The module's settings, such as:
-  // interface SettingConfig {
-  //   'mondarth-visualizer.debug': boolean;
-  // }
+  interface FlagConfig {
+    Actor: { 'mondarth-visualizer': { viewers?: string[] } };
+    Item: { 'mondarth-visualizer': { viewers?: string[] } };
+    Combat: { 'mondarth-visualizer': { record?: CombatRecord } };
+  }
+
+  namespace Hooks {
+    interface HookConfig {
+      /** Fired by dnd5e as the menu of an item in an actor's sheet opens. Entries can be added to `options`. */
+      'dnd5e.getItemContextOptions': (
+        item: Item.Implementation,
+        options: foundry.applications.ux.ContextMenu.Entry<HTMLElement>[],
+      ) => void;
+    }
+  }
+
+  interface SettingConfig {
+    'mondarth-visualizer.focusOnAction': boolean;
+    'mondarth-visualizer.doNotFollow': boolean;
+    'mondarth-visualizer.holdTime': number;
+    'mondarth-visualizer.hideInaccessible': boolean;
+  }
 }
 
 export {};

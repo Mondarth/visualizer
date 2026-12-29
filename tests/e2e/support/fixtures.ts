@@ -1,3 +1,4 @@
+import type { BrowserContext } from '@playwright/test';
 import { test as base, expect } from '@playwright/test';
 
 /**
@@ -6,19 +7,30 @@ import { test as base, expect } from '@playwright/test';
  */
 const ALLOWED_CONSOLE_ERRORS: RegExp[] = [];
 
-export const test = base.extend<{ failOnBrowserErrors: undefined; noCanvas: undefined }>({
-  // Turn on Foundry's "Disable Game Canvas" client setting, kept in local storage, before any page loads. Without a GPU
-  // the browsers draw the canvas in software, which keeps most CPU cores busy and slows every test. Remove this fixture
-  // once a test uses the canvas.
-  noCanvas: [
-    async ({ page }, use) => {
-      await page.addInitScript(() => {
-        localStorage.setItem('core.noCanvas', 'true');
-      });
-      await use(undefined);
-    },
-    { auto: true },
-  ],
+/** Set by the projects of `playwright.config.ts`. */
+export interface CanvasOption {
+  /** Whether Foundry draws its canvas. Only tests in `specs/canvas` have it do so. */
+  canvas: boolean;
+}
+
+/**
+ * Turn on Foundry's "Disable Game Canvas" client setting, kept in local storage, before any page loads. Without a GPU the
+ * browsers draw the canvas in software, which keeps most CPU cores busy and slows every test.
+ * @param context - The browser context to turn it on in
+ */
+export async function disableCanvas(context: BrowserContext): Promise<void> {
+  await context.addInitScript(() => {
+    localStorage.setItem('core.noCanvas', 'true');
+  });
+}
+
+export const test = base.extend<CanvasOption & { failOnBrowserErrors: undefined }>({
+  canvas: [false, { option: true }],
+
+  context: async ({ context, canvas }, use) => {
+    if (!canvas) await disableCanvas(context);
+    await use(context);
+  },
 
   failOnBrowserErrors: [
     async ({ page }, use) => {

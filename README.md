@@ -20,9 +20,5 @@ For details refer to the [detailed documentation](https://mondarth.github.io/vis
 
 ## AI Disclosure
 
-This project was scaffolded with [create-fvtt-module](https://github.com/ulenarofmondarth/create-fvtt-module). The
-tooling and configuration it started from were written in part with AI assistance (Claude Opus 5.5 and 5.6) and reviewed by a
-human.
-
-This statement covers the scaffold only, not work added since. Keep, amend or remove it to reflect how this project is
-developed.
+This project is developed with AI assistance (Claude Opus 5.5 and 5.6): its code, tests, configuration and documentation
+are written in part by AI. All changes are reviewed by a human.

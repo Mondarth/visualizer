@@ -16,6 +16,7 @@
     ]
   },
   "esmodules": ["dist/mondarth-visualizer.js"],
+  "styles": [{ "src": "dist/mondarth-visualizer.css", "layer": "modules" }],
   "languages": [
     {
       "lang": "en",

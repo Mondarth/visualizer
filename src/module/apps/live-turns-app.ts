@@ -1,0 +1,43 @@
+import { mount } from 'svelte';
+
+import LiveTurnsView from '@component/LiveTurns.svelte';
+import { MODULE_ID } from '@module/lib/constants';
+import { LANG, localize } from '@module/lib/localize';
+import type { LiveTurns } from '@module/live/live-turns';
+import type { PreferenceStore } from '@module/live/preferences';
+import type { Mount } from './svelte-app';
+import { SvelteApp } from './svelte-app';
+
+/** The window that follows the turns of the current combat. It updates itself. */
+export class LiveTurnsApp extends SvelteApp {
+  static override DEFAULT_OPTIONS = {
+    id: `${MODULE_ID}-turns`,
+    classes: [MODULE_ID],
+    window: {
+      title: `${LANG}.Live.Title`,
+      icon: 'fa-solid fa-hourglass-half',
+      resizable: true,
+      contentClasses: ['standard-form'],
+    },
+    position: { width: 640, height: 760 },
+  };
+
+  readonly #live: LiveTurns;
+  readonly #preferences: PreferenceStore;
+
+  /**
+   * Create the window. There is one: rendering a second replaces the first.
+   * @param live - What to show
+   * @param preferences - How the user wants it shown
+   */
+  constructor(live: LiveTurns, preferences: PreferenceStore) {
+    super();
+    this.#live = live;
+    this.#preferences = preferences;
+  }
+
+  protected override prepareContent(): Mount {
+    return target =>
+      mount(LiveTurnsView, { target, props: { live: this.#live, preferences: this.#preferences, text: localize } });
+  }
+}

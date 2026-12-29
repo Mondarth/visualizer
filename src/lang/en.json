@@ -1,5 +1,346 @@
 {
   "MONDARTH-VISUALIZER": {
-    "Title": "Mondarth Visualizer"
+    "Title": "Mondarth Visualizer",
+    "Diagram": {
+      "Show": "Show State Diagram",
+      "Title": "State Diagram: {name}",
+      "Activity": "Activity",
+      "Failed": "The diagram could not be drawn.",
+      "Dismiss": "Dismiss"
+    },
+    "Machine": {
+      "Source": "Source",
+      "Target": "Each target",
+      "Effect": "Effect: {name}",
+      "Concentration": "Source: Concentration"
+    },
+    "Node": {
+      "Use": "Use",
+      "Placing": "Place the area",
+      "Resolve": "Resolve",
+      "Applying": "Apply the results",
+      "AttackRoll": "Attack roll",
+      "SavingThrow": "Saving throw",
+      "Active": "Active",
+      "Concentrating": "Concentrating",
+      "KeepingConcentration": "Keeping concentration",
+      "Ended": "Ended"
+    },
+    "Wait": {
+      "roll": "⏳ {role} to roll",
+      "placement": "⏳ {role} to place it",
+      "choice": "⏳ {role} to choose",
+      "application": "⏳ {role}'s owner or GM to apply",
+      "damage": "⏳ {role} to roll damage or healing"
+    },
+    "When": {
+      "entry": "on entry: {operation}",
+      "while": "while active: {operation}",
+      "exit": "on exit: {operation}"
+    },
+    "Role": {
+      "any": "Anyone",
+      "self": "Self",
+      "source": "Source",
+      "target": "Target"
+    },
+    "Value": {
+      "true": "yes",
+      "false": "no"
+    },
+    "Expression": {
+      "all": "and",
+      "any": "or",
+      "not": "not {condition}"
+    },
+    "Operation": {
+      "spend": "spend {amount} × {resource}",
+      "roll": "{ability} {roll}",
+      "rollAgainst": "{ability} {roll}, DC {dc}",
+      "roller": "own {roll}",
+      "target": "{roll} against it",
+      "status": "has {status}",
+      "damage": "{amount} {type} damage",
+      "start": "start “{machine}”",
+      "startEach": "for each target: “{machine}”"
+    },
+    "Opaque": {
+      "Activity": "dnd5e's own “{type}” activity: not described by its data"
+    },
+    "Event": {
+      "turn-start": "{role}'s turn starts",
+      "turn-end": "{role}'s turn ends",
+      "activity-use": "{role} uses an activity",
+      "movement": "{role} moves",
+      "object-interact": "{role} interacts with an object",
+      "area-placed": "area placed",
+      "roll-attack": "attack rolled",
+      "roll-save": "save rolled",
+      "damage-taken": "{role} takes damage",
+      "effect-applied": "effects applied",
+      "effect-removed": "effect removed",
+      "status-gained": "{role} gains a status",
+      "concentration-start": "{role} concentrates on something else",
+      "machine-ended": "“{machine}” ends",
+      "duration-expired": "duration expires"
+    },
+    "Property": {
+      "Earlier": "earlier attack's {property}",
+      "hit": "hit",
+      "success": "saved",
+      "grant": "made with",
+      "cost": "cost",
+      "activation": "activation",
+      "identifier": "feature",
+      "spellSlotUsed": "spell slot used",
+      "weapon": "weapon",
+      "baseItem": "weapon type",
+      "properties": "weapon properties",
+      "mastery": "mastery",
+      "melee": "melee",
+      "critical": "critical hit",
+      "killed": "reduced to 0 Hit Points",
+      "ownTurn": "own turn",
+      "target": "target",
+      "ability": "ability",
+      "distance": "distance",
+      "item": "using"
+    },
+    "Roll": {
+      "attack": "attack roll",
+      "save": "saving throw",
+      "check": "ability check",
+      "damage": "damage roll",
+      "initiative": "initiative"
+    },
+    "Modifier": {
+      "advantage": "advantage",
+      "disadvantage": "disadvantage",
+      "critical": "critical hit",
+      "autoFail": "fails",
+      "autoSucceed": "succeeds"
+    },
+    "Resource": {
+      "spellSlots": "spell slot",
+      "itemUses": "item use",
+      "activityUses": "activity use",
+      "material": "material",
+      "hitDice": "Hit Die",
+      "turn": {
+        "actions": "Action",
+        "attacks": "attack of the Attack action"
+      },
+      "action": "Action",
+      "bonusAction": "Bonus Action",
+      "reaction": "Reaction",
+      "movement": "movement"
+    },
+    "Path": {
+      "system": {
+        "bonuses": {
+          "abilities": {
+            "check": "Ability checks",
+            "save": "Saving throws",
+            "skill": "Skill checks"
+          },
+          "mwak": {
+            "attack": "Melee weapon attacks",
+            "damage": "Melee weapon damage"
+          },
+          "rwak": {
+            "attack": "Ranged weapon attacks",
+            "damage": "Ranged weapon damage"
+          },
+          "msak": {
+            "attack": "Melee spell attacks",
+            "damage": "Melee spell damage"
+          },
+          "rsak": {
+            "attack": "Ranged spell attacks",
+            "damage": "Ranged spell damage"
+          }
+        },
+        "rolls": {
+          "attack": {
+            "bonus": "Attack rolls",
+            "mwak": {
+              "bonus": "Melee weapon attacks"
+            },
+            "rwak": {
+              "bonus": "Ranged weapon attacks"
+            },
+            "msak": {
+              "bonus": "Melee spell attacks"
+            },
+            "rsak": {
+              "bonus": "Ranged spell attacks"
+            }
+          },
+          "ability": {
+            "save": {
+              "bonus": "Saving throws"
+            },
+            "check": {
+              "bonus": "Ability checks"
+            },
+            "skill": {
+              "bonus": "Skill checks"
+            }
+          },
+          "damage": {
+            "mwak": {
+              "bonus": "Melee weapon damage"
+            },
+            "rwak": {
+              "bonus": "Ranged weapon damage"
+            },
+            "msak": {
+              "bonus": "Melee spell damage"
+            },
+            "rsak": {
+              "bonus": "Ranged spell damage"
+            }
+          }
+        }
+      },
+      "turn": {
+        "actions": "Actions",
+        "attacks": "attacks left"
+      }
+    },
+    "Turn": {
+      "Turn": "Turn",
+      "Waiting": "Waiting for turn",
+      "Acting": "Taking turn",
+      "Movement": "Movement",
+      "MovementRemaining": "Movement remaining",
+      "Action": "Action",
+      "BonusAction": "Bonus Action",
+      "SpellSlot": "Spell slot",
+      "Interaction": "Object interaction",
+      "Attacking": "Attack action open",
+      "ActionSurge": "Action Surge",
+      "Available": "Available",
+      "Spent": "Spent",
+      "Reaction": "Reaction",
+      "Underway": "In progress",
+      "Unavailable": "Unavailable",
+      "Left": "{count} left",
+      "Or": "or",
+      "AnyAttack": "Any attack",
+      "Optional": "{name} (optional)",
+      "Routine": "Option {number}"
+    },
+    "Grant": {
+      "attack-action": "Attack action",
+      "light": "Light",
+      "dual-wielder": "Dual Wielder",
+      "cleave": "Cleave",
+      "polearm-master": "Polearm Master",
+      "great-weapon-master": "Great Weapon Master",
+      "reaction": "Reaction",
+      "nick": "Nick",
+      "extra-attack": "Extra Attack",
+      "two-extra-attacks": "Two Extra Attacks",
+      "three-extra-attacks": "Three Extra Attacks",
+      "multiattack": "Multiattack",
+      "two-weapon-fighting": "Two-Weapon Fighting"
+    },
+    "Live": {
+      "Title": "Turns",
+      "Open": "Show Turns",
+      "None": "No combat has started.",
+      "Nobody": "There is nobody in this combat whose turns you can see.",
+      "Round": "Round {round}",
+      "Partial": "The record began part-way through: some earlier uses may be missing.",
+      "Current": "current turn",
+      "Spent": "spent",
+      "Maybe": "maybe spent",
+      "Available": "available",
+      "Over": "{spent} of {of} spent",
+      "AttacksLeft": "attacks left: {count}",
+      "Extras": "Extra attacks",
+      "Uses": "Since its turn began",
+      "Or": "or",
+      "Unverified": "{way} (not all conditions known)",
+      "Unexplained": "not explained by any known feature",
+      "OffTurn": "in another's turn",
+      "Against": "against {targets}",
+      "Nothing": "Nothing yet",
+      "NoGM": "No GM is connected, so nothing new is being recorded.",
+      "Private": "Private roll",
+      "Doing": "{name} against {targets}",
+      "Unavailable": "unavailable",
+      "Extra": {
+        "available": {
+          "certain": "available",
+          "possible": "maybe available"
+        },
+        "spent": {
+          "certain": "spent",
+          "possible": "maybe spent"
+        }
+      },
+      "Hidden": "Hidden states ({count})"
+    },
+    "Access": {
+      "Title": "Players who can see this",
+      "ownership": "as observer or owner",
+      "inherited": "through the actor",
+      "NoPlayers": "This world has no players."
+    },
+    "Setting": {
+      "focusOnAction": {
+        "Name": "Focus on the current action",
+        "Hint": "In the Turns window, while something is being used, show only the part of the turn it belongs to, such as the Action. Otherwise the whole turn stays in view."
+      },
+      "doNotFollow": {
+        "Name": "Do not follow actions",
+        "Hint": "In the Turns window, leave the diagrams where you scrolled them, instead of keeping the most recent state in view."
+      },
+      "hideInaccessible": {
+        "Name": "Hide inaccessible activities",
+        "Hint": "In the Turns window, leave out the parts of a turn that a combatant cannot use, such as Cleave without a mastered weapon that has it. Otherwise they show as unavailable."
+      },
+      "holdTime": {
+        "Name": "Keep finished diagrams for (seconds)",
+        "Hint": "In the Turns window, how long the diagram of something that was used stays once it is over. At 0 it stays until you dismiss it with the X at its top right, or something else is used."
+      }
+    },
+    "Status": {
+      "incapacitated": "Incapacitated"
+    },
+    "Fact": {
+      "Actions": "Actions",
+      "BonusActions": "Bonus Actions",
+      "Reactions": "Reactions",
+      "Attacks": "Attacks left",
+      "SpellSlots": "Spell slots",
+      "SlotsOfLevel": "Level {level} spell slots",
+      "ArmorClass": "Armor Class",
+      "HitPoints": "Hit Points",
+      "Save": "{ability} saves",
+      "Weapons": {
+        "cleave": "Weapons with Cleave",
+        "nick": "Weapons with Nick",
+        "lgt": "Light weapons",
+        "two": "Two-Handed weapons",
+        "hvy": "Heavy weapons",
+        "rch": "Reach weapons"
+      },
+      "Of": "{left} of {of}",
+      "OfTarget": "{name}: {label}",
+      "None": "none",
+      "Unknown": "not known",
+      "Yes": "yes",
+      "No": "no"
+    },
+    "Lacks": {
+      "Feature": "needs the {feature} feature or feat.",
+      "cleave": "needs a melee weapon with the Cleave mastery, and mastery of that weapon.",
+      "light-weapons": "needs two weapons with the Light property.",
+      "bonus-action": "needs a feature, spell or item that is used with a Bonus Action.",
+      "spell-slots": "needs spell slots."
+    }
   }
 }

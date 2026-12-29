@@ -23,7 +23,8 @@ describe('module entry point', () => {
   test('does nothing until Foundry fires init', async () => {
     const { hooks } = await loadModule();
 
-    expect(hooks.once).toHaveBeenCalledExactlyOnceWith('init', expect.any(Function));
+    expect(hooks.once.mock.calls.map(([name]) => name)).toEqual(['init', 'ready']);
+    expect(hooks.on).toHaveBeenCalledTimes(2);
     expect(console.info).not.toHaveBeenCalled();
   });
 
@@ -42,5 +43,15 @@ describe('module entry point', () => {
     hooks.run('init');
 
     expect(console.info).toHaveBeenCalledOnce();
+  });
+
+  test('follows play once Foundry is ready, in dnd5e only', async () => {
+    const elsewhere = await loadModule({ system: 'pf2e' });
+    elsewhere.hooks.run('ready');
+    expect(elsewhere.hooks.on.mock.calls.map(([name]) => name)).not.toContain('createChatMessage');
+
+    const { hooks } = await loadModule();
+    hooks.run('ready');
+    expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
   });
 });

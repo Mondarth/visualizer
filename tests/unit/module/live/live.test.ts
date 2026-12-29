@@ -1,0 +1,713 @@
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { LiveTurnsApp } from '@module/apps/live-turns-app';
+import { registerTurnsButton } from '@module/apps/menu-entries';
+import type { Dnd5eMessage } from '@module/dnd5e/types';
+import { combatFlagStore, gmChannel } from '@module/live/foundry-ports';
+import { LiveTurns } from '@module/live/live-turns';
+import { registerPreferences } from '@module/live/preferences';
+import type { CombatRecord } from '@module/live/record';
+import { availableSources } from '@module/live/sources';
+import { startLive } from '@module/live/start';
+import { createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
+import { installFoundryMocks } from '../../mocks/foundry';
+import { BEAR, createBlessCard, createMessage, createUse } from '../../mocks/live';
+
+const PLAYERS = [
+  { id: 'gm', name: 'Gamemaster', isGM: true },
+  { id: 'player', name: 'Player', isGM: false },
+  { id: 'guest', name: 'Guest', isGM: false },
+];
+
+const HALBERD = {
+  name: 'Halberd',
+  type: 'weapon',
+  system: { attackType: 'melee', masteryOptions: [{ value: 'cleave' }], properties: new Set(['hvy', 'rch', 'two']) },
+};
+
+type Message = Dnd5eMessage & { isAuthor: boolean };
+
+interface World {
+  /** Whether the user is the GM. */
+  isGM?: boolean;
+  modules?: string[];
+  /** Whether a GM is connected. */
+  attended?: boolean;
+  started?: boolean;
+  record?: CombatRecord;
+  messages?: Message[];
+  /** By UUID. */
+  items?: Record<string, unknown>;
+}
+
+/**
+ * Set up a client in a combat between Merric, who belongs to the player, and a bear.
+ * @param world - What differs
+ * @returns What tests need to play
+ */
+function createWorld(world: World = {}) {
+  const { isGM = true, modules = [], attended = true, started = true } = world;
+  const mocks = installFoundryMocks({
+    isGM,
+    modules: Object.fromEntries(modules.map(id => [id, { active: true }])),
+  });
+  mocks.game.i18n.localize.mockImplementation(english);
+  mocks.game.i18n.format.mockImplementation(english);
+
+  const combatant = (id: string, name: string, observers: string[], features: string[] = []): object => ({
+    id,
+    name,
+    actorId: id,
+    tokenId: `${id}-token`,
+    actor: {
+      ...createGuarded(observers),
+      uuid: `Actor.${id}`,
+      items: [...features.map(identifier => ({ system: { identifier } })), ...(id === 'merric' ? [HALBERD] : [])],
+      effects: [],
+      system: {},
+      flags: {} as object,
+    },
+  });
+  const merric = combatant('merric', 'Merric', ['player'], ['extra-attack']) as {
+    id: string;
+    actor: ReturnType<typeof createGuarded> & { flags: object };
+  };
+  const bear = combatant('bear', 'Black Bear', []) as typeof merric;
+  let record = world.record;
+  const combat = {
+    id: 'combat',
+    started,
+    round: 1,
+    combatant: merric,
+    turns: [merric, bear],
+    combatants: [merric, bear],
+    getFlag: () => record,
+    setFlag: vi.fn((_scope: string, _key: string, value: CombatRecord) => {
+      record = structuredClone(value);
+      mocks.hooks.run('updateCombat', combat);
+      return Promise.resolve(combat);
+    }),
+  };
+
+  const messages = world.messages ?? [];
+  const gm = {
+    isSelf: isGM,
+    query: vi.fn((_name: string, _data: unknown) => Promise.resolve(true)),
+  };
+  Object.assign(mocks.game, {
+    userId: 'me',
+    user: { id: isGM ? 'gm' : 'player', isGM, isActiveGM: isGM && attended },
+    users: Object.assign(PLAYERS.slice(), { activeGM: attended ? gm : null }),
+    combat,
+    combats: [combat],
+    messages: {
+      contents: messages,
+      get: (id: string) => messages.find(message => message.id === id),
+      some: messages.some.bind(messages),
+    },
+  });
+  vi.stubGlobal(
+    'fromUuidSync',
+    (uuid: string) => world.items?.[uuid] ?? (uuid === BEAR.token ? { name: 'Black Bear' } : null),
+  );
+
+  return {
+    ...mocks,
+    combat,
+    gm,
+    merric,
+    messages,
+    recorded: () => record,
+    say: (message: Dnd5eMessage, userId = 'me') => {
+      messages.push({ ...message, isAuthor: userId === 'me' });
+      mocks.hooks.run('createChatMessage', message, {}, userId);
+    },
+    turnTo: (next: typeof merric, round: number) => {
+      const previous = { round: combat.round, combatantId: combat.combatant.id };
+      Object.assign(combat, { combatant: next, round, previous });
+      mocks.hooks.run('updateCombat', combat);
+      // Foundry calls `combatTurnChange` later on the active GM's client, after its own handling of the turn.
+      if (!isGM) mocks.hooks.run('combatTurnChange', combat, previous, { round, combatantId: next.id });
+    },
+    bear,
+  };
+}
+
+const ATTACK = { item: 'Actor.merric.Item.halberd', id: 'attack' };
+const recordOf = (use: ReturnType<typeof createUse>): CombatRecord => ({
+  version: 1,
+  complete: true,
+  turns: [use.turn],
+  uses: [use],
+  spending: [],
+});
+
+const start = (): void => {
+  startLive({ channel: gmChannel, store: combatFlagStore, sources: availableSources() });
+};
+const attack = (id: string): Dnd5eMessage => createMessage({ id, type: 'attack', rolls: [{ total: 15 }] });
+
+/**
+ * Open the window.
+ * @returns The window
+ */
+async function open(): Promise<LiveTurnsApp> {
+  const app = new LiveTurnsApp(new LiveTurns(combatFlagStore), registerPreferences());
+  document.body.append(app.element);
+  await app.render({ force: true });
+  return app;
+}
+
+beforeEach(() => {
+  document.body.replaceChildren();
+});
+
+describe('on the GM’s client', () => {
+  test('records what was used, and the window follows', async () => {
+    const { say, recorded, turnTo, bear, hooks } = createWorld();
+    start();
+    const app = await open();
+    expect(screen.getByText('Round 1')).toBeInTheDocument();
+    expect(screen.getAllByText('Action: available')).toHaveLength(2);
+
+    say(attack('first'));
+    expect(await screen.findByText('Action: spent')).toBeInTheDocument();
+    expect(screen.getByText('attacks left: 1')).toBeInTheDocument();
+    expect(screen.getByText('– Attack action')).toBeInTheDocument();
+    expect(screen.getByText(/against Black Bear/)).toBeInTheDocument();
+    expect(recorded()?.uses).toMatchObject([{ id: 'first', source: 'dnd5e', combatant: 'merric' }]);
+
+    turnTo(bear, 1);
+    say(attack('opportunity'));
+    expect(await screen.findByText('Reaction: spent')).toBeInTheDocument();
+
+    const { element } = app;
+    await app.close();
+    await waitFor(() => {
+      expect(element.querySelector('.turns')).toBeNull();
+    });
+    expect(hooks.off).toHaveBeenCalledWith('updateCombat', expect.any(Number));
+  });
+
+  test('a deleted card no longer counts, whoever wrote it', async () => {
+    const { say, recorded, hooks, messages } = createWorld();
+    start();
+    say(attack('first'));
+    await vi.waitFor(() => {
+      expect(recorded()?.uses).toHaveLength(1);
+    });
+    const [deleted] = messages.splice(0);
+    hooks.run('deleteChatMessage', deleted, {}, 'someone-else');
+    expect(recorded()?.uses).toHaveLength(1);
+    hooks.run('deleteChatMessage', deleted, {}, 'me');
+    await vi.waitFor(() => {
+      expect(recorded()?.uses).toEqual([]);
+    });
+  });
+
+  test('what an optional module knows of a card is added', async () => {
+    const { say, recorded } = createWorld({ modules: ['midi-qol', 'cat'] });
+    start();
+    say(
+      createMessage({}, { midi: { attackRollCount: 1, state: { workflowOptions: { cat: { masteryCleave: true } } } } }),
+    );
+    await vi.waitFor(() => {
+      expect(recorded()?.uses).toMatchObject([{ kind: 'attack', attack: { recorded: 'cleave' } }]);
+    });
+  });
+
+  test('a card counts no longer once an attack is rolled from it', async () => {
+    const { say, recorded } = createWorld();
+    start();
+    say(createMessage());
+    await vi.waitFor(() => {
+      expect(recorded()?.uses).toMatchObject([{ id: 'card', kind: 'begun' }]);
+    });
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } }));
+    await vi.waitFor(() => {
+      expect(recorded()?.uses).toMatchObject([{ id: 'roll', kind: 'attack' }]);
+    });
+  });
+
+  test('what a player does right after a turn changes is not lost', async () => {
+    const { config, recorded, turnTo, bear, hooks, combat } = createWorld();
+    start();
+    turnTo(bear, 1);
+    const use = createUse({ id: 'quick', turn: { round: 1, combatant: 'bear' } });
+    config.queries['mondarth-visualizer.report']?.({ combat: 'combat', report: { type: 'use', use } });
+    hooks.run('combatTurnChange', combat);
+    await vi.waitFor(() => {
+      expect(recorded()?.uses.map(({ id }) => id)).toEqual(['quick']);
+    });
+    expect(recorded()?.turns).toHaveLength(2);
+  });
+
+  test('takes in valid reports from players, and nothing else', async () => {
+    const { config, recorded, game } = createWorld();
+    start();
+    const query = config.queries['mondarth-visualizer.report'];
+    const report = { type: 'spending', spending: { source: 'x', combatant: 'merric', budgets: { action: 1 } } };
+    for (const wrong of [null, 'text', {}, { combat: 'combat', report: { type: 'other' } }]) {
+      expect(query?.(wrong)).toBe(false);
+    }
+    expect(query?.({ combat: 'combat', report })).toBe(true);
+    await vi.waitFor(() => {
+      expect(recorded()?.spending).toHaveLength(1);
+    });
+    Object.assign(game.user ?? {}, { isActiveGM: false });
+    expect(query?.({ combat: 'combat', report })).toBe(false);
+  });
+});
+
+describe('on a player’s client', () => {
+  test('reports its own cards to the GM, once each, and leaves the recording to them', async () => {
+    const { say, gm, combat, hooks, turnTo, bear } = createWorld({ isGM: false });
+    start();
+    say(attack('theirs'), 'someone-else');
+    say(attack('mine'));
+    await vi.waitFor(() => {
+      expect(gm.query).toHaveBeenCalledOnce();
+    });
+    expect(gm.query.mock.calls[0]).toMatchObject([
+      'mondarth-visualizer.report',
+      { combat: 'combat', report: { type: 'use', use: { id: 'mine' } } },
+    ]);
+    hooks.run('updateActor', {}, {}, {}, 'me');
+    turnTo(bear, 1);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(gm.query).toHaveBeenCalledOnce();
+    expect(combat.setFlag).not.toHaveBeenCalled();
+  });
+
+  test('a report that does not arrive is logged', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { say, gm } = createWorld({ isGM: false });
+    gm.query.mockRejectedValue(new Error('Gone'));
+    start();
+    say(attack('mine'));
+    await vi.waitFor(() => {
+      expect(warn).toHaveBeenCalled();
+    });
+  });
+
+  test('shows only their own characters, without naming targets, and says that nobody records', async () => {
+    createWorld({ isGM: false, attended: false });
+    start();
+    const app = await open();
+    expect(screen.getByText('Merric')).toBeInTheDocument();
+    expect(screen.queryByText('Black Bear')).toBeNull();
+    expect(screen.getByText(/No GM is connected/)).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('a reload picks up the cards already reported', async () => {
+    const first = createWorld();
+    start();
+    first.say(attack('mine'));
+    await vi.waitFor(() => {
+      expect(first.recorded()?.uses).toHaveLength(1);
+    });
+    const record = first.recorded();
+    const reloaded = createWorld({ isGM: false, ...(record && { record }), messages: first.messages });
+    start();
+    Object.assign(reloaded.messages[0] ?? {}, { rolls: [{ total: 2 }] });
+    reloaded.hooks.run('updateChatMessage');
+    await vi.waitFor(() => {
+      expect(reloaded.gm.query).toHaveBeenCalledOnce();
+    });
+  });
+});
+
+describe('optional modules', () => {
+  test('are used only where active', () => {
+    createWorld();
+    expect(availableSources().map(({ id }) => id)).toEqual(['dnd5e']);
+    createWorld({ modules: ['midi-qol', 'cat'] });
+    expect(availableSources().map(({ id }) => id)).toEqual(['dnd5e', 'midi-qol']);
+  });
+
+  test("midi-qol's own count of what is spent is recorded", async () => {
+    const { hooks, merric, recorded } = createWorld({ modules: ['midi-qol'] });
+    start();
+    hooks.run('updateActor', merric.actor, {}, {}, 'me');
+    merric.actor.flags = { 'midi-qol': { actions: { action: true, reactionsUsed: 1 } } };
+    hooks.run('updateActor', merric.actor, {}, {}, 'someone-else');
+    hooks.run('updateActor', merric.actor, {}, {}, 'me');
+    await vi.waitFor(() => {
+      expect(recorded()?.spending).toEqual([
+        { source: 'midi-qol', combatant: 'merric', budgets: { action: 1, bonusAction: 0, reaction: 1 } },
+      ]);
+    });
+    const [merricsTurn] = new LiveTurns(combatFlagStore).read().combatants;
+    expect(merricsTurn?.state.budgets.action).toEqual({ min: 1, max: 1, of: 1 });
+  });
+});
+
+describe('the window', () => {
+  test('says so if there is no combat, or nobody to show', async () => {
+    createWorld({ started: false });
+    const app = await open();
+    expect(screen.getByText('No combat has started.')).toBeInTheDocument();
+    await app.close();
+
+    const { combat } = createWorld({ isGM: false });
+    combat.turns = [];
+    const empty = await open();
+    expect(screen.getByText('There is nobody in this combat whose turns you can see.')).toBeInTheDocument();
+    await empty.close();
+  });
+
+  test('describes every standing, use and wait', async () => {
+    const { say, turnTo, bear, merric } = createWorld();
+    start();
+    const app = await open();
+    say(createMessage());
+    expect(await screen.findByText('⏳ Merric to roll')).toBeInTheDocument();
+    const unexplained = (id: string): Dnd5eMessage =>
+      createMessage({ id, type: 'attack', whisper: ['me'] }, { mastery: 'cleave', targets: [] });
+    for (const id of ['1', '2', '3', '4']) say(unexplained(id));
+    await waitFor(() => {
+      expect(screen.getAllByText('Private roll')).toHaveLength(4);
+    });
+    expect(screen.getAllByText('– not explained by any known feature').length).toBeGreaterThan(0);
+    turnTo(bear, 1);
+    turnTo(merric, 2);
+    expect(await screen.findByText('Round 2')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText('Private roll')).toBeNull();
+    });
+    await app.close();
+  });
+
+  test('describes a turn with Action Surge, and effects waiting to be applied', async () => {
+    const { say, merric } = createWorld();
+    Object.assign(merric.actor, { items: [{ system: { identifier: 'action-surge' } }] });
+    start();
+    const app = await open();
+    const surge = { system: { identifier: 'action-surge' } } as never;
+    say(
+      createMessage(
+        { id: 'surge', getAssociatedItem: () => surge },
+        {
+          activity: { id: 'use', type: 'utility' },
+          activation: { type: '' },
+          item: { id: 'surge', name: 'Action Surge', type: 'feat', uuid: 'Actor.merric.Item.surge' },
+        },
+      ),
+    );
+    say(createBlessCard({ concentration: null }));
+    expect(await screen.findByText('Action: 1 of 2 spent')).toBeInTheDocument();
+    expect(screen.getByText("⏳ Target's owner or GM to apply")).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: 'Turn' })).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('says how sure it is of a Cleave', async () => {
+    const { say } = createWorld();
+    start();
+    const app = await open();
+    const cleave = { mastery: 'cleave' };
+    say(createMessage({ id: '1', type: 'attack', rolls: [{ total: 15 }] }, cleave));
+    expect(await screen.findByText('Cleave: available')).toBeInTheDocument();
+    const wolf = { ...BEAR, token: 'Scene.scene.Token.wolf' };
+    say(createMessage({ id: '2', type: 'attack', rolls: [{ total: 15 }] }, { ...cleave, targets: [wolf] }));
+    expect(await screen.findByText('Cleave: maybe spent')).toBeInTheDocument();
+    expect(screen.getByText('attacks left: 0–1')).toBeInTheDocument();
+    expect(screen.getByText(/Attack action or Cleave|Cleave.* or Attack action/)).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('opens whoever’s turn it is, until the user decides otherwise', async () => {
+    const { turnTo, bear } = createWorld();
+    start();
+    const app = await open();
+    const shown = (): boolean[] =>
+      [...document.querySelectorAll('.combatants > details')].map(it => it.hasAttribute('open'));
+    expect(shown()).toEqual([true, false]);
+    turnTo(bear, 1);
+    await waitFor(() => {
+      expect(shown()).toEqual([false, true]);
+    });
+    await userEvent.click(screen.getByText('Merric'));
+    turnTo(bear, 2);
+    await waitFor(() => {
+      expect(shown()).toEqual([true, true]);
+    });
+    await app.close();
+  });
+
+  test('is opened from the combat tracker, once however often that is rendered', async () => {
+    const { hooks } = createWorld();
+    const render = vi.spyOn(LiveTurnsApp.prototype, 'render').mockResolvedValue(undefined as never);
+    registerTurnsButton(new LiveTurns(combatFlagStore), registerPreferences());
+    const right = '<div class="control-buttons right"><div class="spacer"></div></div>';
+    for (const content of [right, '']) {
+      document.body.innerHTML = `<header class="combat-tracker-header">${content}</header>`;
+      hooks.run('renderCombatTracker', {}, document.body);
+      hooks.run('renderCombatTracker', {}, document.body);
+      await userEvent.click(screen.getByRole('button', { name: 'Show Turns' }));
+    }
+    expect(render.mock.calls).toEqual([[{ force: true }], [{ force: true }]]);
+    expect(document.querySelector('.spacer')).toBeNull();
+  });
+});
+
+describe('the diagram of what is being used', () => {
+  const halberd = (): Record<string, unknown> => {
+    // As the Extra Attack that Merric has leaves the Attack action open.
+    const strike = createActivity({ id: 'attack', type: 'attack', attack: { type: { value: 'melee' } } });
+    return { 'Actor.merric.Item.halberd': Object.assign(createItem([strike]), createGuarded(['player'])) };
+  };
+  const turnDiagram = (): Promise<HTMLElement> => screen.findByRole('img', { name: 'Turn' });
+  const drawn = (diagram: HTMLElement): string => diagram.textContent;
+
+  test('appears in the state it is carried out in, and goes some time after it is over', async () => {
+    const { say } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    expect(drawn(await turnDiagram())).not.toContain('Attack roll');
+    say(createMessage());
+    await waitFor(async () => {
+      const diagram = drawn(await turnDiagram());
+      expect(diagram).toContain('Halberd against Black Bear');
+      expect(diagram).toContain('Attack roll');
+      expect(diagram).toContain('Object interaction');
+    });
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } }));
+    expect(await screen.findByText('– Attack action')).toBeInTheDocument();
+    expect(drawn(await turnDiagram())).toContain('Halberd');
+    await waitFor(
+      async () => {
+        expect(drawn(await turnDiagram())).not.toContain('Halberd');
+      },
+      { timeout: 6000 },
+    );
+    await app.close();
+  }, 10_000);
+
+  const holdFor = async (seconds: string): Promise<void> => {
+    const field = screen.getByRole('spinbutton', { name: /Keep finished diagrams/ });
+    await fireEvent.input(field, { target: { value: seconds } });
+    await fireEvent.change(field);
+  };
+  const attackOnce = (say: ReturnType<typeof createWorld>['say']): void => {
+    say(createMessage());
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } }));
+  };
+
+  test('stays until it is dismissed with a hold time of 0, also after the turn', async () => {
+    const { say, turnTo, bear, game } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    expect(screen.getByRole('spinbutton')).toHaveValue(3);
+    await holdFor('0');
+    expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'holdTime', 0);
+    say(createMessage());
+    await waitFor(async () => {
+      expect(drawn(await turnDiagram())).toContain('Attack roll');
+    });
+    // Nothing to dismiss while it goes on.
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } }));
+    expect(await screen.findByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+    turnTo(bear, 1);
+    await new Promise(resolve => setTimeout(resolve, 3300));
+    expect(app.element).toHaveTextContent('Attack roll');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    // With nothing left to show, the diagram of a turn that is over folds up.
+    await waitFor(() => {
+      expect(screen.getByText('Attack roll').closest('details')).not.toHaveAttribute('open');
+    });
+    await app.close();
+  }, 10_000);
+
+  test('goes after the time the user chose, also if that is chosen while it is held', async () => {
+    const { say } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    await holdFor('0');
+    attackOnce(say);
+    await screen.findByRole('button', { name: 'Dismiss' });
+    await holdFor('1');
+    await waitFor(
+      async () => {
+        expect(drawn(await turnDiagram())).not.toContain('Halberd');
+      },
+      { timeout: 2000 },
+    );
+    await app.close();
+  });
+
+  test('is not held for a time that makes no sense', async () => {
+    const { game } = createWorld();
+    const app = await open();
+    for (const wrong of ['', '-1', '61']) await holdFor(wrong);
+    expect(game.settings.set).not.toHaveBeenCalled();
+    expect(screen.getByRole('spinbutton')).toHaveValue(3);
+    await app.close();
+  });
+
+  test('takes the place of the turn’s while the user focuses on the action', async () => {
+    const { say, game } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Focus on the current action' }));
+    expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'focusOnAction', true);
+    expect(drawn(await turnDiagram())).toContain('Object interaction');
+    say(createMessage());
+    const action = await screen.findByRole('img', { name: 'Action' });
+    expect(drawn(action)).toContain('Attack roll');
+    expect(drawn(action)).not.toContain('Object interaction');
+    expect(screen.queryByRole('img', { name: 'Turn' })).toBeNull();
+    await app.close();
+  });
+
+  test('is followed, unless the user prefers otherwise', async () => {
+    const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => undefined);
+    const { say } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    await turnDiagram();
+    await waitFor(() => {
+      expect(scrollTo).toHaveBeenCalled();
+    });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Do not follow actions' }));
+    scrollTo.mockClear();
+    say(createMessage());
+    await waitFor(async () => {
+      expect(drawn(await turnDiagram())).toContain('Attack roll');
+    });
+    expect(scrollTo).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  test('of a Reaction appears in the diagram of that', async () => {
+    const { say, turnTo, bear } = createWorld({ items: halberd() });
+    start();
+    const app = await open();
+    turnTo(bear, 1);
+    await userEvent.click(screen.getByText('Merric'));
+    say(createMessage());
+    expect(drawn(await screen.findByRole('img', { name: 'Reaction' }))).toContain('Attack roll');
+    await app.close();
+  });
+
+  test('is not there for what the user may not see, or cannot be translated', async () => {
+    const items = { 'Actor.merric.Item.halberd': createItem([createActivity({ id: 'attack' })]) };
+    const player = createWorld({ isGM: false, items, record: recordOf(createUse({ activity: ATTACK })) });
+    expect(await new LiveTurns(combatFlagStore).read().combatants[0]?.latest?.machines).toEqual([]);
+    expect(player.gm.query).not.toHaveBeenCalled();
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const broken = createActivity({
+      id: 'attack',
+      effects: [{ getEffect: () => Promise.reject(new Error('Gone')) }],
+    });
+    createWorld({ items: { [ATTACK.item]: createItem([broken]) }, record: recordOf(createUse({ activity: ATTACK })) });
+    expect(await new LiveTurns(combatFlagStore).read().combatants[0]?.latest?.machines).toEqual([]);
+    expect(warn).toHaveBeenCalled();
+
+    createWorld({ items: { [ATTACK.item]: createItem([]) }, record: recordOf(createUse({ activity: ATTACK })) });
+    expect(await new LiveTurns(combatFlagStore).read().combatants[0]?.latest?.machines).toEqual([]);
+  });
+});
+
+describe('what a combatant cannot use', () => {
+  test('is listed with the reason, and shown as unavailable only if the user wants to see it', async () => {
+    createWorld();
+    const app = await open();
+    const [ofMerric] = screen.getAllByText(/^Hidden states/);
+    expect(ofMerric).toHaveTextContent('Hidden states (7)');
+    expect(ofMerric?.closest('details')).not.toHaveAttribute('open');
+    const reasons = ofMerric?.closest('details')?.textContent;
+    expect(reasons).toContain('Spell slot: needs spell slots.');
+    expect(reasons).toContain('Polearm Master: needs the Polearm Master feature or feat.');
+    expect(reasons).not.toContain('Cleave');
+    const diagram = await screen.findByRole('img', { name: 'Turn' });
+    expect(diagram).toHaveTextContent('Cleave');
+    expect(diagram).not.toHaveTextContent('Spell slot');
+    expect(screen.queryByText(/^Bonus Action: /)).toBeNull();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Hide inaccessible activities' }));
+    await waitFor(() => {
+      expect(screen.getByRole('img', { name: 'Turn' })).toHaveTextContent('Spell slot');
+    });
+    expect(screen.queryByText(/^Hidden states/)).toBeNull();
+    expect(screen.getAllByText('Bonus Action: unavailable')).toHaveLength(2);
+    await app.close();
+  });
+});
+
+describe('pointing at a current state', () => {
+  const point = async (state: string): Promise<void> => {
+    const diagram = await screen.findByRole('img', { name: /Turn|Action/ });
+    const [title] = [...diagram.querySelectorAll('[data-node]')].filter(
+      node => node.getAttribute('data-node') === state,
+    );
+    if (!title) throw new Error(`No ${state}`);
+    await fireEvent.pointerMove(title, { clientX: 900, clientY: 700 });
+  };
+
+  test('shows what decides how it goes on, and keeps that up to date', async () => {
+    const showPopover = vi.fn();
+    Object.assign(HTMLElement.prototype, { showPopover });
+    const { say } = createWorld();
+    start();
+    const app = await open();
+    await point('action.available');
+    const box = await screen.findByRole('tooltip', { hidden: true });
+    expect(box).toHaveTextContent(/Merric.*Incapacitated no.*Actions 1 of 1/);
+    expect(showPopover).toHaveBeenCalled();
+    await point('action.spent');
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+
+    await point('grant.cleave.unavailable');
+    expect(await screen.findByRole('tooltip', { hidden: true })).toHaveTextContent('Weapons with Cleave Halberd');
+
+    await point('action.available');
+    say(createBlessCard());
+    await waitFor(() => {
+      expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+    });
+    await fireEvent.pointerLeave(document.querySelector('.scroll') ?? document.body);
+    await app.close();
+  });
+});
+
+describe('access', () => {
+  const names = (): string[] => new LiveTurns(combatFlagStore).read().combatants.map(({ name }) => name);
+
+  test('a player sees an enemy only while the GM grants it', () => {
+    const { bear } = createWorld({ isGM: false });
+    expect(names()).toEqual(['Merric']);
+    bear.actor.viewers = ['someone-else'];
+    expect(names()).toEqual(['Merric']);
+    bear.actor.viewers = ['player'];
+    expect(names()).toEqual(['Merric', 'Black Bear']);
+    expect(new LiveTurns(combatFlagStore).read().combatants.some(({ access }) => access)).toBe(false);
+  });
+
+  test('the GM grants it, and takes it back, in the window', async () => {
+    const { bear, hooks } = createWorld();
+    const app = await open();
+    await userEvent.click(screen.getByText('Black Bear'));
+    const [ofMerric, ofBear] = screen.getAllByRole('checkbox', { name: /Player/, hidden: true });
+    if (!ofMerric || !ofBear) throw new Error('No checkboxes');
+    expect(ofMerric).toBeChecked();
+    expect(ofMerric).toBeDisabled();
+    expect(ofBear).not.toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: /Gamemaster/, hidden: true })).toBeNull();
+
+    await userEvent.click(ofBear);
+    expect(bear.actor.viewers).toEqual(['player']);
+    hooks.run('updateActor', bear.actor, {}, {}, 'me');
+    expect(ofBear).toBeChecked();
+    await userEvent.click(ofBear);
+    expect(bear.actor.viewers).toEqual([]);
+    await app.close();
+  });
+});

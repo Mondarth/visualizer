@@ -1,0 +1,154 @@
+import type { ObservedAttack } from '@module/model/attribute-attacks';
+import type { Wait } from '@module/model/definition';
+import type { Budget } from '@module/model/grants';
+
+/*
+ * What clients tell each other about a combat, in this module's own terms. Nothing here depends on how dnd5e, or any
+ * module that automates it, stores or announces things: their sources translate.
+ */
+
+/** A turn: whose, and in which round. */
+export interface Turn {
+  round: number;
+  combatant: string;
+}
+
+/** Something a combatant did. */
+export interface RecordedUse {
+  /** Identifies the use, so that a later report about it replaces an earlier one. */
+  id: string;
+  /** The source that reported it. */
+  source: string;
+  combatant: string;
+  /** The turn it was done in, whoever's that was. */
+  turn: Turn;
+  /** What was used. Absent, if it is not for everybody to know. */
+  name?: string;
+  /** The activity used, for finding its diagrams. Absent like the name. */
+  activity?: { item: string; id: string };
+  /** The UUIDs of the tokens targeted. */
+  targets: string[];
+  /** `attack`: an attack made with a weapon. `use`: anything else. `begun`: an attack nothing has been rolled for yet. */
+  kind: 'attack' | 'use' | 'begun';
+  activation: string | null;
+  /** The identifier of the feature or item used. */
+  identifier: string;
+  spellSlot: boolean;
+  attack?: Pick<ObservedAttack, 'data' | 'recorded'>;
+  /** What has to happen for the use to go on. Absent, once it is over. */
+  waitsFor?: Wait;
+}
+
+/** How much a source knows a combatant to have spent. */
+export interface RecordedSpending {
+  source: string;
+  combatant: string;
+  budgets: Partial<Record<Budget, number>>;
+}
+
+/** Something a client reports. */
+export type TurnReport =
+  /** A turn has begun. `first`: it is the combat's first, so nothing came before it. */
+  | { type: 'turn'; turn: Turn; first: boolean }
+  | { type: 'use'; use: RecordedUse }
+  /** Something reported before did not happen, or no longer counts. */
+  | { type: 'retract'; id: string }
+  | { type: 'spending'; spending: RecordedSpending };
+
+/** What is known of a combat's recent turns. */
+export interface CombatRecord {
+  version: 1;
+  /** Whether it goes back to the start of the combat, or as far as records are kept. */
+  complete: boolean;
+  turns: Turn[];
+  uses: RecordedUse[];
+  spending: RecordedSpending[];
+}
+
+/** How many rounds to keep: the current one, and the one before, in which most combatants had their latest turn. */
+const ROUNDS_KEPT = 2;
+
+/**
+ * Compare two turns.
+ * @param one - A turn
+ * @param other - Another
+ * @returns Whether they are the same
+ */
+export const sameTurn = (one: Turn, other: Turn): boolean =>
+  one.round === other.round && one.combatant === other.combatant;
+
+/**
+ * Create a record of nothing.
+ * @returns The record
+ */
+export function emptyRecord(): CombatRecord {
+  return { version: 1, complete: false, turns: [], uses: [], spending: [] };
+}
+
+/**
+ * Note that a turn has begun. Going back to an earlier turn undoes those after it.
+ * @param record - The record so far
+ * @param turn - The turn
+ * @param first - Whether it is the combat's first
+ * @returns The new record
+ */
+function beginTurn(record: CombatRecord, turn: Turn, first: boolean): CombatRecord {
+  // Reported more than once, it is still the same turn.
+  const latest = record.turns.at(-1);
+  if (latest && sameTurn(latest, turn)) return record;
+  const base = first ? { ...emptyRecord(), complete: true } : record;
+  const earlier = base.turns.findIndex(known => sameTurn(known, turn));
+  const turns = (earlier === -1 ? [...base.turns, turn] : base.turns.slice(0, earlier + 1)).filter(
+    ({ round }) => round > turn.round - ROUNDS_KEPT,
+  );
+  return {
+    ...base,
+    turns,
+    uses: base.uses.filter(use => turns.some(kept => sameTurn(kept, use.turn))),
+    // Everything is regained at the start of one's own turn.
+    spending: base.spending.filter(({ combatant }) => combatant !== turn.combatant),
+  };
+}
+
+/**
+ * Add a report to a record.
+ * @param record - The record so far
+ * @param report - The report
+ * @returns The new record
+ */
+export function applyReport(record: CombatRecord, report: TurnReport): CombatRecord {
+  switch (report.type) {
+    case 'turn':
+      return beginTurn(record, report.turn, report.first);
+    case 'use': {
+      const { use } = report;
+      if (record.uses.some(({ id }) => id === use.id)) {
+        return { ...record, uses: record.uses.map(known => (known.id === use.id ? use : known)) };
+      }
+      const placed = record.turns.some(turn => sameTurn(turn, use.turn));
+      return placed ? { ...record, uses: [...record.uses, use] } : record;
+    }
+    case 'retract':
+      return { ...record, uses: record.uses.filter(({ id }) => id !== report.id) };
+    case 'spending': {
+      const { source, combatant } = report.spending;
+      const others = record.spending.filter(known => known.source !== source || known.combatant !== combatant);
+      return { ...record, spending: [...others, report.spending] };
+    }
+  }
+}
+
+/**
+ * What a combatant did since its latest turn began, which is the span of what it can spend.
+ * @param record - The record
+ * @param combatant - The combatant's ID
+ * @returns Its uses, in order, and whether earlier ones may be missing
+ */
+export function sinceLatestTurn(record: CombatRecord, combatant: string): { uses: RecordedUse[]; partial: boolean } {
+  const start = record.turns.findLastIndex(turn => turn.combatant === combatant);
+  const span = record.turns.slice(Math.max(start, 0));
+  return {
+    uses: record.uses.filter(use => use.combatant === combatant && span.some(turn => sameTurn(turn, use.turn))),
+    partial: start === -1 && !record.complete,
+  };
+}

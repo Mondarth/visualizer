@@ -251,6 +251,9 @@ importers:
       cz-conventional-changelog:
         specifier: 6.1.3
         version: 6.1.3(@types/node@26.6.12)(@typescript/typescript6@6.0.2)
+      elkjs:
+        specifier: ^0.12.2
+        version: 0.12.2
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -2199,6 +2202,9 @@ packages:
 
   electron-to-chromium@1.5.515:
     resolution: {integrity: sha512-WF3ablRiaduQgpJUG2CaaZE/mE9KoJJoe7vbcZ8SgxD1eo3iSEANlgo7UOl34qFxhsFjxq+/9AISR3ySEnrdqw==}
+
+  elkjs@0.12.2:
+    resolution: {integrity: sha512-YC42gyUwsOeKWB/EVTr1abEnNhDEoz+qeLshCBufNW0qrJPcxk+/s1lih4Sbke4BOgjficJGvJ2D9jL/QTC/ew==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -6295,6 +6301,8 @@ snapshots:
   earcut@3.3.0: {}
 
   electron-to-chromium@1.5.515: {}
+
+  elkjs@0.12.2: {}
 
   emoji-regex@10.6.0: {}
 

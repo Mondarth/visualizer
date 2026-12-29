@@ -7,6 +7,7 @@ module.zip
 .vscode/**/*
 !.vscode/extensions.json
 _build/
+ref/
 dist/
 coverage/
 releases/
@@ -16,3 +17,4 @@ tests/e2e/playwright-report/
 node_modules/
 .foundryvtt/data/
 .foundryvtt/secrets.json
+.foundryvtt/.env.local
