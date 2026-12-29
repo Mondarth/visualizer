@@ -122,7 +122,29 @@ from several clients. A roll for which nothing is stored, such as one made by a 
 **What is not known is left out** of an event's `data`, so that a guard that reads it is answered with `unknown`. Examples are a save
 without a DC, or an attack that hit only some of its targets.
 
-`object.interact` has no signal, and `machine.ended` will come from the engine.
+`object.interact` has no signal, and `machine.ended` comes from the engine.
+
+## Running a chart
+
+The engine (`src/module/engine`) runs any `MachineDefinition` by following observed events. It never acts on the game, and knows
+nothing of Foundry. Nothing uses it yet: the live view comes next.
+
+- `startRun` begins a machine for given actors, and `advance` lets it follow one event. Both are pure functions, and a `Run` is plain
+  data that can be stored.
+- A run holds the machine that was begun and all those it started, such as one for each target and one for Concentration. When one
+  ends, the others hear of it as `machine.ended`.
+- `activeNodes` and `waitsOf` say where a machine stands, and who has to act.
+
+It follows UML's rules: an event is handled completely before the next, inner states come before what encloses them, regions go on side
+by side, and a transition without a trigger is taken as soon as its state is over.
+
+**Where a guard is unknown, both ways are kept.** An instance therefore has a list of configurations. A state is `certain` if it is active
+in all of them, and `possible` otherwise. Yes-or-no questions about an event are always answered one way or the other: an attack
+that nobody judged has hit or missed, but is no longer waiting for its roll. At most 64 configurations are kept. Beyond that the
+instance is `incomplete`, and nothing about it is called certain.
+
+**A machine changes only its own values**, those whose path begins with `turn.`. Every other operation is carried out by whoever plays, so
+the engine passes over it.
 
 ## Following play
 

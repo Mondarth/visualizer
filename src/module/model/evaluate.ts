@@ -17,7 +17,7 @@ export interface EvaluationContext {
  * @param context - What it can read
  * @returns The value, or `undefined` if it is not known
  */
-function readOperand(operand: Operand, context: EvaluationContext): unknown {
+export function readOperand(operand: Operand, context: EvaluationContext): unknown {
   if ('value' in operand) return operand.value;
   if ('role' in operand) return context.read?.(operand.role, operand.path);
   if ('event' in operand) return context.event?.[operand.event];
