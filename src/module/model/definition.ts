@@ -11,7 +11,7 @@ export type Role = string;
 
 /** Where part of a definition came from, so that a mapped element can be traced to what it was mapped from. */
 export interface Provenance {
-  origin: 'rules' | 'dnd5e' | 'midi-qol' | 'dae' | 'cat' | 'chris-premades' | 'user';
+  origin: 'rules' | 'foundry' | 'dnd5e' | 'midi-qol' | 'dae' | 'cat' | 'chris-premades' | 'user';
   /** A page, UUID, flag key or macro name within the origin. */
   ref: string;
 }

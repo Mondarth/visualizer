@@ -99,6 +99,31 @@ Bonus Action". An attack that nothing explains is reported as such. It does not 
 target is within 5 feet of the first, and that Great Weapon Master's attack comes immediately after the critical hit or
 kill.
 
+## Naming what happens
+
+The event catalogue (`src/module/events`) turns what Foundry, dnd5e and midi-qol signal into events in the game's terms, such as
+`roll.attack`. It is the first part of [](./event-driven-design.md). The live view does not use it yet: for now its events are only
+written to the console, while `CONFIG.debug.hooks` is on.
+
+| Event                                                | Signal                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `turn.start`, `turn.end`                             | `updateCombat`, compared with the last turn seen in that combat        |
+| `movement`                                           | `moveToken`                                                            |
+| `effect.applied`, `effect.removed`                   | An active effect on an actor is created, deleted, or turned on or off  |
+| `status.gained`, `concentration.start`               | The statuses of an effect as it is applied                             |
+| `duration.expired`                                   | An effect is marked as expired, or deleted with no time left           |
+| `activity.use`, `roll.attack`, `roll.save`           | dnd5e's chat messages. With midi-qol, attacks are read from the card   |
+| `damage.taken`                                       | `dnd5e.damageActor`                                                    |
+| `area.placed`                                        | A region that dnd5e made for an activity                               |
+
+**Only signals that reach every client are used.** So the GM's client learns the same whoever acts, and no event has to be put together
+from several clients. A roll for which nothing is stored, such as one made by a macro without a chat message, is not seen.
+
+**What is not known is left out** of an event's `data`, so that a guard that reads it is answered with `unknown`. Examples are a save
+without a DC, or an attack that hit only some of its targets.
+
+`object.interact` has no signal, and `machine.ended` will come from the engine.
+
 ## Following play
 
 The live view is made of parts that know nothing of each other's insides:

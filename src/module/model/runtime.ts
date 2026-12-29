@@ -6,22 +6,27 @@ import type { DomainEvent, Provenance, Role, Wait } from './definition';
  */
 export type Certainty = 'recorded' | 'inferred';
 
-/** When something happened in a combat. */
+/** The turn something happened in, whoever's that was. */
 export interface CombatMoment {
   combat: string;
   round: number;
-  turn: number;
+  /** The ID of the combatant whose turn it was. */
+  combatant: string;
 }
 
 /** What an adapter reports: something happened in play, in the terms of the game. */
 export interface Observation {
   event: DomainEvent;
-  /** The UUIDs of the actors or tokens involved, by role. */
-  participants: Record<Role, string[]>;
+  /** The UUID of the actor that did it, or that it happened to. */
+  subject: string;
+  /** The UUIDs of the actors it was aimed at. */
+  targets: string[];
+  /** The ID of the chat card of the activity that it is part of. */
+  card?: string;
   certainty: Certainty;
   provenance: Provenance;
   moment?: CombatMoment;
-  /** What a guard or operand can read as `{ event: … }`. */
+  /** What a guard or operand can read as `{ event: … }`. What is not known is left out. */
   data: Record<string, unknown>;
 }
 

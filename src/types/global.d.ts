@@ -26,6 +26,13 @@ declare module 'fvtt-types/configuration' {
         item: Item.Implementation,
         options: foundry.applications.ux.ContextMenu.Entry<HTMLElement>[],
       ) => void;
+      /** Fired by dnd5e on every client, after an actor lost Hit Points. `total` is negative, and counts temporary ones. */
+      'dnd5e.damageActor': (
+        actor: Actor.Implementation,
+        changes: { hp: number; temp: number; total: number },
+        update: object,
+        userId: string,
+      ) => void;
     }
   }
 
