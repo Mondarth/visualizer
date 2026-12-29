@@ -14,6 +14,7 @@ project:
         - file: "developers/prerequisites.md"
         - file: "developers/setup.md"
         - file: "developers/behaviour-model.md"
+        - file: "developers/event-driven-design.md"
         - file: "developers/workflow.md"
         - file: "developers/github-setup.md"
         - file: "developers/documentation.md"
