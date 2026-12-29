@@ -13,6 +13,8 @@ export interface TurnPreferences {
   hideInaccessible: boolean;
   /** For how many seconds the diagram of what was used stays once it is over. At 0, until the user dismisses it. */
   holdTime: number;
+  /** The charts that the user hid, by actor. Tokens of one actor share them. */
+  hiddenCharts: Readonly<Record<string, readonly string[]>>;
 }
 
 /** Reads and changes the preferences. */
@@ -21,6 +23,8 @@ export interface PreferenceStore {
   read: () => TurnPreferences;
   set: (name: (typeof PREFERENCES)[number], value: boolean) => void;
   setHoldTime: (seconds: number) => void;
+  /** Hide a chart of an actor, or show it again. */
+  setHidden: (actor: string, chart: string, hidden: boolean) => void;
 }
 
 /** Each preference that is switched on or off, and what it is until the user chooses. */
@@ -63,6 +67,14 @@ export function registerPreferences(): PreferenceStore {
     default: initial,
     onChange: changed,
   });
+  // Changed from the charts themselves, so it is not among the settings to choose from.
+  game.settings.register(MODULE_ID, 'hiddenCharts', {
+    scope: 'user',
+    config: false,
+    type: Object,
+    default: {},
+    onChange: changed,
+  });
   const subscribe = createSubscriber(update => {
     listeners.add(update);
     return () => listeners.delete(update);
@@ -75,9 +87,19 @@ export function registerPreferences(): PreferenceStore {
         doNotFollow: game.settings.get(MODULE_ID, 'doNotFollow'),
         hideInaccessible: game.settings.get(MODULE_ID, 'hideInaccessible'),
         holdTime: game.settings.get(MODULE_ID, 'holdTime'),
+        hiddenCharts: game.settings.get(MODULE_ID, 'hiddenCharts'),
       };
     },
     set: (name, value) => void game.settings.set(MODULE_ID, name, value),
     setHoldTime: seconds => void game.settings.set(MODULE_ID, 'holdTime', seconds),
+    setHidden: (actor, chart, hidden) => {
+      const { [actor]: known = [], ...others } = game.settings.get(MODULE_ID, 'hiddenCharts');
+      const charts = known.filter(id => id !== chart);
+      if (hidden) charts.push(chart);
+      void game.settings.set(MODULE_ID, 'hiddenCharts', {
+        ...others,
+        ...(charts.length > 0 && { [actor]: charts }),
+      });
+    },
   };
 }

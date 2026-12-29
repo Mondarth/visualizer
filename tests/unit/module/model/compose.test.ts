@@ -5,7 +5,7 @@ import { layoutMachine } from '@module/diagram/layout';
 import { activityStanding } from '@module/dnd5e/activity-standing';
 import { translateActivity } from '@module/dnd5e/translate-activity';
 import type { ActiveNodes } from '@module/model/compose';
-import { NESTED, nestedId, nestMachines, occupy, onlyRegion, regionOf } from '@module/model/compose';
+import { NESTED, nestedId, nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
 import type { MachineDefinition, Wait } from '@module/model/definition';
 import { hostWithin } from '@module/model/definitions/multiattack';
 import { turn2024 } from '@module/model/definitions/turn-2024';
@@ -69,6 +69,15 @@ describe('nesting', () => {
       [host, 'possible'],
     ]);
   });
+});
+
+test('regions can be left out, with all that is in them', () => {
+  const whole = turn2024();
+  expect(withoutRegions(whole, ['gone'])).toBe(whole);
+  const rest = withoutRegions(whole, ['action', 'movement']);
+  expectWhole(rest);
+  expect(rest.nodes.some(({ id }) => /^(action|movement)/.test(id))).toBe(false);
+  expect(rest.nodes.some(({ id }) => id === 'interaction.available')).toBe(true);
 });
 
 describe('a Multiattack', () => {

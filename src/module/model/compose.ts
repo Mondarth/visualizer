@@ -77,18 +77,45 @@ export function regionOf(definition: MachineDefinition, id: string): MachineNode
 }
 
 /**
+ * Find all that is in some of a machine's nodes.
+ * @param definition - The machine
+ * @param ids - The IDs of those nodes
+ * @returns The IDs of what is in them, and their own
+ */
+function contentsOf(definition: MachineDefinition, ids: Iterable<string>): Set<string> {
+  const within = new Set(ids);
+  // Whatever encloses a node may come after it.
+  for (let size = -1; size !== within.size;) {
+    size = within.size;
+    for (const { id, parent: enclosing } of definition.nodes) if (within.has(enclosing ?? '')) within.add(id);
+  }
+  return within;
+}
+
+/**
+ * Leave regions out of a machine.
+ * @param definition - The machine
+ * @param regions - The IDs of the regions
+ * @returns The machine without them, or the same one if it has none of them
+ */
+export function withoutRegions(definition: MachineDefinition, regions: readonly string[]): MachineDefinition {
+  if (!definition.nodes.some(({ id }) => regions.includes(id))) return definition;
+  const left = contentsOf(definition, regions);
+  return {
+    ...definition,
+    nodes: definition.nodes.filter(({ id }) => !left.has(id)),
+    transitions: definition.transitions.filter(({ from, to }) => !left.has(from) && !left.has(to)),
+  };
+}
+
+/**
  * Cut a machine down to one of its regions.
  * @param definition - The machine
  * @param region - The region
  * @returns A machine of only what is in the region
  */
 export function onlyRegion(definition: MachineDefinition, region: MachineNode): MachineDefinition {
-  const within = new Set([region.id]);
-  // Whatever encloses a node may come after it.
-  for (let size = 0; size !== within.size;) {
-    size = within.size;
-    for (const { id, parent: enclosing } of definition.nodes) if (within.has(enclosing ?? '')) within.add(id);
-  }
+  const within = contentsOf(definition, [region.id]);
   within.delete(region.id);
   return {
     ...definition,

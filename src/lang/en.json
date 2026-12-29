@@ -281,7 +281,11 @@
           "possible": "maybe spent"
         }
       },
-      "Hidden": "Hidden states ({count})"
+      "Hidden": "Hidden states ({count})",
+      "HideChart": "Hide this state chart",
+      "HiddenByPlayer": "Hidden by player",
+      "Show": "Show",
+      "ShowChart": "Show {name}"
     },
     "Access": {
       "Title": "Players who can see this",
