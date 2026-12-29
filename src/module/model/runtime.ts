@@ -30,46 +30,54 @@ export interface Observation {
   data: Record<string, unknown>;
 }
 
-/** A value altered while a machine ran. */
-export interface RecordedChange {
-  /** The UUID of the document or roll changed. */
-  target: string;
-  path: string;
-  before: unknown;
-  after: unknown;
-  /** Why, such as the effect that granted advantage. */
-  reason?: string;
+/**
+ * One way in which a machine can stand. It has several while something that decides between them is not known.
+ */
+export interface Configuration {
+  /** The IDs of the active nodes, with all that enclose them, in the order of the definition. */
+  active: string[];
+  /** What the machine keeps count of by itself, such as `self.turn.attacks`. `null`, if that is not known. */
+  values: Record<string, unknown>;
 }
 
-/** One step a machine took. A guard that could not be evaluated is `unknown`, never assumed. */
+/** A transition that a machine took. */
 export interface TraceEntry {
   transition: string;
-  guard: 'passed' | 'unknown' | 'none';
-  observation?: Observation;
-  changes: RecordedChange[];
-}
-
-/**
- * A person who has yet to act. Kept apart from the active nodes, because another module can stop an activity to ask
- * something that its definition knows nothing of.
- */
-export interface PendingWait extends Wait {
-  /** What is being asked, where it can be read: "Use Savage Attacker?". */
-  prompt?: string;
-  certainty: Certainty;
-  provenance: Provenance;
+  /** Whether it was surely taken. */
+  certain: boolean;
+  /** What triggered it, unless it followed from the one before. */
+  event?: DomainEvent;
+  /** Where that was read, such as the UUID of a chat message. */
+  ref?: string;
 }
 
 /** A definition at work, with its roles bound to real participants. */
 export interface MachineInstance {
   id: string;
   definition: string;
+  /** The UUIDs of the actors in each role. */
   participants: Record<Role, string[]>;
-  /** The active nodes: several, when in parallel regions. */
-  active: string[];
-  /** Everybody being waited for. */
-  waiting: PendingWait[];
-  /** The instance that started this one. */
+  /** Whether it was surely started. */
+  certain: boolean;
+  /** Every way in which it can stand. Never empty. */
+  possible: Configuration[];
+  /** Set once there were too many ways to keep them all. */
+  incomplete?: true;
+  /** The ID of the instance that started this one. */
   startedBy?: string;
   trace: TraceEntry[];
+}
+
+/** Machines that belong together: the one that was begun, and all those started by it. Plain data, so it can be stored. */
+export interface Run {
+  instances: MachineInstance[];
+}
+
+/** Somebody who has to act for a machine to go on. */
+export interface PendingWait extends Wait {
+  /** The ID of the instance. */
+  instance: string;
+  /** The UUIDs of the actors in that role. */
+  participants: string[];
+  certain: boolean;
 }
