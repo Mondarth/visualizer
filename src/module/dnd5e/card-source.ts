@@ -1,9 +1,14 @@
 import type { Sink, Source } from '@module/live/ports';
 import type { RecordedUse, Turn } from '@module/live/record';
 import { NO_TURN, OUTSIDE, sameTurn } from '@module/live/record';
+import type { OutsideTraits } from '@module/outside/rules';
+import { ownRuling } from '@module/outside/settings';
+import { attackGrants2024, grantModifiers2024 } from '@module/model/definitions/attack-grants-2024';
+import { grantOptions } from '@module/model/grants';
 import type { CardContext, CardRefiner } from './card-reading';
 import { readCard } from './card-reading';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
+import { featuresOf } from './types';
 
 /** Changes come in bursts, several for each use. */
 const SETTLE = 50;
@@ -27,6 +32,28 @@ interface TrackedCard {
  */
 const placeOf = ({ turn }: { turn: Turn }): typeof OUTSIDE | undefined =>
   sameTurn(turn, NO_TURN) ? OUTSIDE : undefined;
+
+/**
+ * Find what the GM's rules for outside combat need to know about a use.
+ * @param message - The card, or an attack rolled from it
+ * @param actor - The actor whose card it is
+ * @returns What they need
+ */
+function traitsOf(message: Dnd5eMessage, actor: Dnd5eActor): OutsideTraits {
+  const type = message.system.item?.type ?? '';
+  const isAttack = type === 'weapon' || message.system.activity?.type === 'attack';
+  const ruling = ownRuling(message.getAssociatedItem());
+  const features = featuresOf(actor as unknown as Actor.Implementation);
+  const attackAction = grantOptions(attackGrants2024, grantModifiers2024, features).find(
+    ({ grant, modifier }) => grant.id === 'attack-action' && !modifier,
+  );
+  return {
+    type,
+    category: type === 'spell' ? 'spell' : isAttack ? 'attack' : 'other',
+    ...(ruling && { ruling }),
+    attacks: attackAction?.grant.attacks ?? 1,
+  };
+}
 
 /**
  * Find what was rolled from a card.
@@ -74,7 +101,13 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
         continue;
       }
       const reading = refiners.reduce((refined, refiner) => refiner.refine(refined, message, context), plain);
-      const use: RecordedUse = { ...reading, source: id, combatant: state.combatant, turn: state.turn };
+      const use: RecordedUse = {
+        ...reading,
+        source: id,
+        combatant: state.combatant,
+        turn: state.turn,
+        ...(place && { outside: traitsOf(message, actor) }),
+      };
       const reported = JSON.stringify(use);
       if (reported === state.reported) continue;
       state.reported = reported;

@@ -6,7 +6,9 @@
   import type { MachineDefinition } from '@module/model/definition';
   import type { AccessControl } from '@module/access/access';
   import { createDescriber } from '@module/diagram/describe';
+  import type { ItemRulingControl } from '@module/outside/settings';
   import AccessPanel from './AccessPanel.svelte';
+  import ItemRulingPanel from './ItemRulingPanel.svelte';
   import StateDiagram from './StateDiagram.svelte';
 
   /** An activity, described. */
@@ -20,10 +22,12 @@
     activities: Described[];
     /** Who may see the item's diagrams, for a GM to decide. */
     access?: AccessControl | undefined;
+    /** Whether it may be used outside combat, for a GM to decide. */
+    ruling?: ItemRulingControl | undefined;
     text: Localize;
   }
 
-  const { activities, access, text }: Props = $props();
+  const { activities, access, ruling, text }: Props = $props();
 
   let chosen = $state<string>();
   const activity = $derived(activities.find(({ id }) => id === chosen) ?? activities[0]);
@@ -45,6 +49,7 @@
   {/if}
 
   {#if access}<AccessPanel control={access} {text} />{/if}
+  {#if ruling}<ItemRulingPanel control={ruling} {text} />{/if}
 
   {#each activity?.machines ?? [] as definition (definition.id)}
     <StateDiagram

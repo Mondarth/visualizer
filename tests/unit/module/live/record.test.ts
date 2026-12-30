@@ -15,7 +15,8 @@ const use = (id: string, round: number, during: string, combatant = 'merric'): T
   type: 'use',
   use: createUse({ id, combatant, turn: { round, combatant: during } }),
 });
-const record = (...reports: TurnReport[]): CombatRecord => reports.reduce(applyReport, emptyRecord());
+const record = (...reports: TurnReport[]): CombatRecord =>
+  reports.reduce((before, report) => applyReport(before, report), emptyRecord());
 const ids = (from: CombatRecord, combatant = 'merric'): string[] =>
   sinceLatestTurn(from, combatant).uses.map(({ id }) => id);
 

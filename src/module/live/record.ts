@@ -2,6 +2,8 @@ import type { ObservedAttack } from '@module/model/attribute-attacks';
 import type { Wait } from '@module/model/definition';
 import type { Budget } from '@module/model/grants';
 import type { Run } from '@module/model/runtime';
+import type { OutsideRules, OutsideSpending, OutsideTraits } from '@module/outside/rules';
+import { addSpending, DEFAULT_RULES, isAllowed } from '@module/outside/rules';
 
 /*
  * What clients tell each other about a combat, in this module's own terms. Nothing here depends on how dnd5e, or any
@@ -47,6 +49,10 @@ export interface RecordedUse {
   attack?: Pick<ObservedAttack, 'data' | 'recorded'>;
   /** What has to happen for the use to go on. Absent, once it is over. */
   waitsFor?: Wait;
+  /** What the GM's rules need to know. Only outside combat. */
+  outside?: OutsideTraits;
+  /** The GM's rules did not allow it. Only outside combat. */
+  refused?: true;
 }
 
 /** How much a source knows a combatant to have spent. */
@@ -90,6 +96,8 @@ export interface CombatRecord {
   spending: RecordedSpending[];
   /** At most one for each actor. */
   runs: RecordedRun[];
+  /** What actors spent of the limit that the GM set. Only outside combat. */
+  spent?: OutsideSpending[];
 }
 
 /** How many rounds to keep: the current one, and the one before, in which most combatants had their latest turn. */
@@ -142,21 +150,44 @@ function beginTurn(record: CombatRecord, turn: Turn, first: boolean): CombatReco
 }
 
 /**
+ * Add something used outside combat to the record of that. What was judged by the GM's rules once stays so, whatever becomes of
+ * the rules.
+ * @param record - The record so far
+ * @param use - What was used, in place of what its actor used before
+ * @param rules - The rules
+ * @returns The new record
+ */
+function useOutside(record: CombatRecord, use: RecordedUse, rules: OutsideRules): CombatRecord {
+  const { spent = [] } = record;
+  const known = record.uses.find(({ id }) => id === use.id);
+  const others = record.uses.filter(({ combatant }) => combatant !== use.combatant);
+  // What was refused is recorded too, as it still is the latest of its actor.
+  const refused = known ? known.refused === true : !isAllowed(rules, spent, use);
+  const uses = [...others, refused ? { ...use, refused } : use].slice(-ACTORS_KEPT);
+  // Something already counted does not count again as it goes on, even if the GM gave the Action back since.
+  const counted = known !== undefined && known.kind !== 'begun';
+  const after = refused || counted ? spent : addSpending(rules, spent, use);
+  return { ...record, uses, ...(after.length > 0 && { spent: after }) };
+}
+
+/**
  * Add a report to a record.
  * @param record - The record so far
  * @param report - The report
+ * @param rules - What the GM allows outside combat
  * @returns The new record
  */
-export function applyReport(record: CombatRecord, report: TurnReport): CombatRecord {
+export function applyReport(
+  record: CombatRecord,
+  report: TurnReport,
+  rules: OutsideRules = DEFAULT_RULES,
+): CombatRecord {
   switch (report.type) {
     case 'turn':
       return beginTurn(record, report.turn, report.first);
     case 'use': {
       const { use } = report;
-      if (sameTurn(use.turn, NO_TURN)) {
-        const others = record.uses.filter(({ combatant }) => combatant !== use.combatant);
-        return { ...record, uses: [...others, use].slice(-ACTORS_KEPT) };
-      }
+      if (sameTurn(use.turn, NO_TURN)) return useOutside(record, use, rules);
       if (record.uses.some(({ id }) => id === use.id)) {
         return { ...record, uses: record.uses.map(known => (known.id === use.id ? use : known)) };
       }

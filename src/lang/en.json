@@ -359,6 +359,40 @@
       "light-weapons": "needs two weapons with the Light property.",
       "bonus-action": "needs a feature, spell or item that is used with a Bonus Action.",
       "spell-slots": "needs spell slots."
+    },
+    "Outside": {
+      "Summary": {
+        "everything": "Outside combat: everything is allowed",
+        "nothing": "Outside combat: no attacks or spells",
+        "switches": "Outside combat: attacks {attacks}, spells {spells}",
+        "limit": "Outside combat: Actions for each character: {actions}"
+      },
+      "Hint": "What is not allowed is not shown here. Nothing is prevented. To make an exception for an item, open its state diagram.",
+      "Basis": "Allow",
+      "Choice": {
+        "everything": "Everything",
+        "nothing": "No attacks or spells",
+        "switches": "Attacks and spells as switched",
+        "limit": "A number of Actions"
+      },
+      "allowed": "allowed",
+      "forbidden": "not allowed",
+      "attacks": "Attacks",
+      "spells": "Spells",
+      "Actions": "Actions for each character",
+      "Spent": "{name}: {spent} of {of} spent",
+      "Reset": "Reset",
+      "ResetOne": "Reset {name}",
+      "ResetAll": "Reset all",
+      "Exceptions": "Exceptions",
+      "Remove": "Remove",
+      "RemoveOne": "Remove the exception for {name}",
+      "ItemTitle": "Use outside combat",
+      "OwnItem": "This item",
+      "EveryItem": "Every item of this kind",
+      "ByRule": "By the general rule",
+      "Always": "Always allowed",
+      "Never": "Never allowed"
     }
   }
 }

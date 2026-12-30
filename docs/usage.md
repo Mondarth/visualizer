@@ -80,6 +80,31 @@ it with the **X**, for you alone. During a combat, whatever is used by those who
 As in combat, players see this only for characters and items that they may observe, or that the GM lets them see. A GM has to be
 connected for it to be recorded.
 
+#### What may be used outside combat
+
+Everything is, until a GM decides otherwise at the top of the window:
+
+Everything
+: There are no limits.
+
+No attacks or spells
+: Everything else is allowed, such as drinking a potion.
+
+Attacks and spells as switched
+: Attacks and spells are each switched on or off, at any time.
+
+A number of Actions
+: Each character has that many Actions, until the GM resets them, for one character or for all. An Extra Attack belongs to the
+  same Action. Bonus Actions and Reactions do not count. Deleting the chat card does not give an Action back.
+
+A GM can make exceptions, which go before the rule and do not count towards a number of Actions. Open the state diagram of
+an item, and **Use outside combat** in it. *This item* is about that one item of that actor. *Every item of this kind* is about
+all of them, whoever has them: Mage Armor can be allowed for everybody although spells are not. The Turns window
+lists the latter, and can remove them.
+
+For now the module prevents nothing. **What is not allowed is not shown**, for anybody. The rules apply to every actor that takes
+no part in a started combat, also if a GM uses it. A change applies to what is used from then on.
+
 ### Hiding a state chart
 
 Right-click a part of the turn, such as the Bonus Action or Movement, or the diagram of the Reaction, and choose **Hide this

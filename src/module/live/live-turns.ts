@@ -18,6 +18,10 @@ import { reaction2024, reactionIncapacitated2024, turn2024 } from '@module/model
 import type { Fact } from '@module/model/facts';
 import type { Budget } from '@module/model/grants';
 import type { Run } from '@module/model/runtime';
+import type { OutsideRules } from '@module/outside/rules';
+import { actionsSpent, spendingOf } from '@module/outside/rules';
+import type { RulesControl } from '@module/outside/settings';
+import { readOutsideRules, rulesControl } from '@module/outside/settings';
 import type { RecordStore } from './ports';
 import type { CombatRecord, RecordedSpending, RecordedUse } from './record';
 import { emptyRecord, OUTSIDE, sinceLatestTurn } from './record';
@@ -66,6 +70,15 @@ export interface OutsideView {
   run?: Run;
 }
 
+/** What the GM allows outside combat. */
+export interface OutsideRulesView {
+  rules: OutsideRules;
+  /** How many Actions actors spent of a limit, as far as this user may see it. */
+  spent: { actor: string; name: string; actions: number }[];
+  /** For a GM to change the rules. */
+  control?: RulesControl;
+}
+
 export interface LiveView {
   /** The round, or 0 if no combat has started. */
   round: number;
@@ -77,6 +90,7 @@ export interface LiveView {
   combatants: CombatantView[];
   /** What those who take no part in the combat did last, as far as this user may see it. */
   outside: OutsideView[];
+  outsideRules: OutsideRulesView;
 }
 
 const NOTHING: Promise<readonly MachineDefinition[]> = Promise.resolve([]);
@@ -156,7 +170,8 @@ export class LiveTurns {
     const recording = Boolean(game.users?.activeGM);
     const record = this.#store.read(combat?.id ?? '') ?? emptyRecord();
     const outside = this.#readOutside(record);
-    if (!combat?.started) return { round: 0, recording, partial: false, combatants: [], outside };
+    const outsideRules = this.#readRules();
+    if (!combat?.started) return { round: 0, recording, partial: false, combatants: [], outside, outsideRules };
 
     let partial = false;
     const combatants = combat.turns.flatMap((combatant): CombatantView[] => {
@@ -219,7 +234,26 @@ export class LiveTurns {
         },
       ];
     });
-    return { round: combat.round, recording, partial, combatants, outside };
+    return { round: combat.round, recording, partial, combatants, outside, outsideRules };
+  }
+
+  /**
+   * Read what the GM allows outside combat.
+   * @returns The rules, and what was spent of them
+   */
+  #readRules(): OutsideRulesView {
+    const rules = readOutsideRules();
+    const { spent = [] } = this.#store.read(OUTSIDE) ?? emptyRecord();
+    const control = rulesControl();
+    return {
+      rules,
+      spent: spent.flatMap(({ actor: uuid }) => {
+        const actor = fromUuidSync(uuid) as { name?: string } | null;
+        const spending = canView(actor) ? spendingOf(rules, spent, uuid) : undefined;
+        return spending ? [{ actor: uuid, name: actor?.name ?? '', actions: actionsSpent(spending) }] : [];
+      }),
+      ...(control && { control }),
+    };
   }
 
   /**
@@ -231,7 +265,7 @@ export class LiveTurns {
     const { uses, runs } = this.#store.read(OUTSIDE) ?? emptyRecord();
     return uses.flatMap((use): OutsideView[] => {
       const actor = fromUuidSync(use.combatant) as { name?: string } | null;
-      if (!canView(actor) || !game.messages?.get(use.id)) return [];
+      if (use.refused || !canView(actor) || !game.messages?.get(use.id)) return [];
       // One token of an actor can be in the combat while another is not.
       const run = [...runs, ...combat.runs].find(({ card }) => card === use.card)?.run;
       const { targets } = use;

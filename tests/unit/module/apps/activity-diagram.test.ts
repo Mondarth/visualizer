@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ActivityDiagramApp } from '@module/apps/activity-diagram-app';
 import { registerMenuEntries } from '@module/apps/menu-entries';
+import { readOutsideRules, registerOutsideRules } from '@module/outside/settings';
 import { DocumentSheetV2Mock } from '../../mocks/application';
 import { bless, createGuarded, createItem, english, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
@@ -17,6 +18,7 @@ const install = (system = 'dnd5e'): ReturnType<typeof installFoundryMocks> => {
   const mocks = installFoundryMocks({ system });
   mocks.game.i18n.localize.mockImplementation(english);
   mocks.game.i18n.format.mockImplementation(english);
+  registerOutsideRules();
   return mocks;
 };
 
@@ -41,7 +43,7 @@ describe('ActivityDiagramApp', () => {
     });
     expect(screen.getByText('while active: Saving throws + 1d4')).toBeInTheDocument();
     expect(screen.getByText("⏳ Target's owner or GM to apply")).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Activity' })).toBeNull();
     expect(app.title).toBe('State Diagram: Bless');
 
     // Rendering again replaces the diagrams instead of adding to them.
@@ -83,9 +85,10 @@ describe('ActivityDiagramApp', () => {
       expect(panels()).toMatchObject({ Source: true, 'Each target': false, 'Effect: Blessed': true });
     });
 
-    await userEvent.selectOptions(screen.getByRole('combobox'), 'First Save');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Activity' }), 'First Save');
     expect(panels()).toEqual({
       'Players who can see this': false,
+      'Use outside combat': false,
       Source: true,
       'Each target': false,
       'Effect: Restrained': true,
@@ -95,6 +98,52 @@ describe('ActivityDiagramApp', () => {
     await waitFor(() => {
       expect(panels()).toMatchObject({ 'Each target': true });
     });
+    await app.close();
+  });
+});
+
+describe('the exceptions to what is allowed outside combat', () => {
+  const show = async (parent: unknown) => {
+    const { hooks } = install();
+    document.body.replaceChildren();
+    const item = Object.assign(createItem([bless]), { type: 'spell', parent, outsideCombat: undefined });
+    item.system.identifier = 'bless';
+    const app = new ActivityDiagramApp(item);
+    document.body.append(app.element);
+    await app.render();
+    return { app, item, hooks };
+  };
+  const every = (): HTMLElement => screen.getByRole('combobox', { name: 'Every item of this kind' });
+
+  test('are made for the item of an actor, and for every item of its kind', async () => {
+    const { app, item, hooks } = await show(createGuarded());
+    const own = screen.getByRole('combobox', { name: 'This item' });
+    await userEvent.selectOptions(own, 'Never allowed');
+    expect(item.outsideCombat).toBe('forbidden');
+    await userEvent.selectOptions(own, 'By the general rule');
+    expect(item).not.toHaveProperty('outsideCombat');
+
+    await userEvent.selectOptions(every(), 'Never allowed');
+    hooks.run('updateSetting');
+    await userEvent.selectOptions(every(), 'Always allowed');
+    const exception = { type: 'spell', identifier: 'bless', name: 'Bless', ruling: 'allowed' };
+    expect(readOutsideRules().exceptions).toEqual([exception]);
+    hooks.run('updateSetting');
+    await waitFor(() => {
+      expect(every()).toHaveValue('allowed');
+    });
+    await userEvent.selectOptions(every(), 'By the general rule');
+    expect(readOutsideRules().exceptions).toEqual([]);
+    await app.close();
+  });
+
+  test('are only general for an item that no actor has, and not for players to make', async () => {
+    const { app } = await show(null);
+    expect(screen.queryByRole('combobox', { name: 'This item' })).toBeNull();
+    expect(every()).toBeInTheDocument();
+    Object.assign(game, { user: { id: 'player', isGM: false } });
+    await app.render();
+    expect(screen.queryByRole('combobox')).toBeNull();
     await app.close();
   });
 });

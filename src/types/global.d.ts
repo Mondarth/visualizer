@@ -6,6 +6,7 @@
  * @see https://github.com/League-of-Foundry-Developers/foundry-vtt-types
  */
 import type { CombatRecord } from '@module/live/record';
+import type { OutsideRules, Ruling } from '@module/outside/rules';
 
 declare module 'fvtt-types/configuration' {
   /** Everything the module runs is started from the `init` hook, so the parts of `game` set up by then can be assumed. */
@@ -15,7 +16,7 @@ declare module 'fvtt-types/configuration' {
 
   interface FlagConfig {
     Actor: { 'mondarth-visualizer': { viewers?: string[] } };
-    Item: { 'mondarth-visualizer': { viewers?: string[] } };
+    Item: { 'mondarth-visualizer': { viewers?: string[]; outsideCombat?: Ruling } };
     ChatMessage: { 'mondarth-visualizer': { areaSkipped?: boolean } };
     Combat: { 'mondarth-visualizer': { record?: CombatRecord } };
   }
@@ -50,6 +51,7 @@ declare module 'fvtt-types/configuration' {
 
   interface SettingConfig {
     'mondarth-visualizer.outsideCombat': { record?: CombatRecord };
+    'mondarth-visualizer.outsideRules': Partial<OutsideRules>;
     'mondarth-visualizer.focusOnAction': boolean;
     'mondarth-visualizer.doNotFollow': boolean;
     'mondarth-visualizer.holdTime': number;

@@ -16,6 +16,8 @@ test("a Black Bear's Multiattack keeps the Attack action open for two Rend attac
     if (!game.ready) throw new Error('Foundry is not ready');
     // This world is only for tests, so all of its combats can go.
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
+    // What other tests used outside combat would show as well.
+    await game.settings.set('mondarth-visualizer', 'outsideCombat', {});
     await game.settings.set('mondarth-visualizer', 'focusOnAction', false);
     await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
     await game.settings.set('mondarth-visualizer', 'holdTime', 3);
