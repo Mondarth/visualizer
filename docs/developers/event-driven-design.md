@@ -687,7 +687,7 @@ Each stage is useful by itself, and nothing acts on a game before stage 5.
 1. The experiments above.
 2. Signals, catalogue and engine, in *Watch*, including midi-qol's states and CPR's features. The present display runs on them,
    in combat and outside it.
-3. Finding faults: expected beside actual, *Try it out* and replay.
+3. Finding faults: [expected beside actual](finding-faults.md), *Try it out* and replay.
 4. The editor, with refinements, storage and sharing.
 5. *Correct*, with approval and suspending. Nothing that acts comes before the switch that stops it. Snippets come with it, as most corrections of CPR need one.
 6. *Step* for attacks, then saves and checks, then lasting effects, with automatic and declared undo.
