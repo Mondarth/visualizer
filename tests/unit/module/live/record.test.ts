@@ -36,6 +36,40 @@ describe('the record of what is done outside combat', () => {
   });
 });
 
+describe('the runs of an actor', () => {
+  const run = (card: string, lasting?: 'ongoing' | 'over', round = 1): TurnReport => ({
+    type: 'run',
+    run: {
+      actor: 'merric',
+      card,
+      round,
+      activity: { item: 'item', id: 'use' },
+      run: { instances: [] },
+      ...(lasting && { lasting }),
+    },
+  });
+  const cards = ({ runs }: CombatRecord): string[] => runs.map(({ card }) => card);
+
+  test('are the latest, and those that something lasts of', () => {
+    expect(cards(record(run('1'), run('2', 'ongoing'), run('3'), run('4')))).toEqual(['2', '4']);
+    // What ended is kept until the next, to be shown.
+    const ended = record(run('1', 'ongoing'), run('2'), run('1', 'over'));
+    expect(cards(ended)).toEqual(['1', '2']);
+    expect(cards(applyReport(ended, run('3')))).toEqual(['3']);
+  });
+
+  test('are only so many', () => {
+    const many = Array.from({ length: 30 }, (_, index) => run(`${index}`, 'ongoing'));
+    expect(cards(record(...many))).toHaveLength(21);
+    expect(cards(record(...many)).at(-1)).toBe('29');
+  });
+
+  test('outlast the rounds that are kept while something lasts of them', () => {
+    const start = [turn(1, 'merric', true), run('1', 'ongoing'), run('2')];
+    expect(cards(record(...start, turn(2, 'merric'), turn(3, 'merric')))).toEqual(['1']);
+  });
+});
+
 describe('the record of a combat', () => {
   test("goes back to the start of a combatant's latest turn, and includes others' turns since", () => {
     const start = [turn(1, 'krusk', true), use('early', 1, 'krusk'), turn(1, 'merric'), use('own', 1, 'merric')];

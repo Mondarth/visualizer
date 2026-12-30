@@ -54,6 +54,7 @@ declare module 'fvtt-types/configuration' {
     'mondarth-visualizer.outsideRules': Partial<OutsideRules>;
     'mondarth-visualizer.focusOnAction': boolean;
     'mondarth-visualizer.doNotFollow': boolean;
+    'mondarth-visualizer.trackActivity': boolean;
     'mondarth-visualizer.holdTime': number;
     'mondarth-visualizer.hideInaccessible': boolean;
     'mondarth-visualizer.hiddenCharts': Record<string, string[]>;

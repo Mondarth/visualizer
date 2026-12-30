@@ -57,8 +57,8 @@ export interface CombatantView {
   inform: (fact: Fact) => Info[];
 }
 
-/** What somebody did last outside combat. */
-export interface OutsideView {
+/** Something that somebody used. */
+export interface UseView {
   /** The name of whoever did it. */
   name: string;
   use: RecordedUse;
@@ -68,6 +68,24 @@ export interface OutsideView {
   machines: Promise<readonly MachineDefinition[]>;
   /** Where they stand, if somebody is there to run them. */
   run?: Run;
+}
+
+/** What came of something that was used, and lasts beyond it, such as Concentration. */
+export interface LastingView {
+  /** Identifies the use. */
+  id: string;
+  /** The name of whoever used it. */
+  name: string;
+  /** What was used. */
+  title: string;
+  /** The names of whoever it lasts on. Only for a GM: players may not know them all. */
+  targets: string[];
+  /** The machines of the activity, the source's own first. The same promise each time. */
+  machines: Promise<readonly MachineDefinition[]>;
+  /** Where they stand. */
+  run: Run;
+  /** Whether all of it has ended. */
+  over: boolean;
 }
 
 /** What the GM allows outside combat. */
@@ -89,8 +107,12 @@ export interface LiveView {
   /** The combatants this user may see, in turn order. */
   combatants: CombatantView[];
   /** What those who take no part in the combat did last, as far as this user may see it. */
-  outside: OutsideView[];
+  outside: UseView[];
   outsideRules: OutsideRulesView;
+  /** What each actor used last, in combat or outside it, as far as this user may see it. The most recent first. */
+  tracked: UseView[];
+  /** What lasts of what was used, or did until recently, as far as this user may see it. The most recent first. */
+  lasting: LastingView[];
 }
 
 const NOTHING: Promise<readonly MachineDefinition[]> = Promise.resolve([]);
@@ -142,7 +164,7 @@ const namesOf = (uuids: readonly string[]): string[] =>
 export class LiveTurns {
   readonly #store: RecordStore;
   readonly #access = new WeakMap<object, AccessControl>();
-  /** By combatant. */
+  /** By where they are shown. */
   readonly #activities = new Map<string, { used: string; machines: Promise<readonly MachineDefinition[]> }>();
   readonly #machines = new Map<string, MachineDefinition>();
   readonly #subscribe = createSubscriber(update => {
@@ -171,7 +193,10 @@ export class LiveTurns {
     const record = this.#store.read(combat?.id ?? '') ?? emptyRecord();
     const outside = this.#readOutside(record);
     const outsideRules = this.#readRules();
-    if (!combat?.started) return { round: 0, recording, partial: false, combatants: [], outside, outsideRules };
+    const tracked = this.#readTracked(record, outside);
+    const lasting = this.#readLasting(record);
+    const always = { recording, outside, outsideRules, tracked, lasting };
+    if (!combat?.started) return { ...always, round: 0, partial: false, combatants: [] };
 
     let partial = false;
     const combatants = combat.turns.flatMap((combatant): CombatantView[] => {
@@ -229,12 +254,14 @@ export class LiveTurns {
           ),
           reactionMachine: incapacitated ? reactionIncapacitated2024 : reaction2024,
           inform: fact => readFact(fact, context),
-          ...(latest && { latest: { ...latest, machines: this.#machinesOf(latest.use), ...(run && { run }) } }),
+          ...(latest && {
+            latest: { ...latest, machines: this.#machinesOf(latest.use.combatant, latest.use), ...(run && { run }) },
+          }),
           ...(access && { access }),
         },
       ];
     });
-    return { round: combat.round, recording, partial, combatants, outside, outsideRules };
+    return { ...always, round: combat.round, partial, combatants };
   }
 
   /**
@@ -261,9 +288,9 @@ export class LiveTurns {
    * @param combat - The record of the combat
    * @returns What each actor did last that this user may see, for as long as its chat card exists
    */
-  #readOutside(combat: CombatRecord): OutsideView[] {
+  #readOutside(combat: CombatRecord): UseView[] {
     const { uses, runs } = this.#store.read(OUTSIDE) ?? emptyRecord();
-    return uses.flatMap((use): OutsideView[] => {
+    return uses.flatMap((use): UseView[] => {
       const actor = fromUuidSync(use.combatant) as { name?: string } | null;
       if (use.refused || !canView(actor) || !game.messages?.get(use.id)) return [];
       // One token of an actor can be in the combat while another is not.
@@ -274,8 +301,65 @@ export class LiveTurns {
           name: actor?.name ?? '',
           use,
           targets: namesOf(targets),
-          machines: this.#machinesOf(use),
+          machines: this.#machinesOf(use.combatant, use),
           ...(run && { run }),
+        },
+      ];
+    });
+  }
+
+  /**
+   * Read what each actor used last, whoever's turn that was in.
+   * @param combat - The record of the combat
+   * @param outside - What was used outside it
+   * @returns What this user may see of both, the most recent first
+   */
+  #readTracked(combat: CombatRecord, outside: readonly UseView[]): UseView[] {
+    const combatants = game.combat?.started ? [...game.combat.combatants] : [];
+    const inside = combatants.flatMap(({ id, name, actor }): UseView[] => {
+      const use = combat.uses.findLast(({ combatant }) => combatant === id);
+      if (!use || !canView(actor)) return [];
+      const run = combat.runs.find(({ card }) => card === use.card)?.run;
+      const machines = this.#machinesOf(`tracked ${use.combatant}`, use);
+      return [{ name: name ?? '', use, targets: namesOf(use.targets), machines, ...(run && { run }) }];
+    });
+    const made = ({ use }: UseView): number =>
+      (game.messages?.get(use.id) as { timestamp?: number } | undefined)?.timestamp ?? 0;
+    return [...inside, ...outside].sort((one, other) => made(other) - made(one));
+  }
+
+  /**
+   * Read what lasts of what was used.
+   * @param combat - The record of the combat
+   * @returns What this user may see of it, the most recent first. Not while the use itself still goes on
+   */
+  #readLasting(combat: CombatRecord): LastingView[] {
+    const outside = this.#store.read(OUTSIDE) ?? emptyRecord();
+    // Something can still be waited for that belongs to it, and then it is shown with what is being used.
+    const going = [...combat.uses, ...outside.uses].filter(({ waitsFor }) => waitsFor).map(({ card }) => card);
+    const refused = outside.uses.filter(use => use.refused).map(({ card }) => card);
+    return [...outside.runs, ...combat.runs].reverse().flatMap((recorded): LastingView[] => {
+      const { actor: uuid, card, activity, run, lasting } = recorded;
+      if (!lasting || going.includes(card) || refused.includes(card)) return [];
+      const actor = fromUuidSync(uuid) as { name?: string } | null;
+      const item = fromUuidSync(activity.item) as { name?: string } | null;
+      if (!canView(actor) || !canView(item)) return [];
+      // The activity's own machines are the first, and the one for each target. Who resisted is only in the latter.
+      const [first] = run.instances;
+      const own = [first?.definition, `${first?.definition ?? ''}.target`];
+      const affected = run.instances
+        .filter(({ definition }) => !own.includes(definition))
+        .flatMap(({ participants }) => participants['target'] ?? []);
+      const id = `${uuid} ${card}`;
+      return [
+        {
+          id,
+          name: actor?.name ?? '',
+          title: item?.name ?? '',
+          targets: namesOf([...new Set(affected)]),
+          machines: this.#machinesOf(`lasting ${id}`, { id: card, activity }),
+          run,
+          over: lasting === 'over',
         },
       ];
     });
@@ -295,21 +379,26 @@ export class LiveTurns {
   /**
    * The machines of the activity that was used. Translated once for each use, so that the next one shows what was changed
    * about the item in the meantime.
+   * @param place - Where they are shown, which only the machines of one use are at a time
    * @param use - The use
+   * @param use.id - Its ID
+   * @param use.activity - What was used
    * @returns The machines, none if the user may not see them or they cannot be found
    */
-  #machinesOf(use: RecordedUse): Promise<readonly MachineDefinition[]> {
-    const { id: used, combatant, activity } = use;
+  #machinesOf(
+    place: string,
+    { id: used, activity }: Pick<RecordedUse, 'id' | 'activity'>,
+  ): Promise<readonly MachineDefinition[]> {
     const item = activity && fromUuidSync(activity.item);
     if (!activity || !canView(item)) return NOTHING;
-    const known = this.#activities.get(combatant);
+    const known = this.#activities.get(place);
     if (known?.used === used) return known.machines;
 
     const machines = findMachines(activity).catch((error: unknown) => {
       log.warn('An activity could not be shown.', error);
       return [];
     });
-    this.#activities.set(combatant, { used, machines });
+    this.#activities.set(place, { used, machines });
     return machines;
   }
 

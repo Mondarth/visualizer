@@ -318,6 +318,10 @@
       "holdTime": {
         "Name": "Keep finished diagrams for (seconds)",
         "Hint": "In the Turns window, how long the diagram of something that was used stays once it is over. At 0 it stays until you dismiss it with the X at its top right, or something else is used."
+      },
+      "trackActivity": {
+        "Name": "Track activity",
+        "Hint": "In the Turns window, show only what is being used now, in combat or outside it, and below that the effects that last. The turns are left out."
       }
     },
     "Status": {
@@ -393,6 +397,12 @@
       "ByRule": "By the general rule",
       "Always": "Always allowed",
       "Never": "Never allowed"
+    },
+    "Track": {
+      "Nothing": "Nothing is being used.",
+      "Lasting": "Lasting effects",
+      "LastingOf": "{title} ({name})",
+      "LastingOn": "{title} ({name}) on {targets}"
     }
   }
 }

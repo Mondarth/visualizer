@@ -68,7 +68,7 @@ function watch(record?: CombatRecord) {
         : [`${machine?.split('.').at(-1) ?? ''} ${node ?? ''}${activity === 'certain' ? '' : '?'}`];
     });
   };
-  return { game, after, runs, report };
+  return { game, after, runs, report, watcher };
 }
 
 let world: ReturnType<typeof watch>;
@@ -255,6 +255,73 @@ describe('Concentration', () => {
     const other = happens('effect.removed', BEAR, { statuses: [], sources: ['other'] });
     expect(await world.after(...run, other)).toContain('blessed active');
     expect(await world.after(happens('effect.removed', BEAR, blessed))).toContain('blessed ended');
+  });
+});
+
+describe('what lasts', () => {
+  const concentrating = { statuses: ['concentrating'], sources: ['bless'] };
+  const blessed = { statuses: [], sources: ['Item.bless.ActiveEffect.blessed'] };
+  const cast = [uses('bless'), happens('concentration.start', MERRIC, concentrating)];
+  const reported = (card: string): RecordedRun | undefined =>
+    world.report.mock.calls.findLast(([, run]) => run.card === card)?.[1];
+
+  test('is followed on as its actor uses something else, until it ends', async () => {
+    await world.after(...cast, happens('effect.applied', BEAR, blessed));
+    expect(reported('bless')?.lasting).toBe('ongoing');
+    await world.after(uses('sword'));
+    expect(reported('sword')).not.toHaveProperty('lasting');
+    await world.after(happens('damage.taken', MERRIC));
+    expect(JSON.stringify(reported('bless'))).toContain('tested');
+    await world.after(happens('roll.save', MERRIC, { success: false, kind: 'concentration' }));
+    expect(reported('bless')?.lasting).toBe('over');
+  });
+
+  test('of a spell cast before ends as it is cast again, and that of the new one does not', async () => {
+    await world.after(...cast);
+    const again = happens('concentration.start', MERRIC, concentrating);
+    await world.after(
+      uses('bless', [BEAR], { card: 'again' }),
+      again,
+      happens('effect.removed', MERRIC, concentrating),
+    );
+    expect(reported('bless')?.lasting).toBe('over');
+    expect(reported('again')?.lasting).toBe('ongoing');
+    await world.after(happens('effect.removed', MERRIC, concentrating));
+    expect(reported('again')?.lasting).toBe('over');
+  });
+
+  test('goes on outside combat after the combat, and nothing else does', async () => {
+    await world.after(...cast, uses('sword'));
+    const { runs } = { runs: [reported('bless'), reported('sword')] as RecordedRun[] };
+    world.report.mockClear();
+    world.watcher.leave('combat', []);
+    await world.after();
+    expect(world.report.mock.calls).toEqual([['outside', expect.objectContaining({ card: 'bless', round: 0 })]]);
+
+    // After a reload, all that is known of it is its record.
+    world = watch();
+    world.watcher.leave('combat', runs);
+    await world.after();
+    expect(world.report.mock.calls).toEqual([['outside', expect.objectContaining({ card: 'bless', round: 0 })]]);
+
+    world = watch();
+    Object.assign(world.game.user ?? {}, { isActiveGM: false });
+    world.watcher.leave('combat', runs);
+    await world.after();
+    expect(world.report).not.toHaveBeenCalled();
+  });
+
+  test('is logged, if it cannot be kept', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await world.after(...cast);
+    const runs = [reported('bless') as RecordedRun];
+    world = watch();
+    vi.stubGlobal('fromUuidSync', () => {
+      throw new Error('Broken');
+    });
+    world.watcher.leave('combat', runs);
+    await world.after();
+    expect(error).toHaveBeenCalledOnce();
   });
 });
 
