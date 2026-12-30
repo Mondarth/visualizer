@@ -6,7 +6,7 @@ import { LiveTurnsApp } from '@module/apps/live-turns-app';
 import { registerTurnsButton } from '@module/apps/menu-entries';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { availablePlaySources } from '@module/events/sources';
-import { combatFlagStore, gmChannel } from '@module/live/foundry-ports';
+import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
@@ -53,6 +53,13 @@ function createWorld(world: World = {}) {
   const mocks = installFoundryMocks({
     isGM,
     modules: Object.fromEntries(modules.map(id => [id, { active: true }])),
+  });
+  registerRecords();
+  const { set } = mocks.game.settings;
+  const store = set.getMockImplementation();
+  set.mockImplementation(async (...setting) => {
+    await store?.(...setting);
+    mocks.hooks.run('updateSetting');
   });
   mocks.game.i18n.localize.mockImplementation(english);
   mocks.game.i18n.format.mockImplementation(english);
@@ -112,7 +119,10 @@ function createWorld(world: World = {}) {
   });
   vi.stubGlobal(
     'fromUuidSync',
-    (uuid: string) => world.items?.[uuid] ?? (uuid === BEAR.token ? { name: 'Black Bear' } : null),
+    (uuid: string) =>
+      world.items?.[uuid] ??
+      { [BEAR.token]: { name: 'Black Bear' }, 'Actor.merric': { ...merric.actor, name: 'Merric' } }[uuid] ??
+      null,
   );
 
   return {
@@ -150,7 +160,7 @@ const recordOf = (use: ReturnType<typeof createUse>): CombatRecord => ({
 const start = (): void => {
   startLive({
     channel: gmChannel,
-    store: combatFlagStore,
+    store: foundryStore,
     sources: availableSources(),
     events: availablePlaySources(),
   });
@@ -162,7 +172,7 @@ const attack = (id: string): Dnd5eMessage => createMessage({ id, type: 'attack',
  * @returns The window
  */
 async function open(): Promise<LiveTurnsApp> {
-  const app = new LiveTurnsApp(new LiveTurns(combatFlagStore), registerPreferences());
+  const app = new LiveTurnsApp(new LiveTurns(foundryStore), registerPreferences());
   document.body.append(app.element);
   await app.render({ force: true });
   return app;
@@ -348,7 +358,7 @@ describe('optional modules', () => {
         { source: 'midi-qol', combatant: 'merric', budgets: { action: 1, bonusAction: 0, reaction: 1 } },
       ]);
     });
-    const [merricsTurn] = new LiveTurns(combatFlagStore).read().combatants;
+    const [merricsTurn] = new LiveTurns(foundryStore).read().combatants;
     expect(merricsTurn?.state.budgets.action).toEqual({ min: 1, max: 1, of: 1 });
   });
 });
@@ -357,7 +367,7 @@ describe('the window', () => {
   test('says so if there is no combat, or nobody to show', async () => {
     createWorld({ started: false });
     const app = await open();
-    expect(screen.getByText('No combat has started.')).toBeInTheDocument();
+    expect(screen.getByText('No combat has started. What is used outside combat appears here.')).toBeInTheDocument();
     await app.close();
 
     const { combat } = createWorld({ isGM: false });
@@ -449,7 +459,9 @@ describe('the window', () => {
   test('is opened from the combat tracker, once however often that is rendered', async () => {
     const { hooks } = createWorld();
     const render = vi.spyOn(LiveTurnsApp.prototype, 'render').mockResolvedValue(undefined as never);
-    registerTurnsButton(new LiveTurns(combatFlagStore), registerPreferences());
+    registerTurnsButton(new LiveTurns(foundryStore), registerPreferences());
+    const tracker = vi.fn();
+    document.body.addEventListener('click', tracker);
     const right = '<div class="control-buttons right"><div class="spacer"></div></div>';
     for (const content of [right, '']) {
       document.body.innerHTML = `<header class="combat-tracker-header">${content}</header>`;
@@ -459,6 +471,9 @@ describe('the window', () => {
     }
     expect(render.mock.calls).toEqual([[{ force: true }], [{ force: true }]]);
     expect(document.querySelector('.spacer')).toBeNull();
+    // Foundry's tracker would pass it on to a combat that may not exist.
+    expect(tracker).not.toHaveBeenCalled();
+    document.body.removeEventListener('click', tracker);
   });
 });
 
@@ -662,7 +677,7 @@ describe('the diagram of what is being used', () => {
   test('is not there for what the user may not see, or cannot be translated', async () => {
     const items = { 'Actor.merric.Item.halberd': createItem([createActivity({ id: 'attack' })]) };
     const player = createWorld({ isGM: false, items, record: recordOf(createUse({ activity: ATTACK })) });
-    expect(await new LiveTurns(combatFlagStore).read().combatants[0]?.latest?.machines).toEqual([]);
+    expect(await new LiveTurns(foundryStore).read().combatants[0]?.latest?.machines).toEqual([]);
     expect(player.gm.query).not.toHaveBeenCalled();
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -671,11 +686,134 @@ describe('the diagram of what is being used', () => {
       effects: [{ getEffect: () => Promise.reject(new Error('Gone')) }],
     });
     createWorld({ items: { [ATTACK.item]: createItem([broken]) }, record: recordOf(createUse({ activity: ATTACK })) });
-    expect(await new LiveTurns(combatFlagStore).read().combatants[0]?.latest?.machines).toEqual([]);
+    expect(await new LiveTurns(foundryStore).read().combatants[0]?.latest?.machines).toEqual([]);
     expect(warn).toHaveBeenCalled();
 
     createWorld({ items: { [ATTACK.item]: createItem([]) }, record: recordOf(createUse({ activity: ATTACK })) });
-    expect(await new LiveTurns(combatFlagStore).read().combatants[0]?.latest?.machines).toEqual([]);
+    expect(await new LiveTurns(foundryStore).read().combatants[0]?.latest?.machines).toEqual([]);
+  });
+});
+
+describe('outside combat', () => {
+  const items = (): Record<string, unknown> => {
+    const strike = createActivity({ id: 'attack', type: 'attack', attack: { type: { value: 'melee' } } });
+    return { [ATTACK.item]: Object.assign(createItem([strike]), createGuarded(['player'])) };
+  };
+  const roll = createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } });
+  const outside = (): CombatRecord | undefined => foundryStore.read('outside');
+  const shown = (): HTMLElement | null => screen.queryByRole('region', { name: 'Merric' });
+
+  test('what is used is recorded, drawn alone, and goes some time after it is over', async () => {
+    const { say, game } = createWorld({ started: false, items: items() });
+    start();
+    const app = await open();
+    void game.settings.set('mondarth-visualizer', 'holdTime', 1);
+    say(createMessage());
+    const diagram = await screen.findByRole('img', { name: 'Halberd against Black Bear' });
+    expect(diagram).toHaveTextContent('Attack roll');
+    expect(screen.queryByRole('img', { name: 'Turn' })).toBeNull();
+    say(roll);
+    await waitFor(() => {
+      expect(outside()?.uses.map(({ id }) => id)).toEqual(['roll']);
+    });
+    expect(shown()).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(shown()).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+    await app.close();
+  });
+
+  test('can be dismissed at any time, and comes back as it goes on', async () => {
+    const { say, game } = createWorld({ started: false, items: items() });
+    start();
+    const app = await open();
+    void game.settings.set('mondarth-visualizer', 'holdTime', 0);
+    void game.settings.set('mondarth-visualizer', 'doNotFollow', true);
+    say(createMessage());
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    expect(shown()).toBeNull();
+    say(roll);
+    await waitFor(() => {
+      expect(shown()).toBeInTheDocument();
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    expect(shown()).toBeNull();
+    await app.close();
+
+    const reopened = await open();
+    expect(shown()).toBeNull();
+    await reopened.close();
+  });
+
+  test('is shown beside the turns of a combat that the actor takes no part in', async () => {
+    const { say, combat, bear } = createWorld();
+    Object.assign(combat, { combatants: [bear], turns: [bear], combatant: bear });
+    start();
+    const app = await open();
+    say(createMessage());
+    await waitFor(() => {
+      expect(shown()).toHaveTextContent('Halberd against Black Bear');
+    });
+    expect(await screen.findByRole('img', { name: 'Turn' })).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('is private if the roll is, and gone with its card or without access to the actor', async () => {
+    const { say, hooks, messages, merric } = createWorld({ isGM: true, started: false });
+    start();
+    const live = new LiveTurns(foundryStore);
+    say(createMessage({ whisper: ['gm'] }));
+    await waitFor(() => {
+      expect(live.read().outside).toHaveLength(1);
+    });
+    const app = await open();
+    expect(shown()).toHaveTextContent('Private roll');
+    await app.close();
+
+    merric.actor.testUserPermission = () => false;
+    expect(live.read().outside).toEqual([]);
+    merric.actor.testUserPermission = () => true;
+    expect(live.read().outside).toHaveLength(1);
+
+    const [card] = messages.splice(0);
+    expect(live.read().outside).toEqual([]);
+    hooks.run('deleteChatMessage', card, {}, 'me');
+    await waitFor(() => {
+      expect(outside()?.uses).toEqual([]);
+    });
+  });
+
+  test('a card counts no longer once another of the actor does, and an actor is needed', async () => {
+    const { say, hooks } = createWorld({ started: false });
+    start();
+    say(createMessage({ getAssociatedActor: () => null, id: 'nobody' }));
+    say(createMessage({ id: '1' }));
+    await waitFor(() => {
+      expect(outside()?.uses.map(({ id }) => id)).toEqual(['1']);
+    });
+    say(createBlessCard());
+    await waitFor(() => {
+      expect(outside()?.uses.map(({ id }) => id)).toEqual(['bless']);
+    });
+    hooks.run('updateChatMessage', {}, {});
+    await new Promise(resolve => setTimeout(resolve, 80));
+    expect(outside()?.uses.map(({ id }) => id)).toEqual(['bless']);
+  });
+
+  test('a player reports it to the GM', async () => {
+    const { say, gm } = createWorld({ isGM: false, started: false });
+    start();
+    say(createMessage());
+    await waitFor(() => {
+      expect(gm.query).toHaveBeenCalledOnce();
+    });
+    expect(gm.query.mock.calls[0]?.[1]).toMatchObject({
+      combat: 'outside',
+      report: { type: 'use', use: { combatant: 'Actor.merric', turn: { round: 0 } } },
+    });
   });
 });
 
@@ -832,7 +970,7 @@ describe('pointing at a current state', () => {
 });
 
 describe('access', () => {
-  const names = (): string[] => new LiveTurns(combatFlagStore).read().combatants.map(({ name }) => name);
+  const names = (): string[] => new LiveTurns(foundryStore).read().combatants.map(({ name }) => name);
 
   test('a player sees an enemy only while the GM grants it', () => {
     const { bear } = createWorld({ isGM: false });
@@ -841,7 +979,7 @@ describe('access', () => {
     expect(names()).toEqual(['Merric']);
     bear.actor.viewers = ['player'];
     expect(names()).toEqual(['Merric', 'Black Bear']);
-    expect(new LiveTurns(combatFlagStore).read().combatants.some(({ access }) => access)).toBe(false);
+    expect(new LiveTurns(foundryStore).read().combatants.some(({ access }) => access)).toBe(false);
   });
 
   test('the GM grants it, and takes it back, in the window', async () => {

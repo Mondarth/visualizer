@@ -1,7 +1,7 @@
 import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entries';
 import { availablePlaySources } from '@module/events/sources';
 import { log } from '@module/lib/logger';
-import { combatFlagStore, gmChannel } from '@module/live/foundry-ports';
+import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
 import { availableSources } from '@module/live/sources';
@@ -9,15 +9,16 @@ import { startLive } from '@module/live/start';
 
 Hooks.once('init', () => {
   log.info('Initializing');
+  registerRecords();
   registerMenuEntries();
-  registerTurnsButton(new LiveTurns(combatFlagStore), registerPreferences());
+  registerTurnsButton(new LiveTurns(foundryStore), registerPreferences());
 });
 
 Hooks.once('ready', () => {
   if (game.system.id !== 'dnd5e') return;
   startLive({
     channel: gmChannel,
-    store: combatFlagStore,
+    store: foundryStore,
     sources: availableSources(),
     events: availablePlaySources(),
   });

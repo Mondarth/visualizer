@@ -1,4 +1,4 @@
-import type { CombatRecord, RecordedUse, TurnReport } from './record';
+import type { OUTSIDE, CombatRecord, RecordedUse, TurnReport } from './record';
 
 /** Carries reports from the client that observed something to the one that keeps the record. */
 export interface ReportChannel {
@@ -8,7 +8,7 @@ export interface ReportChannel {
   receive: (handler: (combat: string, report: TurnReport) => void) => void;
 }
 
-/** Holds the record of each combat where every client can read it. */
+/** Holds the record of each combat, and of what is done outside combat, where every client can read it. */
 export interface RecordStore {
   read: (combat: string) => CombatRecord | undefined;
   write: (combat: string, record: CombatRecord) => Promise<void>;
@@ -16,9 +16,9 @@ export interface RecordStore {
 
 /** What a source works with. */
 export interface Sink {
-  /** TurnReport something about the current combat. */
-  report: (report: TurnReport) => void;
-  /** What is recorded of the current combat, for picking up where the source left off before a reload. */
+  /** Report something about the current combat, or about what is done outside combat. */
+  report: (report: TurnReport, place?: typeof OUTSIDE) => void;
+  /** What is recorded of the current combat and outside combat, for picking up where the source left off before a reload. */
   recorded: () => RecordedUse[];
 }
 

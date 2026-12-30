@@ -88,7 +88,11 @@ export function registerTurnsButton(live: LiveTurns, preferences: PreferenceStor
     button.dataset['action'] = action;
     button.dataset['tooltip'] = label;
     button.setAttribute('aria-label', label);
-    button.addEventListener('click', () => void new LiveTurnsApp(live, preferences).render({ force: true }));
+    button.addEventListener('click', event => {
+      // The tracker would ask the current combat to do it, and fail if there is none.
+      event.stopPropagation();
+      void new LiveTurnsApp(live, preferences).render({ force: true });
+    });
     // Foundry keeps a place free beside the menu of the encounter.
     const free = header.querySelector('.control-buttons.right .spacer');
     if (free) free.replaceWith(button);

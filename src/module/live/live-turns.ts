@@ -19,8 +19,8 @@ import type { Fact } from '@module/model/facts';
 import type { Budget } from '@module/model/grants';
 import type { Run } from '@module/model/runtime';
 import type { RecordStore } from './ports';
-import type { RecordedSpending, RecordedUse } from './record';
-import { emptyRecord, sinceLatestTurn } from './record';
+import type { CombatRecord, RecordedSpending, RecordedUse } from './record';
+import { emptyRecord, OUTSIDE, sinceLatestTurn } from './record';
 import type { LatestUse, TurnState } from './turn-state';
 import { computeTurnState } from './turn-state';
 
@@ -53,6 +53,19 @@ export interface CombatantView {
   inform: (fact: Fact) => Info[];
 }
 
+/** What somebody did last outside combat. */
+export interface OutsideView {
+  /** The name of whoever did it. */
+  name: string;
+  use: RecordedUse;
+  /** The names of the targets. Only for a GM: players may not know them all. */
+  targets: string[];
+  /** The machines of the activity, the source's own first. The same promise each time. None, if it may not be shown. */
+  machines: Promise<readonly MachineDefinition[]>;
+  /** Where they stand, if somebody is there to run them. */
+  run?: Run;
+}
+
 export interface LiveView {
   /** The round, or 0 if no combat has started. */
   round: number;
@@ -62,6 +75,8 @@ export interface LiveView {
   partial: boolean;
   /** The combatants this user may see, in turn order. */
   combatants: CombatantView[];
+  /** What those who take no part in the combat did last, as far as this user may see it. */
+  outside: OutsideView[];
 }
 
 const NOTHING: Promise<readonly MachineDefinition[]> = Promise.resolve([]);
@@ -81,6 +96,9 @@ const SHOWN_BY = [
   'updateItem',
   'deleteItem',
   'userConnected',
+  'createSetting',
+  'updateSetting',
+  'deleteChatMessage',
 ] as const;
 
 /**
@@ -98,7 +116,15 @@ function highest(spending: RecordedSpending[]): Partial<Record<Budget, number>> 
   return most;
 }
 
-/** Shows the turns of the combat being viewed, from its record and nothing else. */
+/**
+ * Find the names of tokens.
+ * @param uuids - Their UUIDs
+ * @returns The names of those that exist, for a GM. Players may not know them all
+ */
+const namesOf = (uuids: readonly string[]): string[] =>
+  game.user?.isGM ? uuids.flatMap(uuid => (fromUuidSync(uuid) as { name?: string } | null)?.name ?? []) : [];
+
+/** Shows the turns of the combat being viewed and what is done outside it, from their records and nothing else. */
 export class LiveTurns {
   readonly #store: RecordStore;
   readonly #access = new WeakMap<object, AccessControl>();
@@ -128,9 +154,10 @@ export class LiveTurns {
     this.#subscribe();
     const { combat } = game;
     const recording = Boolean(game.users?.activeGM);
-    if (!combat?.started) return { round: 0, recording, partial: false, combatants: [] };
+    const record = this.#store.read(combat?.id ?? '') ?? emptyRecord();
+    const outside = this.#readOutside(record);
+    if (!combat?.started) return { round: 0, recording, partial: false, combatants: [], outside };
 
-    const record = this.#store.read(combat.id ?? '') ?? emptyRecord();
     let partial = false;
     const combatants = combat.turns.flatMap((combatant): CombatantView[] => {
       const { id, name, actor } = combatant;
@@ -155,14 +182,7 @@ export class LiveTurns {
         now: record.turns.at(-1),
       });
       const { latest } = state;
-      const targets = new Map(
-        game.user?.isGM
-          ? since.uses.map(use => [
-              use.id,
-              use.targets.flatMap(uuid => (fromUuidSync(uuid) as { name?: string } | null)?.name ?? []),
-            ])
-          : [],
-      );
+      const targets = new Map(since.uses.map(use => [use.id, namesOf(use.targets)]));
       const run = latest && record.runs.find(({ card }) => card === latest.use.card)?.run;
       const abilities = { features, capabilities };
       const { accessible } = state;
@@ -199,7 +219,32 @@ export class LiveTurns {
         },
       ];
     });
-    return { round: combat.round, recording, partial, combatants };
+    return { round: combat.round, recording, partial, combatants, outside };
+  }
+
+  /**
+   * Read what was done outside combat.
+   * @param combat - The record of the combat
+   * @returns What each actor did last that this user may see, for as long as its chat card exists
+   */
+  #readOutside(combat: CombatRecord): OutsideView[] {
+    const { uses, runs } = this.#store.read(OUTSIDE) ?? emptyRecord();
+    return uses.flatMap((use): OutsideView[] => {
+      const actor = fromUuidSync(use.combatant) as { name?: string } | null;
+      if (!canView(actor) || !game.messages?.get(use.id)) return [];
+      // One token of an actor can be in the combat while another is not.
+      const run = [...runs, ...combat.runs].find(({ card }) => card === use.card)?.run;
+      const { targets } = use;
+      return [
+        {
+          name: actor?.name ?? '',
+          use,
+          targets: namesOf(targets),
+          machines: this.#machinesOf(use),
+          ...(run && { run }),
+        },
+      ];
+    });
   }
 
   /**

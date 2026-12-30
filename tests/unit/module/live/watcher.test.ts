@@ -45,10 +45,15 @@ const uses = (item: string, targets: string[] = [BEAR], rest: Partial<Observatio
 function watch(record?: CombatRecord) {
   const { game } = installFoundryMocks();
   Object.assign(game.user ?? {}, { isActiveGM: true });
+  const combatants = [MERRIC, BEAR].map(uuid => ({ actor: { uuid } }));
+  Object.assign(game, { combat: { id: 'combat', combatants } });
   vi.stubGlobal('fromUuidSync', (uuid: string) => ITEMS[uuid] ?? null);
   const runs = new Map<string, RecordedRun>();
-  const report = vi.fn((_combat: string, run: RecordedRun) => void runs.set(run.actor, structuredClone(run)));
-  const watcher = new Watcher({ read: () => record, write: () => Promise.resolve() }, report);
+  const report = vi.fn((_place: string, run: RecordedRun) => void runs.set(run.actor, structuredClone(run)));
+  const watcher = new Watcher(
+    { read: place => (place === 'combat' ? record : undefined), write: () => Promise.resolve() },
+    report,
+  );
   const after = async (...observations: Observation[]): Promise<string[]> => {
     for (const observation of observations) watcher.hear(observation);
     await new Promise(resolve => setTimeout(resolve, 5));
@@ -254,12 +259,33 @@ describe('Concentration', () => {
 });
 
 describe('the charts', () => {
-  test('are begun neither for what is hidden, nor outside combat, nor for what cannot be found', async () => {
-    const { moment: _moment, ...outside } = uses('sword');
-    expect(_moment).toBeDefined();
-    await world.after(uses('sword', [BEAR], { hidden: true }), outside, uses('missing'));
+  test('are begun neither for what is hidden, nor for what cannot be found', async () => {
+    await world.after(uses('sword', [BEAR], { hidden: true }), uses('missing'));
     await world.after(happens('activity.use', MERRIC));
     expect(world.report).not.toHaveBeenCalled();
+  });
+
+  const outside = (observation: Observation): Observation => {
+    const rest = { ...observation };
+    delete rest.moment;
+    return rest;
+  };
+
+  test('run outside combat too, and go on as one starts', async () => {
+    expect(await world.after(outside(uses('sword')))).toEqual(['target attacking']);
+    expect(world.report).toHaveBeenLastCalledWith('outside', expect.objectContaining({ round: 0 }));
+    expect(await world.after(happens('roll.attack', MERRIC, { hit: false }, { card: 'sword' }))).toEqual([
+      'target done',
+    ]);
+    await world.after(uses('potion'));
+    expect(world.report).toHaveBeenLastCalledWith('combat', expect.objectContaining({ round: 1 }));
+    await world.after(outside(happens('healing.received', BEAR)));
+    expect(world.report).toHaveBeenCalledTimes(3);
+  });
+
+  test('of somebody who takes no part in the combat are kept outside it', async () => {
+    await world.after({ ...uses('sword'), subject: WOLF });
+    expect(world.report).toHaveBeenLastCalledWith('outside', expect.objectContaining({ actor: WOLF, round: 0 }));
   });
 
   test('go on after a reload', async () => {

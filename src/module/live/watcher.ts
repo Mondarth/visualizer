@@ -7,6 +7,7 @@ import { concentration2024 } from '@module/model/definitions/hold-person-2024';
 import type { Observation, Run } from '@module/model/runtime';
 import type { RecordStore } from './ports';
 import type { RecordedRun } from './record';
+import { NO_TURN, OUTSIDE } from './record';
 
 /** The charts of what an actor used last. */
 interface Watched extends RecordedRun {
@@ -21,6 +22,18 @@ interface Watched extends RecordedRun {
  */
 const hasStatus = (actor: string, status: string): boolean | undefined =>
   (fromUuidSync(actor) as { statuses?: ReadonlySet<string> } | null)?.statuses?.has(status);
+
+/**
+ * Find the record that what an actor does belongs in.
+ * @param actor - The UUID of the actor
+ * @param combat - The ID of the current combat, if it has started
+ * @returns The combat if the actor takes part in it, or else the place for what is done outside combat
+ */
+function placeOf(actor: string, combat: string | undefined): string {
+  const { id, combatants } = game.combat ?? {};
+  const takesPart = combat !== undefined && id === combat && combatants?.some(({ actor: own }) => own?.uuid === actor);
+  return takesPart ? combat : OUTSIDE;
+}
 
 /**
  * Tell whether an event is about a machine, where the actor alone does not say so. An actor can be under several effects,
@@ -90,16 +103,14 @@ const passTargeting = (run: Run, watched: Watched, surroundings: Surroundings): 
     : run;
 
 /**
- * Runs the charts of what is used in combat, on the one client that keeps the record. It follows what happens, and changes
+ * Runs the charts of what is used, in combat and outside it, on the one client that keeps the record. It follows what happens, and changes
  * nothing about it.
  */
 export class Watcher {
   readonly #store: RecordStore;
-  readonly #report: (combat: string, run: RecordedRun) => void;
-  /** The combat whose charts these are. */
-  #combat: string | undefined;
-  /** By the UUID of the actor. */
-  #watched = new Map<string, Watched>();
+  readonly #report: (place: string, run: RecordedRun) => void;
+  /** By the place of their record, and then by the UUID of the actor. */
+  readonly #watched = new Map<string, Map<string, Watched>>();
   /** Making charts can take a while, and what happens meanwhile has to wait its turn. */
   #work: Promise<void> = Promise.resolve();
 
@@ -108,7 +119,7 @@ export class Watcher {
    * @param store - Holds the runs, for going on after a reload
    * @param report - Told of every change to a run
    */
-  constructor(store: RecordStore, report: (combat: string, run: RecordedRun) => void) {
+  constructor(store: RecordStore, report: (place: string, run: RecordedRun) => void) {
     this.#store = store;
     this.#report = report;
   }
@@ -118,35 +129,40 @@ export class Watcher {
    * @param observation - What happened
    */
   hear(observation: Observation): void {
-    const { moment } = observation;
     if (!game.user?.isActiveGM) {
       // Somebody else goes on with them, and may hand them back later.
-      this.#combat = undefined;
+      this.#watched.clear();
       return;
     }
-    if (!moment) return;
     this.#work = this.#work
-      .then(() => this.#follow(moment.combat, moment.round, observation))
+      .then(() => this.#follow(observation))
       .catch((error: unknown) => {
         log.error('A chart could not follow what happened.', error);
       });
   }
 
-  async #follow(combat: string, round: number, observation: Observation): Promise<void> {
-    if (this.#combat !== combat) await this.#restore(combat);
-    const { event, subject, card, hidden } = observation;
-    const before = this.#watched.get(subject);
+  async #follow(observation: Observation): Promise<void> {
+    const { event, subject, card, hidden, moment } = observation;
+    const places = [OUTSIDE, ...(moment ? [moment.combat] : [])];
+    for (const place of this.#watched.keys()) if (!places.includes(place)) this.#watched.delete(place);
+    for (const place of places) if (!this.#watched.has(place)) this.#watched.set(place, await this.#restore(place));
+
+    const own = placeOf(subject, moment?.combat);
+    const before = this.#watched.get(own)?.get(subject);
     // An attack can be rolled without a card, or several times from one.
     const isNew =
       event === 'activity.use' ||
       (event === 'roll.attack' &&
         (before?.card !== card ||
           before?.run.instances.some(({ trace }) => trace.some(entry => entry.event === 'roll.attack'))));
-    if (isNew && !hidden) await this.#begin(round, observation);
+    if (isNew && !hidden) await this.#begin(own, observation);
 
     // Everybody can read the record, so of a hidden roll it tells only that it was made.
     const told = hidden ? { ...observation, data: { kind: observation.data['kind'] } } : observation;
-    for (const watched of this.#watched.values()) {
+    const all = [...this.#watched].flatMap(([place, charts]) =>
+      [...charts.values()].map(chart => [place, chart] as const),
+    );
+    for (const [place, watched] of all) {
       const surroundings: Surroundings = {
         definitions: watched.definitions,
         hasStatus,
@@ -157,8 +173,8 @@ export class Watcher {
       run = advance(run, told, surroundings);
       // Whoever was targeted before the area was placed, or was not, still is.
       if (event === 'area.placed' || event === 'area.skipped') run = passTargeting(run, watched, surroundings);
-      const isChanged = run !== watched.run || (isNew && watched.actor === subject);
-      if (isChanged) this.#keep(combat, { ...watched, run });
+      const isChanged = run !== watched.run || (isNew && place === own && watched.actor === subject);
+      if (isChanged) this.#keep(place, { ...watched, run });
     }
   }
 
@@ -196,7 +212,7 @@ export class Watcher {
     return run;
   }
 
-  async #begin(round: number, { subject, targets, card, data }: Observation): Promise<void> {
+  async #begin(place: string, { subject, targets, card, data, moment }: Observation): Promise<void> {
     const { item, activity: id } = data;
     if (card === undefined || typeof item !== 'string' || typeof id !== 'string') return;
     const activity = { item, id };
@@ -204,21 +220,22 @@ export class Watcher {
     const [first] = definitions;
     if (!first) return;
     const run = startRun(first.id, { source: [subject], target: targets }, { definitions, hasStatus });
-    this.#watched.set(subject, { actor: subject, card, round, activity, definitions, run });
+    const round = place === OUTSIDE || !moment ? NO_TURN.round : moment.round;
+    this.#watched.get(place)?.set(subject, { actor: subject, card, round, activity, definitions, run });
   }
 
-  #keep(combat: string, watched: Watched): void {
-    this.#watched.set(watched.actor, watched);
+  #keep(place: string, watched: Watched): void {
+    this.#watched.get(place)?.set(watched.actor, watched);
     const { actor, card, round, activity, run } = watched;
-    this.#report(combat, { actor, card, round, activity, run });
+    this.#report(place, { actor, card, round, activity, run });
   }
 
-  async #restore(combat: string): Promise<void> {
-    this.#combat = combat;
-    this.#watched = new Map();
-    for (const recorded of this.#store.read(combat)?.runs ?? []) {
+  async #restore(place: string): Promise<Map<string, Watched>> {
+    const watched = new Map<string, Watched>();
+    for (const recorded of this.#store.read(place)?.runs ?? []) {
       const definitions = await findMachines(recorded.activity);
-      if (definitions.length > 0) this.#watched.set(recorded.actor, { ...recorded, definitions });
+      if (definitions.length > 0) watched.set(recorded.actor, { ...recorded, definitions });
     }
+    return watched;
   }
 }

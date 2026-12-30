@@ -14,6 +14,12 @@ export interface Turn {
   combatant: string;
 }
 
+/** The place of the record of what is done outside combat, where others have the ID of a combat. */
+export const OUTSIDE = 'outside';
+
+/** Outside combat nobody takes turns, so everything done there is in this one. */
+export const NO_TURN: Turn = { round: 0, combatant: '' };
+
 /** Something a combatant did. */
 export interface RecordedUse {
   /** Identifies the use, so that a later report about it replaces an earlier one. */
@@ -22,6 +28,7 @@ export interface RecordedUse {
   card: string;
   /** The source that reported it. */
   source: string;
+  /** The combatant's ID, or the UUID of the actor for what is done outside combat. */
   combatant: string;
   /** The turn it was done in, whoever's that was. */
   turn: Turn;
@@ -55,7 +62,7 @@ export interface RecordedRun {
   actor: string;
   /** The ID of the chat card. */
   card: string;
-  /** The round it was used in. */
+  /** The round it was used in. 0 outside combat. */
   round: number;
   /** What was used, from which the charts are made. */
   activity: { item: string; id: string };
@@ -87,6 +94,9 @@ export interface CombatRecord {
 
 /** How many rounds to keep: the current one, and the one before, in which most combatants had their latest turn. */
 const ROUNDS_KEPT = 2;
+
+/** Of how many actors to keep what they did outside combat, where no turn comes round to clear it. */
+const ACTORS_KEPT = 20;
 
 /**
  * Compare two turns.
@@ -143,6 +153,10 @@ export function applyReport(record: CombatRecord, report: TurnReport): CombatRec
       return beginTurn(record, report.turn, report.first);
     case 'use': {
       const { use } = report;
+      if (sameTurn(use.turn, NO_TURN)) {
+        const others = record.uses.filter(({ combatant }) => combatant !== use.combatant);
+        return { ...record, uses: [...others, use].slice(-ACTORS_KEPT) };
+      }
       if (record.uses.some(({ id }) => id === use.id)) {
         return { ...record, uses: record.uses.map(known => (known.id === use.id ? use : known)) };
       }
@@ -156,8 +170,11 @@ export function applyReport(record: CombatRecord, report: TurnReport): CombatRec
       const others = record.spending.filter(known => known.source !== source || known.combatant !== combatant);
       return { ...record, spending: [...others, report.spending] };
     }
-    case 'run':
-      return { ...record, runs: [...record.runs.filter(({ actor }) => actor !== report.run.actor), report.run] };
+    case 'run': {
+      const { run } = report;
+      const runs = [...record.runs.filter(({ actor }) => actor !== run.actor), run];
+      return { ...record, runs: run.round === NO_TURN.round ? runs.slice(-ACTORS_KEPT) : runs };
+    }
   }
 }
 

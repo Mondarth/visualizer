@@ -3,6 +3,7 @@ import type { PlaySource } from '@module/events/catalogue';
 import { log } from '@module/lib/logger';
 import type { RecordStore, ReportChannel, Source } from './ports';
 import type { TurnReport } from './record';
+import { OUTSIDE } from './record';
 import { Recorder } from './recorder';
 import { Watcher } from './watcher';
 
@@ -39,10 +40,11 @@ export function startLive(options: {
   if (game.combat) noteTurn(game.combat);
 
   const sink = {
-    report: (report: TurnReport): void => {
-      if (game.combat?.started && game.combat.id) channel.send(game.combat.id, report);
+    report: (report: TurnReport, place?: typeof OUTSIDE): void => {
+      if (place) channel.send(place, report);
+      else if (game.combat?.started && game.combat.id) channel.send(game.combat.id, report);
     },
-    recorded: () => store.read(game.combat?.id ?? '')?.uses ?? [],
+    recorded: () => [game.combat?.id ?? '', OUTSIDE].flatMap(place => store.read(place)?.uses ?? []),
   };
   for (const source of sources) source.start(sink);
 
