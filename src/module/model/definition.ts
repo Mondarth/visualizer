@@ -51,9 +51,13 @@ export type DomainEvent =
   | 'movement'
   | 'object.interact'
   | 'area.placed'
+  /** Nobody is going to place it, whether that was decided beforehand or while placing it. */
+  | 'area.skipped'
+  | 'targets.chosen'
   | 'roll.attack'
   | 'roll.save'
   | 'damage.taken'
+  | 'healing.received'
   | 'status.gained'
   | 'concentration.start'
   | 'effect.applied'
@@ -104,10 +108,11 @@ export interface Wait {
    * - `roll`: roll to attack, or to save
    * - `damage`: roll damage or healing
    * - `placement`: place an area on the scene
+   * - `targets`: choose who is affected
    * - `choice`: answer a question, such as whether to use a feature
    * - `application`: apply damage or effects from a chat card
    */
-  for: 'roll' | 'damage' | 'placement' | 'choice' | 'application';
+  for: 'roll' | 'damage' | 'placement' | 'targets' | 'choice' | 'application';
 }
 
 export interface MachineNode {

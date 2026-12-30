@@ -1,7 +1,9 @@
-import type { PlaySource } from '@module/events/catalogue';
+import type { Announce, PlaySource } from '@module/events/catalogue';
+import { MODULE_ID } from '@module/lib/constants';
+import { log } from '@module/lib/logger';
 import type { DomainEvent } from '@module/model/definition';
-import { didHit } from './card-reading';
-import type { Dnd5eMessage } from './types';
+import { cardOf, didHit, isHidden } from './card-reading';
+import type { Dnd5eActivity, Dnd5eMessage } from './types';
 
 /** The chat messages that show something happening, by type. */
 const SHOWN_BY: Partial<Record<string, DomainEvent>> = {
@@ -42,7 +44,64 @@ function rollData(message: Dnd5eMessage): Record<string, unknown> {
   if (type !== 'save') return {};
   // Without a DC, dnd5e would call it a failure.
   const decided = typeof roll?.options?.target === 'number' ? roll.isSuccess : undefined;
-  return known({ total: roll?.total, ability: system.ability, dc: roll?.options?.target, success: decided });
+  return known({
+    total: roll?.total,
+    ability: system.ability,
+    kind: system.type,
+    dc: roll?.options?.target,
+    success: decided,
+  });
+}
+
+/** Targets change one by one, also where several are chosen at once. */
+const SETTLE = 50;
+
+/**
+ * Announce that an activity goes on without an area, and whom its user chooses as targets. dnd5e keeps to itself that no area
+ * was placed, so the client that used the activity marks its card, which reaches every client.
+ * @param announce - Passes on what happened
+ */
+function watchTargeting(announce: Announce): void {
+  /** The latest card of each user, by the user's ID. */
+  const cards = new Map<string, Dnd5eMessage>();
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  Hooks.on('dnd5e.postUseActivity', (activity, _usage, { message, templates }) => {
+    const { target } = activity as Dnd5eActivity;
+    const isPlaced = (templates ?? []).some(Boolean);
+    if (!target.prompt || !target.template.type || isPlaced || !(message instanceof ChatMessage)) return;
+    message.setFlag(MODULE_ID, 'areaSkipped', true).catch((error: unknown) => {
+      log.warn('Could not note that no area was placed.', error);
+    });
+  });
+
+  const tell = (event: 'area.skipped' | 'targets.chosen', message: Dnd5eMessage, targets: string[]): void => {
+    const subject = message.getAssociatedActor()?.uuid;
+    if (!subject) return;
+    const { uuid: ref } = message;
+    announce({ event, subject, targets, card: cardOf(message), certainty: 'recorded', ref, data: {} });
+  };
+  Hooks.on('updateChatMessage', (document, changed) => {
+    const flags = changed.flags as Dnd5eMessage['flags'];
+    if (flags?.[MODULE_ID]?.areaSkipped) tell('area.skipped', document as unknown as Dnd5eMessage, []);
+  });
+  Hooks.on('createChatMessage', (document, _options, userId) => {
+    const message = document as unknown as Dnd5eMessage;
+    if (message.type === 'usage') cards.set(userId, message);
+  });
+  Hooks.on('targetToken', user => {
+    const { id } = user;
+    if (!id) return;
+    clearTimeout(timers.get(id));
+    timers.set(
+      id,
+      setTimeout(() => {
+        const message = cards.get(id);
+        const targets = [...user.targets].flatMap(({ actor }) => actor?.uuid ?? []);
+        if (message && targets.length > 0) tell('targets.chosen', message, [...new Set(targets)]);
+      }, SETTLE),
+    );
+  });
 }
 
 /** What dnd5e shows: activities, rolls and areas in documents, and damage in a hook that follows from one. */
@@ -58,23 +117,29 @@ export const dnd5eEvents: PlaySource = {
         event,
         subject,
         targets: (message.system.targets ?? []).map(({ actor }) => actor),
-        card: message.system.origin?.id ?? message.id,
+        card: cardOf(message),
+        ...(isHidden(message) && { hidden: true }),
         certainty: 'recorded',
         ref: message.uuid,
         data: { ...activityData(message), ...rollData(message) },
       });
     });
+    const changed = (
+      event: 'damage.taken' | 'healing.received',
+      ref: string,
+      uuid: string | null,
+      total: number,
+    ): void => {
+      if (!uuid) return;
+      announce({ event, subject: uuid, targets: [], certainty: 'recorded', ref, data: { amount: Math.abs(total) } });
+    };
     Hooks.on('dnd5e.damageActor', (actor, { total }) => {
-      if (!actor.uuid) return;
-      announce({
-        event: 'damage.taken',
-        subject: actor.uuid,
-        targets: [],
-        certainty: 'recorded',
-        ref: 'dnd5e.damageActor',
-        data: { amount: -total },
-      });
+      changed('damage.taken', 'dnd5e.damageActor', actor.uuid, total);
     });
+    Hooks.on('dnd5e.healActor', (actor, { total }) => {
+      changed('healing.received', 'dnd5e.healActor', actor.uuid, total);
+    });
+    watchTargeting(announce);
     Hooks.on('createRegion', region => {
       const flags = region.flags as { dnd5e?: { item?: string } };
       const item = flags.dnd5e?.item;

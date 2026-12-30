@@ -1,5 +1,4 @@
 import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entries';
-import { startCatalogue } from '@module/events/catalogue';
 import { availablePlaySources } from '@module/events/sources';
 import { log } from '@module/lib/logger';
 import { combatFlagStore, gmChannel } from '@module/live/foundry-ports';
@@ -16,8 +15,10 @@ Hooks.once('init', () => {
 
 Hooks.once('ready', () => {
   if (game.system.id !== 'dnd5e') return;
-  startLive({ channel: gmChannel, store: combatFlagStore, sources: availableSources() });
-  startCatalogue(availablePlaySources(), observation => {
-    log.debug(observation.event, observation);
+  startLive({
+    channel: gmChannel,
+    store: combatFlagStore,
+    sources: availableSources(),
+    events: availablePlaySources(),
   });
 });

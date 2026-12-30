@@ -1,6 +1,7 @@
 import type { CardRefiner } from '@module/dnd5e/card-reading';
 import { awaitsApplication } from '@module/dnd5e/card-reading';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
+import { MODULE_ID } from '@module/lib/constants';
 import type { Wait } from '@module/model/definition';
 
 interface MidiResult {
@@ -29,7 +30,8 @@ export interface MidiCard {
  */
 function findWait(midi: MidiCard, results: MidiResult[], message: Dnd5eMessage): Wait | undefined {
   const area = message.getAssociatedActivity()?.target;
-  if (!midi.state && area?.prompt && area.template.type !== '') return { role: 'source', for: 'placement' };
+  const skipped = message.flags?.[MODULE_ID]?.areaSkipped;
+  if (!midi.state && !skipped && area?.prompt && area.template.type) return { role: 'source', for: 'placement' };
   const type = message.system.activity?.type;
   if (type === 'save' && !midi.progress?.savesResolved && !midi.progress?.finished)
     return { role: 'target', for: 'roll' };

@@ -9,6 +9,9 @@ interface Effect {
   active: boolean;
   statuses: ReadonlySet<string>;
   duration: { expired?: boolean; remaining?: number | null };
+  origin?: string | null;
+  system?: { origin?: { effect?: string | null } | null };
+  _stats?: { duplicateSource?: string | null; compendiumSource?: string | null };
   parent: { documentName: string; uuid: string; effects: Iterable<Effect> } | null;
 }
 
@@ -101,7 +104,19 @@ function watchEffects(announce: Announce): void {
       targets: [],
       certainty: 'recorded',
       ref,
-      data: { effect: effect.uuid, name: effect.name, ...data },
+      data: {
+        effect: effect.uuid,
+        name: effect.name,
+        statuses: [...effect.statuses],
+        // The effect it was copied from, or the item it belongs to. Which of these is filled in depends on who applied it.
+        sources: [
+          effect.system?.origin?.effect,
+          effect.origin,
+          effect._stats?.duplicateSource,
+          effect._stats?.compendiumSource,
+        ].filter(Boolean),
+        ...data,
+      },
     });
   };
   const applied = (effect: Effect, ref: string): void => {

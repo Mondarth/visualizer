@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
 
   import { createDescriber } from '@module/diagram/describe';
-  import { activityStanding } from '@module/dnd5e/activity-standing';
+  import { activityStanding, runStanding } from '@module/dnd5e/activity-standing';
   import type { Info } from '@module/dnd5e/read-fact';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
@@ -10,6 +10,7 @@
   import { HOLD_TIME } from '@module/live/preferences';
   import type { TurnPreferences } from '@module/live/preferences';
   import type { LatestUse } from '@module/live/turn-state';
+  import type { Run } from '@module/model/runtime';
   import type { ActiveNodes, Activity } from '@module/model/compose';
   import { NESTED, nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
   import type { MachineDefinition } from '@module/model/definition';
@@ -36,7 +37,7 @@
   const reactionChart = $derived(combatant.reactionMachine);
 
   /** What is being used, with its machines. */
-  let doing = $state.raw<LatestUse & { machines: readonly MachineDefinition[]; label: string }>();
+  let doing = $state.raw<LatestUse & { machines: readonly MachineDefinition[]; label: string; run?: Run }>();
   let opened = $state(true);
 
   // Changes only when something about the latest use does, unlike the view, which is made anew at every change.
@@ -65,18 +66,27 @@
     if (!used && outOfTurn && !untilDismissed) doing = undefined;
     let outdated = false;
     if (latest) {
-      const { use, machines: translated, ...where } = latest;
+      const { use, machines: translated, run, ...where } = latest;
       const hit = targets.get(use.id) ?? [];
       const title = use.name ?? text(`${LANG}.Live.Private`);
       const caption = hit.length > 0 ? text(`${LANG}.Live.Doing`, { name: title, targets: hit.join(', ') }) : title;
       void translated.then(found => {
-        if (!outdated) doing = { use, ...where, machines: found, label: caption };
+        if (!outdated) doing = { use, ...where, machines: found, label: caption, ...(run && { run }) };
       });
     }
     return () => {
       outdated = true;
     };
   }
+
+  // Its charts go on while it is shown, also after the card is done with. As text, so that it changes only if they do.
+  const standing = $derived(latest?.run && JSON.stringify(latest.run));
+  $effect(() => {
+    if (standing === undefined) return;
+    untrack(() => {
+      if (doing && latest?.run && latest.use.id === doing.use.id) doing = { ...doing, run: latest.run };
+    });
+  });
 
   // Once it is over it stays for a while, as it can take less time than it does to notice it.
   const over = $derived(!latest?.use.waitsFor);
@@ -138,7 +148,8 @@
     settled: ActiveNodes,
   ): { active: ActiveNodes; follow: string | undefined } {
     if (doing?.machine === which && definition.nodes.some(({ id }) => id === host)) {
-      const { active: within, focus: step } = activityStanding(doing.machines, doing.use.waitsFor);
+      const { active: within, focus: step } =
+        (doing.run && runStanding(doing.machines, doing.run)) ?? activityStanding(doing.machines, doing.use.waitsFor);
       // Once it is over the turn has moved on, even while its diagram is held.
       const around = over ? settled : occupy(definition, settled, host ?? '', doing.certainty);
       const nested: [string, Activity][] = within.size > 0 ? [[NESTED, 'certain'], ...within] : [];

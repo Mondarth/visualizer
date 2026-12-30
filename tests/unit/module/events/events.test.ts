@@ -112,6 +112,19 @@ describe('effects', () => {
     expect(world.events()).toEqual(['effect.applied Actor.bear']);
   });
 
+  test('say where they come from, whichever way that is stored', () => {
+    for (const from of [
+      { system: { origin: { effect: 'Item.a' } } },
+      { origin: 'Item.a' },
+      { _stats: { duplicateSource: 'Item.a' } },
+      { _stats: { compendiumSource: 'Item.a' } },
+    ]) {
+      world.hooks.run('deleteActiveEffect', effect(from));
+    }
+
+    expect(world.heard.map(({ data }) => data['sources'])).toEqual([['Item.a'], ['Item.a'], ['Item.a'], ['Item.a']]);
+  });
+
   test('show Concentration as such', () => {
     world.hooks.run('createActiveEffect', effect({ statuses: new Set(['concentrating']) }));
 
@@ -234,12 +247,88 @@ describe('dnd5e', () => {
     expect(world.heard).toMatchObject([{ event: 'damage.taken', subject: 'Actor.bear', data: { amount: 7 } }]);
   });
 
+  test('tells how many Hit Points were regained', () => {
+    world.hooks.run('dnd5e.healActor', { uuid: 'Actor.bear' }, { hp: 5, temp: 0, total: 5 }, {}, 'gm');
+
+    expect(world.heard).toMatchObject([{ event: 'healing.received', subject: 'Actor.bear', data: { amount: 5 } }]);
+  });
+
+  test('says which messages not everybody may see', () => {
+    say({});
+    say({ whisper: ['gm'] });
+    say({ blind: true });
+
+    expect(world.heard.map(({ hidden }) => hidden)).toEqual([undefined, true, true]);
+  });
+
   test('tells whose area was placed', () => {
     world.hooks.run('createRegion', { flags: { dnd5e: { item: 'Actor.merric.Item.fireball' } } });
     world.hooks.run('createRegion', { flags: { dnd5e: { item: 'Actor.merric.Item.deleted' } } });
     world.hooks.run('createRegion', { flags: {} });
 
     expect(world.events()).toEqual(['area.placed Actor.merric']);
+  });
+});
+
+describe('choosing targets', () => {
+  const area = { target: { prompt: true, template: { type: 'cone' } } };
+  const card = (): { setFlag: ReturnType<typeof vi.fn> } =>
+    Object.assign(new (ChatMessage as unknown as new () => object)(), { setFlag: vi.fn(() => Promise.resolve()) });
+
+  beforeEach(() => {
+    vi.stubGlobal('ChatMessage', vi.fn());
+  });
+
+  test.each([
+    ['none was placed', area, [], true],
+    ['placing it was cancelled', area, [null], true],
+    ['one was placed', area, [{}], false],
+    ['it has no area', { target: { prompt: true, template: {} } }, null, false],
+    ['its area is not asked for', { target: { prompt: false, template: { type: 'cone' } } }, [], false],
+  ])('the card of an activity is marked only if an area is left out: %s', (_case, activity, templates, marked) => {
+    const message = card();
+    world.hooks.run('dnd5e.postUseActivity', activity, {}, { message, templates });
+
+    expect(message.setFlag.mock.calls).toEqual(marked ? [['mondarth-visualizer', 'areaSkipped', true]] : []);
+  });
+
+  test('without a card there is nothing to mark, and a failure is logged', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    world.hooks.run('dnd5e.postUseActivity', area, {}, { message: {}, templates: [] });
+    const message = card();
+    message.setFlag.mockRejectedValue(new Error('Gone'));
+    world.hooks.run('dnd5e.postUseActivity', area, {}, { message, templates: [] });
+
+    await vi.waitFor(() => {
+      expect(warn).toHaveBeenCalledOnce();
+    });
+  });
+
+  test('every client learns from the mark that no area is placed', () => {
+    const flags = { 'mondarth-visualizer': { areaSkipped: true } };
+    world.hooks.run('updateChatMessage', createMessage(), { flags });
+    world.hooks.run('updateChatMessage', createMessage({ getAssociatedActor: () => null }), { flags });
+
+    expect(world.heard).toMatchObject([{ event: 'area.skipped', subject: 'Actor.merric', card: 'card' }]);
+  });
+
+  test('says once whom a user chose for their latest card', async () => {
+    const targets = [BEAR.actor, 'Actor.wolf', 'Actor.wolf'].map(uuid => ({ actor: { uuid } }));
+    const user = { id: 'player', targets: new Set([...targets, { actor: null }]) };
+    const choose = async (who: object): Promise<void> => {
+      world.hooks.run('targetToken', who, {}, true);
+      world.hooks.run('targetToken', who, {}, true);
+      await new Promise(resolve => setTimeout(resolve, 80));
+    };
+    await choose(user);
+    world.hooks.run('createChatMessage', createMessage(), {}, 'player');
+    world.hooks.run('createChatMessage', createMessage({ id: 'other', type: 'base' }), {}, 'player');
+    world.heard.length = 0;
+    await choose({ id: null, targets: user.targets });
+    await choose({ id: 'player', targets: new Set() });
+    await choose(user);
+
+    expect(world.heard).toMatchObject([{ event: 'targets.chosen', card: 'card', targets: [BEAR.actor, 'Actor.wolf'] }]);
   });
 });
 

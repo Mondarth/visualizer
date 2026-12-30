@@ -1,6 +1,7 @@
 import type { ObservedAttack } from '@module/model/attribute-attacks';
 import type { Wait } from '@module/model/definition';
 import type { Budget } from '@module/model/grants';
+import type { Run } from '@module/model/runtime';
 
 /*
  * What clients tell each other about a combat, in this module's own terms. Nothing here depends on how dnd5e, or any
@@ -17,6 +18,8 @@ export interface Turn {
 export interface RecordedUse {
   /** Identifies the use, so that a later report about it replaces an earlier one. */
   id: string;
+  /** The ID of the chat card it belongs to, which several attacks can share. */
+  card: string;
   /** The source that reported it. */
   source: string;
   combatant: string;
@@ -46,6 +49,19 @@ export interface RecordedSpending {
   budgets: Partial<Record<Budget, number>>;
 }
 
+/** The charts of what an actor used last, and where they stand. */
+export interface RecordedRun {
+  /** The UUID of the actor. */
+  actor: string;
+  /** The ID of the chat card. */
+  card: string;
+  /** The round it was used in. */
+  round: number;
+  /** What was used, from which the charts are made. */
+  activity: { item: string; id: string };
+  run: Run;
+}
+
 /** Something a client reports. */
 export type TurnReport =
   /** A turn has begun. `first`: it is the combat's first, so nothing came before it. */
@@ -53,16 +69,20 @@ export type TurnReport =
   | { type: 'use'; use: RecordedUse }
   /** Something reported before did not happen, or no longer counts. */
   | { type: 'retract'; id: string }
-  | { type: 'spending'; spending: RecordedSpending };
+  | { type: 'spending'; spending: RecordedSpending }
+  /** Only the client that keeps the record runs charts, so no other reports this. */
+  | { type: 'run'; run: RecordedRun };
 
 /** What is known of a combat's recent turns. */
 export interface CombatRecord {
-  version: 1;
+  version: 2;
   /** Whether it goes back to the start of the combat, or as far as records are kept. */
   complete: boolean;
   turns: Turn[];
   uses: RecordedUse[];
   spending: RecordedSpending[];
+  /** At most one for each actor. */
+  runs: RecordedRun[];
 }
 
 /** How many rounds to keep: the current one, and the one before, in which most combatants had their latest turn. */
@@ -82,7 +102,7 @@ export const sameTurn = (one: Turn, other: Turn): boolean =>
  * @returns The record
  */
 export function emptyRecord(): CombatRecord {
-  return { version: 1, complete: false, turns: [], uses: [], spending: [] };
+  return { version: 2, complete: false, turns: [], uses: [], spending: [], runs: [] };
 }
 
 /**
@@ -107,6 +127,7 @@ function beginTurn(record: CombatRecord, turn: Turn, first: boolean): CombatReco
     uses: base.uses.filter(use => turns.some(kept => sameTurn(kept, use.turn))),
     // Everything is regained at the start of one's own turn.
     spending: base.spending.filter(({ combatant }) => combatant !== turn.combatant),
+    runs: base.runs.filter(({ round }) => round > turn.round - ROUNDS_KEPT),
   };
 }
 
@@ -135,6 +156,8 @@ export function applyReport(record: CombatRecord, report: TurnReport): CombatRec
       const others = record.spending.filter(known => known.source !== source || known.combatant !== combatant);
       return { ...record, spending: [...others, report.spending] };
     }
+    case 'run':
+      return { ...record, runs: [...record.runs.filter(({ actor }) => actor !== report.run.actor), report.run] };
   }
 }
 

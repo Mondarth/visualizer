@@ -25,6 +25,20 @@ export interface CardRefiner {
   refine: (reading: CardReading, message: Dnd5eMessage, context: CardContext) => CardReading;
 }
 
+/**
+ * Tell whether a message is not for everybody to see.
+ * @param message - The message
+ * @returns Whether it is limited to some users
+ */
+export const isHidden = (message: Dnd5eMessage): boolean => message.whisper.length > 0 || message.blind;
+
+/**
+ * Find the card that a message belongs to.
+ * @param message - The message
+ * @returns The ID of the card it was rolled from, or its own
+ */
+export const cardOf = (message: Dnd5eMessage): string => message.system.origin?.id ?? message.id;
+
 /** Activities whose effects are applied to targets whatever is rolled. */
 const UNCONDITIONAL = new Set(['damage', 'heal', 'utility']);
 
@@ -111,10 +125,11 @@ export function readCard(message: Dnd5eMessage, context: CardContext): CardReadi
   const source = message.getAssociatedItem();
   const used = message.getAssociatedActivity();
   const waitsFor = findWait(message, context);
-  const isPrivate = message.whisper.length > 0 || message.blind;
+  const isPrivate = isHidden(message);
 
   const reading: CardReading = {
     id: message.id,
+    card: cardOf(message),
     ...(!isPrivate && { name: item.name, activity: { item: item.uuid, id: activity.id } }),
     targets: isPrivate ? [] : targets.map(({ token }) => token),
     kind: weaponAttack ? (type === 'attack' ? 'attack' : 'begun') : 'use',

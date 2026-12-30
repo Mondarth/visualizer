@@ -16,6 +16,7 @@ declare module 'fvtt-types/configuration' {
   interface FlagConfig {
     Actor: { 'mondarth-visualizer': { viewers?: string[] } };
     Item: { 'mondarth-visualizer': { viewers?: string[] } };
+    ChatMessage: { 'mondarth-visualizer': { areaSkipped?: boolean } };
     Combat: { 'mondarth-visualizer': { record?: CombatRecord } };
   }
 
@@ -26,6 +27,15 @@ declare module 'fvtt-types/configuration' {
         item: Item.Implementation,
         options: foundry.applications.ux.ContextMenu.Entry<HTMLElement>[],
       ) => void;
+      /**
+       * Fired by dnd5e on the client that used an activity, once its areas are placed. `message` is only data, if no card
+       * was made. Returning `false` would stop what follows.
+       */
+      'dnd5e.postUseActivity': (
+        activity: object,
+        usage: object,
+        results: { message?: ChatMessage.Implementation | object; templates?: unknown[] | null },
+      ) => void;
       /** Fired by dnd5e on every client, after an actor lost Hit Points. `total` is negative, and counts temporary ones. */
       'dnd5e.damageActor': (
         actor: Actor.Implementation,
@@ -33,6 +43,8 @@ declare module 'fvtt-types/configuration' {
         update: object,
         userId: string,
       ) => void;
+      /** Fired by dnd5e on every client, after an actor regained Hit Points or got temporary ones. */
+      'dnd5e.healActor': Hooks.HookConfig['dnd5e.damageActor'];
     }
   }
 

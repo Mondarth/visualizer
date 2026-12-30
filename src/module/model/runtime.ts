@@ -23,6 +23,8 @@ export interface Observation {
   targets: string[];
   /** The ID of the chat card of the activity that it is part of. */
   card?: string;
+  /** Whether not everybody may see it, such as a roll made for the GM alone. */
+  hidden?: true;
   certainty: Certainty;
   provenance: Provenance;
   moment?: CombatMoment;
@@ -77,6 +79,8 @@ export interface Run {
 export interface PendingWait extends Wait {
   /** The ID of the instance. */
   instance: string;
+  /** The ID of the node that waits. */
+  node: string;
   /** The UUIDs of the actors in that role. */
   participants: string[];
   certain: boolean;

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { LiveTurnsApp } from '@module/apps/live-turns-app';
 import { registerTurnsButton } from '@module/apps/menu-entries';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
+import { availablePlaySources } from '@module/events/sources';
 import { combatFlagStore, gmChannel } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
@@ -138,15 +139,21 @@ function createWorld(world: World = {}) {
 
 const ATTACK = { item: 'Actor.merric.Item.halberd', id: 'attack' };
 const recordOf = (use: ReturnType<typeof createUse>): CombatRecord => ({
-  version: 1,
+  version: 2,
   complete: true,
   turns: [use.turn],
   uses: [use],
   spending: [],
+  runs: [],
 });
 
 const start = (): void => {
-  startLive({ channel: gmChannel, store: combatFlagStore, sources: availableSources() });
+  startLive({
+    channel: gmChannel,
+    store: combatFlagStore,
+    sources: availableSources(),
+    events: availablePlaySources(),
+  });
 };
 const attack = (id: string): Dnd5eMessage => createMessage({ id, type: 'attack', rolls: [{ total: 15 }] });
 
@@ -314,7 +321,7 @@ describe('on a player’s client', () => {
     const reloaded = createWorld({ isGM: false, ...(record && { record }), messages: first.messages });
     start();
     Object.assign(reloaded.messages[0] ?? {}, { rolls: [{ total: 2 }] });
-    reloaded.hooks.run('updateChatMessage');
+    reloaded.hooks.run('updateChatMessage', {}, {});
     await vi.waitFor(() => {
       expect(reloaded.gm.query).toHaveBeenCalledOnce();
     });
@@ -487,6 +494,33 @@ describe('the diagram of what is being used', () => {
     );
     await app.close();
   }, 10_000);
+
+  test('shows the outcome as it becomes known, also after the damage is rolled', async () => {
+    const labels = { damages: [{ formula: '1d10', damageType: 'slashing' }] };
+    const strike = createActivity({ id: 'attack', uuid: 'strike', type: 'attack', labels });
+    const items = { [ATTACK.item]: Object.assign(createItem([strike]), createGuarded(['player'])) };
+    const { say, hooks } = createWorld({ items });
+    start();
+    const app = await open();
+    const steps = (): (string | undefined)[] =>
+      [...document.querySelectorAll('[aria-current="step"]')].map(({ textContent }) =>
+        ['Attack roll', 'Apply the results'].find(step => textContent.trim().startsWith(step)),
+      );
+    say(createMessage());
+    await waitFor(() => {
+      expect(steps()).toContain('Attack roll');
+    });
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } }));
+    await waitFor(() => {
+      expect(steps()).toContain('Apply the results');
+    });
+    hooks.run('dnd5e.damageActor', { uuid: BEAR.actor }, { hp: -7, temp: 0, total: -7 }, {}, 'gm');
+    await waitFor(() => {
+      expect(steps()).not.toContain('Apply the results');
+    });
+    expect(drawn(await turnDiagram())).toContain('Apply the results');
+    await app.close();
+  });
 
   const holdFor = async (seconds: string): Promise<void> => {
     const field = screen.getByRole('spinbutton', { name: /Keep finished diagrams/ });

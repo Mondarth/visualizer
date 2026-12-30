@@ -102,8 +102,8 @@ kill.
 ## Naming what happens
 
 The event catalogue (`src/module/events`) turns what Foundry, dnd5e and midi-qol signal into events in the game's terms, such as
-`roll.attack`. It is the first part of [](./event-driven-design.md). The live view does not use it yet: for now its events are only
-written to the console, while `CONFIG.debug.hooks` is on.
+`roll.attack`. It is the first part of [](./event-driven-design.md). Charts follow these events, which are also written to the
+console while `CONFIG.debug.hooks` is on.
 
 | Event                                                | Signal                                                                 |
 | ---------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -113,8 +113,10 @@ written to the console, while `CONFIG.debug.hooks` is on.
 | `status.gained`, `concentration.start`               | The statuses of an effect as it is applied                             |
 | `duration.expired`                                   | An effect is marked as expired, or deleted with no time left           |
 | `activity.use`, `roll.attack`, `roll.save`           | dnd5e's chat messages. With midi-qol, attacks are read from the card   |
-| `damage.taken`                                       | `dnd5e.damageActor`                                                    |
+| `damage.taken`, `healing.received`                   | `dnd5e.damageActor`, `dnd5e.healActor`                                 |
 | `area.placed`                                        | A region that dnd5e made for an activity                               |
+| `area.skipped`                                       | A mark that the user's client puts on the card, as dnd5e does not tell |
+| `targets.chosen`                                     | `targetToken`, for the user's latest card, once their targets stop changing |
 
 **Only signals that reach every client are used.** So the GM's client learns the same whoever acts, and no event has to be put together
 from several clients. A roll for which nothing is stored, such as one made by a macro without a chat message, is not seen.
@@ -127,7 +129,8 @@ without a DC, or an attack that hit only some of its targets.
 ## Running a chart
 
 The engine (`src/module/engine`) runs any `MachineDefinition` by following observed events. It never acts on the game, and knows
-nothing of Foundry. Nothing uses it yet: the live view comes next.
+nothing of Foundry. The [live view](#bm-following-play) uses it for whatever is being used. The turn itself is still worked out by
+`computeTurnState`.
 
 - `startRun` begins a machine for given actors, and `advance` lets it follow one event. Both are pure functions, and a `Run` is plain
   data that can be stored.
@@ -145,6 +148,8 @@ instance is `incomplete`, and nothing about it is called certain.
 
 **A machine changes only its own values**, those whose path begins with `turn.`. Every other operation is carried out by whoever plays, so
 the engine passes over it.
+
+(bm-following-play)=
 
 ## Following play
 
@@ -187,8 +192,26 @@ module changes about them. When this module comes to do itself what another does
 **What is being used is drawn inside the turn.** A recorded use names its activity, and `waitsFor` says what has to happen
 for it to go on; without that, it is over. `computeTurnState` finds the state that the latest use is carried out in,
 `translateActivity` makes the activity's machines, and `nestMachines` (`src/module/model/compose.ts`) puts them in that state.
-`activityStanding` finds their active nodes from `waitsFor`. All but the translation are pure functions, so another view, such
+`runStanding` finds their active nodes from a run of them, described next. Without one, as while no GM is connected,
+`activityStanding` infers them from `waitsFor`. All but the translation are pure functions, so another view, such
 as one that switches to whatever is running, can use them as they are.
+
+**What is being used is run as a chart.** On the active GM's client, `Watcher` (`src/module/live/watcher.ts`) begins the charts of each
+activity as it is used, lets them follow the events of the catalogue, and records where they stand. The record keeps the latest run
+of each actor. A few things to know about it:
+
+- An event names an actor, but that is not always enough. `concerns` decides whether an event is about a chart, by the chat card, the
+  item, or the effect that it came from.
+- Without targets, one machine stands for whoever may be affected, until the saves show who is.
+- An area can be left out, or its placement cancelled. Both ways lead to choosing targets, as does placing it. midi-qol may target
+  whoever is in the area. If there are targets by then, the chart goes on by itself. They can be changed until somebody rolls, and a roll
+  settles whatever was still open.
+- Targets are only known to a client that is looking at the same scene. If the GM is not, the rolls tell who they are.
+- **Hidden rolls stay hidden.** Every client can read the record. So of a roll that not everybody may see, a chart learns only that it was
+  made, and shows every outcome as possible.
+- `waitsFor` still decides when a use is over. dnd5e does not tell whether damage was applied or ignored, so a chart alone could wait
+  forever.
+- Outside combat there is no record yet, so nothing is run.
 
 **What a combatant cannot use is left out.** `conditionalRegions2024` lists the regions of the turn that take a feature
 (`feature`) or something else (`needs`, a `Capability`). `capabilitiesOf` finds the latter on the actor. They decide only what
