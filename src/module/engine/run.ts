@@ -75,6 +75,21 @@ export function endOf(instance: MachineInstance, definition: MachineDefinition):
 }
 
 /**
+ * Tell whether anything lasts beyond what was done, such as an effect or Concentration.
+ * @param run - The run
+ * @param definitions - Its definitions
+ * @returns Whether it still does, or `undefined` if nothing is known to have begun
+ */
+export function lastingOf(run: Run, definitions: readonly MachineDefinition[]): 'ongoing' | 'over' | undefined {
+  const lasting = run.instances.flatMap(instance => {
+    const definition = definitions.find(({ id }) => id === instance.definition);
+    return definition && definition.kind !== 'activity' && instance.certain ? [endOf(instance, definition)] : [];
+  });
+  if (lasting.length === 0) return undefined;
+  return lasting.every(end => end === 'certain') ? 'over' : 'ongoing';
+}
+
+/**
  * Find the active nodes of an instance.
  * @param instance - The instance
  * @returns Whether each surely or possibly is active, by ID

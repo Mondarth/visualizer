@@ -4,16 +4,21 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LiveTurnsApp } from '@module/apps/live-turns-app';
 import { registerTurnsButton } from '@module/apps/menu-entries';
+import { findMachines } from '@module/dnd5e/find-machines';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
+import { advance, lastingOf, startRun } from '@module/engine/run';
 import { availablePlaySources } from '@module/events/sources';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
-import type { CombatRecord } from '@module/live/record';
+import type { CombatRecord, RecordedRun } from '@module/live/record';
+import { emptyRecord } from '@module/live/record';
 import { availableSources } from '@module/live/sources';
+import type { DomainEvent } from '@module/model/definition';
+import type { Observation } from '@module/model/runtime';
 import { startLive } from '@module/live/start';
 import { registerOutsideRules } from '@module/outside/settings';
-import { createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
+import { bless, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { BEAR, createBlessCard, createMessage, createUse } from '../../mocks/live';
 
@@ -815,6 +820,173 @@ describe('outside combat', () => {
     expect(gm.query.mock.calls[0]?.[1]).toMatchObject({
       combat: 'outside',
       report: { type: 'use', use: { combatant: 'Actor.merric', turn: { round: 0 } } },
+    });
+  });
+});
+
+describe('tracking activity', () => {
+  const BLESS = 'Actor.merric.Item.bless';
+  const guarded = (activity: ReturnType<typeof createActivity>, name: string): unknown =>
+    Object.assign(createItem([activity]), createGuarded(['player']), { name });
+  const items = (): Record<string, unknown> => ({
+    [ATTACK.item]: guarded(createActivity({ id: 'attack', type: 'attack' }), 'Halberd'),
+    [BLESS]: guarded({ ...bless, id: 'cast' }, 'Bless'),
+  });
+  const happens = (event: DomainEvent, subject: string, data: Record<string, unknown>): Observation => ({
+    event,
+    subject,
+    targets: [],
+    certainty: 'recorded',
+    provenance: { origin: 'dnd5e', ref: 'test' },
+    data,
+  });
+
+  /**
+   * Play a Bless on the bear.
+   * @param events - What happens after it was applied
+   * @returns Its run
+   */
+  const blessing = async (...events: Observation[]): Promise<RecordedRun> => {
+    const definitions = await findMachines({ item: BLESS, id: 'cast' });
+    const participants = { source: ['Actor.merric'], target: ['Actor.bear'] };
+    let run = startRun(definitions[0]?.id ?? '', participants, { definitions });
+    for (const event of [happens('effect.applied', 'Actor.bear', {}), ...events]) {
+      run = advance(run, event, { definitions });
+    }
+    const lasting = lastingOf(run, definitions);
+    const activity = { item: BLESS, id: 'cast' };
+    return { actor: 'Actor.merric', card: 'bless', round: 1, activity, run, ...(lasting && { lasting }) };
+  };
+  const damaged = happens('damage.taken', 'Actor.merric', {});
+  const failed = happens('roll.save', 'Actor.merric', { success: false });
+
+  const track = async (holdTime = 1): Promise<void> => {
+    await game.settings.set('mondarth-visualizer', 'holdTime', holdTime);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Track activity' }));
+  };
+  const panel = (name: RegExp): HTMLDetailsElement | null | undefined =>
+    screen.queryByText(name, { selector: 'summary' })?.closest('details');
+
+  test('shows only what is being used, the most recent first, and nothing once it is over', async () => {
+    const { say } = createWorld({ items: items() });
+    start();
+    const app = await open();
+    await track();
+    expect(await screen.findByText('Nothing is being used.')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Turn' })).toBeNull();
+
+    say(Object.assign(createMessage(), { timestamp: 1 }));
+    expect(await screen.findByRole('img', { name: 'Halberd against Black Bear' })).toBeInTheDocument();
+    expect(screen.queryByText('Nothing is being used.')).toBeNull();
+    const bite = { id: 'bite', speaker: { actor: 'bear', token: 'bear-token' } };
+    say(Object.assign(createMessage(bite), { timestamp: 2 }));
+    await waitFor(() => {
+      expect(screen.getAllByRole('region').map(used => used.getAttribute('aria-label'))).toEqual([
+        'Black Bear',
+        'Merric',
+      ]);
+    });
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 1 }] }, { origin: { id: 'card' } }));
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('region', { name: 'Merric' })).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.getByRole('region', { name: 'Black Bear' })).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('lists what lasts, opens it as something happens to it, and leaves it out after it ended', async () => {
+    const { combat } = createWorld({ items: items() });
+    const app = await open();
+    await track();
+    const tell = async (run: RecordedRun): Promise<void> => {
+      await combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), runs: [run] });
+    };
+    await tell(await blessing());
+    const listed = /^Bless \(Merric\)/;
+    await waitFor(() => {
+      expect(panel(listed)).toBeInTheDocument();
+    });
+    expect(screen.getByRole('heading', { name: 'Lasting effects' })).toBeInTheDocument();
+    expect(panel(listed)).not.toHaveAttribute('open');
+
+    await userEvent.click(screen.getByText(listed));
+    const diagram = await screen.findByRole('img', { name: listed });
+    expect(diagram).toHaveTextContent('Concentrating');
+    expect(diagram).toHaveTextContent('Blessed');
+    expect(diagram).not.toHaveTextContent('Apply the results');
+    await userEvent.click(screen.getByText(listed));
+    expect(panel(listed)).not.toHaveAttribute('open');
+
+    // It stays open while the save is awaited, and for a while after.
+    await tell(await blessing(damaged));
+    await waitFor(() => {
+      expect(panel(listed)).toHaveAttribute('open');
+    });
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    expect(panel(listed)).toHaveAttribute('open');
+    await tell(await blessing(damaged, happens('roll.save', 'Actor.merric', { success: true })));
+    await waitFor(
+      () => {
+        expect(panel(listed)).not.toHaveAttribute('open');
+      },
+      { timeout: 3000 },
+    );
+    await tell(await blessing(damaged, failed));
+    await waitFor(() => {
+      expect(panel(listed)).toHaveAttribute('open');
+    });
+    await waitFor(
+      () => {
+        expect(screen.queryByText(listed)).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.queryByRole('heading', { name: 'Lasting effects' })).toBeNull();
+    await app.close();
+  }, 15_000);
+
+  test('keeps what ended until it is dismissed with a hold time of 0', async () => {
+    const { combat } = createWorld({ items: items() });
+    const app = await open();
+    await track(0);
+    const runs = [await blessing()];
+    await combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), runs });
+    await screen.findByText(/^Bless/);
+    const ended = [await blessing(damaged, failed)];
+    await combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), runs: ended });
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(/^Bless/)).toBeNull();
+    await app.close();
+  });
+
+  test('tells a player nothing of what they may not see, and does not list what is still being used', async () => {
+    const world = createWorld({ items: items() });
+    const run = await blessing();
+    const lasting = (): unknown[] => new LiveTurns(foundryStore).read().lasting;
+    const tell = (record: Partial<CombatRecord>): Promise<unknown> =>
+      world.combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), ...record });
+    await tell({ runs: [run] });
+    expect(lasting()).toHaveLength(1);
+    await tell({ runs: [run], uses: [createUse({ id: 'bless', waitsFor: { role: 'target', for: 'application' } })] });
+    expect(lasting()).toEqual([]);
+    await tell({ runs: [run, { ...run, actor: 'Actor.bear', card: 'other' }] });
+    expect(lasting()).toHaveLength(1);
+    world.merric.actor.testUserPermission = () => false;
+    expect(lasting()).toEqual([]);
+    expect(new LiveTurns(foundryStore).read().tracked).toEqual([]);
+  });
+
+  test('what lasts beyond a combat is kept as that is deleted', async () => {
+    const { hooks, combat } = createWorld({ items: items() });
+    start();
+    const turns = [{ round: 1, combatant: 'merric' }];
+    await combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), turns, runs: [await blessing()] });
+    hooks.run('deleteCombat', combat);
+    await waitFor(() => {
+      expect(foundryStore.read('outside')?.runs).toMatchObject([{ card: 'bless', round: 0 }]);
     });
   });
 });

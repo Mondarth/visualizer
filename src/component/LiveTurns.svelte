@@ -9,7 +9,8 @@
   import { HOLD_TIME, PREFERENCES } from '@module/live/preferences';
   import CombatantTurn from './CombatantTurn.svelte';
   import OutsideRules from './OutsideRules.svelte';
-  import OutsideUse from './OutsideUse.svelte';
+  import TrackedActivity from './TrackedActivity.svelte';
+  import UsedActivity from './UsedActivity.svelte';
 
   interface Props {
     live: { read: () => LiveView };
@@ -68,27 +69,31 @@
     <OutsideRules view={view.outsideRules} {text} />
   {/if}
   <div class="combatants" data-scrolls>
-    {#if view.round === 0}<p>{text(`${LANG}.Live.None`)}</p>{/if}
-    {#each view.outside as outside (outside.use.card)}
-      <OutsideUse {outside} old={old.has(outside.use.id)} preferences={chosen} {text} />
-    {/each}
-    {#each view.combatants as combatant (combatant.id)}
-      <CombatantTurn
-        {combatant}
-        preferences={chosen}
-        onshow={(chart: string) => {
-          preferences.setHidden(combatant.actor, chart, false);
-        }}
-        {text}
-        bind:expanded={
-          () => expanded.get(combatant.id) ?? combatant.current,
-          shown => {
-            if (shown !== (expanded.get(combatant.id) ?? combatant.current)) expanded.set(combatant.id, shown);
-          }
-        } />
+    {#if chosen.trackActivity}
+      <TrackedActivity {view} preferences={chosen} {text} />
     {:else}
-      {#if view.round > 0}<p>{text(`${LANG}.Live.Nobody`)}</p>{/if}
-    {/each}
+      {#if view.round === 0}<p>{text(`${LANG}.Live.None`)}</p>{/if}
+      {#each view.outside as outside (outside.use.card)}
+        <UsedActivity {outside} old={old.has(outside.use.id)} preferences={chosen} {text} />
+      {/each}
+      {#each view.combatants as combatant (combatant.id)}
+        <CombatantTurn
+          {combatant}
+          preferences={chosen}
+          onshow={(chart: string) => {
+            preferences.setHidden(combatant.actor, chart, false);
+          }}
+          {text}
+          bind:expanded={
+            () => expanded.get(combatant.id) ?? combatant.current,
+            shown => {
+              if (shown !== (expanded.get(combatant.id) ?? combatant.current)) expanded.set(combatant.id, shown);
+            }
+          } />
+      {:else}
+        {#if view.round > 0}<p>{text(`${LANG}.Live.Nobody`)}</p>{/if}
+      {/each}
+    {/if}
   </div>
 </div>
 

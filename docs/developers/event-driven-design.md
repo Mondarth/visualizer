@@ -453,7 +453,7 @@ anything is spent, and the player is told why.
 For now the rules are applied to what is recorded, and the window shows them in words. The machine comes with *Step*.
 
 **When combat starts**, running activities continue where they are recorded, and the turn's budgets begin fresh. **When it ends**,
-they should move to the record outside combat. For now they end with the combat's own record. An
+what lasts of them, such as Concentration, moves to the record outside combat. The rest ends with the combat's own record. An
 effect that lasts keeps its machine, which counts in rounds from then on.
 
 ## Charts: derived, refined, shared
@@ -694,7 +694,7 @@ Each stage is useful by itself, and nothing acts on a game before stage 5.
 7. *Run*, for one kind of roll at a time, each compared with midi-qol in play before it is offered.
 8. *Run* as the usual mode, with charts for the most used features that now need CPR.
 
-Stage 2 also covers the "auto" view, since the engine knows what is running. The GM's rules for
+Stage 2 also covers the "auto" view, now called *Track activity*, since the engine knows what is running. The GM's rules for
 [outside combat](#edd-outside-combat) start there, deciding what is shown. From stage 6 they also decide what is allowed. Seeing what affects a roll needs
 the catalogue's roll events, so it fits after stage 2.
 

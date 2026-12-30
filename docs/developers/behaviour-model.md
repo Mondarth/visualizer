@@ -198,7 +198,7 @@ as one that switches to whatever is running, can use them as they are.
 
 **What is being used is run as a chart.** On the active GM's client, `Watcher` (`src/module/live/watcher.ts`) begins the charts of each
 activity as it is used, lets them follow the events of the catalogue, and records where they stand. The record keeps the latest run
-of each actor. A few things to know about it:
+of each actor, and with `keepRun` up to 20 before it that something still lasts of (`lastingOf`): an effect, or Concentration. A few things to know about it:
 
 - An event names an actor, but that is not always enough. `concerns` decides whether an event is about a chart, by the chat card, the
   item, or the effect that it came from.
@@ -211,6 +211,9 @@ of each actor. A few things to know about it:
   made, and shows every outcome as possible.
 - `waitsFor` still decides when a use is over. dnd5e does not tell whether damage was applied or ignored, so a chart alone could wait
   forever.
+- What lasts beyond a combat moves to the record outside combat as that combat is deleted (`Watcher.leave`).
+- **Track activity** shows `LiveView.tracked`, the latest use of each actor, and `LiveView.lasting`. What ended stays in the record until its
+  actor uses something else, so that it can still be shown.
 - **Outside combat** it works the same. An actor that takes no part in a started combat has its uses and runs recorded in the setting
   `mondarth-visualizer.outsideCombat` of the world, in a record like that of a combat, with everything done in the one turn `NO_TURN`.
   Only the latest use of each of the last 20 actors is kept. The window draws the activity alone, with `standAlone`. The GM's rules

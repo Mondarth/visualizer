@@ -67,9 +67,25 @@ Hide inaccessible activities
   Reaction, lists what was left out, and what the combatant would need for it. Switched off, those parts are shown as
   *Unavailable*. Whatever a combatant is seen to use is shown in any case.
 
+Track activity
+: Off at first. The turns are left out, and only [what is being used](#track-activity) is shown.
+
 Keep finished diagrams for (seconds)
 : How long the diagrams of what was used stay once it is over, up to a minute. They go earlier if the turn ends or something
   else is used. At 0 they stay until you dismiss them with the **X** at their top right, or something else is used.
+
+(track-activity)=
+
+### Tracking activity
+
+With **Track activity** switched on, the window shows only what is being used now, in combat and outside it, each under the name
+of whoever uses it. If several things go on at once, the most recent is at the top: a Reaction is above the attack it
+interrupts. Each goes some time after it is over, or when you dismiss it, as you chose with *Keep finished diagrams for*.
+
+**Lasting effects**, below that, lists what still lasts of what was used, such as a spell that somebody concentrates on.
+Click one to open its diagram. It opens by itself when something happens to it, such as a save to keep Concentration, and closes
+again after a while. What has ended is shown for as long, and then leaves the list. Effects are listed only if a GM was connected
+when they began.
 
 ### Outside combat
 

@@ -1,5 +1,6 @@
 import { startCatalogue } from '@module/events/catalogue';
 import type { PlaySource } from '@module/events/catalogue';
+import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
 import { readOutsideRules } from '@module/outside/settings';
 import type { RecordStore, ReportChannel, Source } from './ports';
@@ -51,6 +52,9 @@ export function startLive(options: {
 
   const watcher = new Watcher(store, (combat, run) => {
     recorder.add(combat, { type: 'run', run });
+  });
+  Hooks.on('deleteCombat', combat => {
+    if (combat.id) watcher.leave(combat.id, combat.getFlag(MODULE_ID, 'record')?.runs ?? []);
   });
   startCatalogue(events, observation => {
     log.debug(observation.event, observation);

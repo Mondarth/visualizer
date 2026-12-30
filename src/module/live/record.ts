@@ -62,7 +62,7 @@ export interface RecordedSpending {
   budgets: Partial<Record<Budget, number>>;
 }
 
-/** The charts of what an actor used last, and where they stand. */
+/** The charts of something an actor used, and where they stand. */
 export interface RecordedRun {
   /** The UUID of the actor. */
   actor: string;
@@ -73,6 +73,8 @@ export interface RecordedRun {
   /** What was used, from which the charts are made. */
   activity: { item: string; id: string };
   run: Run;
+  /** Whether anything that came of it, such as Concentration, still lasts. Absent, if nothing ever did. */
+  lasting?: 'ongoing' | 'over';
 }
 
 /** Something a client reports. */
@@ -94,7 +96,7 @@ export interface CombatRecord {
   turns: Turn[];
   uses: RecordedUse[];
   spending: RecordedSpending[];
-  /** At most one for each actor. */
+  /** Of each actor the latest, and those before it that something still lasts of. */
   runs: RecordedRun[];
   /** What actors spent of the limit that the GM set. Only outside combat. */
   spent?: OutsideSpending[];
@@ -105,6 +107,24 @@ const ROUNDS_KEPT = 2;
 
 /** Of how many actors to keep what they did outside combat, where no turn comes round to clear it. */
 const ACTORS_KEPT = 20;
+
+/** How many runs to keep, besides the latest of each actor, for what still lasts of them. */
+const LASTING_KEPT = 20;
+
+/**
+ * Add a run to others, or replace it as it goes on.
+ * @param runs - The runs so far, oldest first
+ * @param run - The run
+ * @returns The latest run of each actor, and those before it that something still lasts of
+ */
+export function keepRun<T extends RecordedRun>(runs: readonly T[], run: T): T[] {
+  const isSame = ({ actor, card }: T): boolean => actor === run.actor && card === run.card;
+  if (runs.some(isSame)) return runs.map(known => (isSame(known) ? run : known));
+  const kept = [...runs.filter(({ actor, lasting }) => actor !== run.actor || lasting === 'ongoing'), run];
+  const isLatest = (known: T): boolean => kept.findLast(({ actor }) => actor === known.actor) === known;
+  const excess = kept.filter(known => !isLatest(known)).slice(0, -LASTING_KEPT);
+  return kept.filter(known => !excess.includes(known));
+}
 
 /**
  * Compare two turns.
@@ -145,7 +165,7 @@ function beginTurn(record: CombatRecord, turn: Turn, first: boolean): CombatReco
     uses: base.uses.filter(use => turns.some(kept => sameTurn(kept, use.turn))),
     // Everything is regained at the start of one's own turn.
     spending: base.spending.filter(({ combatant }) => combatant !== turn.combatant),
-    runs: base.runs.filter(({ round }) => round > turn.round - ROUNDS_KEPT),
+    runs: base.runs.filter(({ round, lasting }) => lasting === 'ongoing' || round > turn.round - ROUNDS_KEPT),
   };
 }
 
@@ -203,8 +223,10 @@ export function applyReport(
     }
     case 'run': {
       const { run } = report;
-      const runs = [...record.runs.filter(({ actor }) => actor !== run.actor), run];
-      return { ...record, runs: run.round === NO_TURN.round ? runs.slice(-ACTORS_KEPT) : runs };
+      const runs = keepRun(record.runs, run);
+      if (run.round !== NO_TURN.round) return { ...record, runs };
+      const actors = [...new Set(runs.map(({ actor }) => actor).toReversed())].slice(0, ACTORS_KEPT);
+      return { ...record, runs: runs.filter(({ actor }) => actors.includes(actor)) };
     }
   }
 }

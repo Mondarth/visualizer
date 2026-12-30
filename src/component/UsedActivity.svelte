@@ -5,7 +5,7 @@
   import { activityStanding, runStanding } from '@module/dnd5e/activity-standing';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
-  import type { OutsideView } from '@module/live/live-turns';
+  import type { UseView } from '@module/live/live-turns';
   import type { TurnPreferences } from '@module/live/preferences';
   import { HOLD_TIME } from '@module/live/preferences';
   import { standAlone } from '@module/model/compose';
@@ -14,14 +14,16 @@
 
   interface Props {
     /** What somebody did, always from the same chat card. */
-    outside: OutsideView;
+    outside: UseView;
     /** Whether it was over before anybody was looking, which is not news. */
     old: boolean;
     preferences: TurnPreferences;
     text: Localize;
+    /** Told whether it is shown. */
+    onshown?: (shown: boolean) => void;
   }
 
-  const { outside, old, preferences, text }: Props = $props();
+  const { outside, old, preferences, text, onshown }: Props = $props();
 
   const { name, use, targets, run } = $derived(outside);
   const title = $derived(use.name ?? text(`${LANG}.Live.Private`));
@@ -51,6 +53,11 @@
   const first = untrack(() => progress);
   $effect(() => {
     if (progress !== first) shown = true;
+  });
+
+  $effect(() => {
+    onshown?.(shown);
+    return () => onshown?.(false);
   });
 
   const over = $derived(!use.waitsFor);
