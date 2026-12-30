@@ -19,6 +19,22 @@ const record = (...reports: TurnReport[]): CombatRecord => reports.reduce(applyR
 const ids = (from: CombatRecord, combatant = 'merric'): string[] =>
   sinceLatestTurn(from, combatant).uses.map(({ id }) => id);
 
+describe('the record of what is done outside combat', () => {
+  const run = (actor: string): TurnReport => ({
+    type: 'run',
+    run: { actor, card: 'card', round: 0, activity: { item: 'item', id: 'use' }, run: { instances: [] } },
+  });
+
+  test('keeps what each actor did last, for so many actors', () => {
+    const played = record(use('1', 0, ''), use('2', 0, '', 'bear'), use('3', 0, ''));
+    expect(played.uses.map(({ id }) => id)).toEqual(['2', '3']);
+    const actors = Array.from({ length: 30 }, (_, index) => `${index}`);
+    const many = record(...actors.flatMap(actor => [use(actor, 0, '', actor), run(actor)]));
+    expect(many.uses.map(({ id }) => id)).toEqual(actors.slice(10));
+    expect(many.runs.map(({ actor }) => actor)).toEqual(actors.slice(10));
+  });
+});
+
 describe('the record of a combat', () => {
   test("goes back to the start of a combatant's latest turn, and includes others' turns since", () => {
     const start = [turn(1, 'krusk', true), use('early', 1, 'krusk'), turn(1, 'merric'), use('own', 1, 'merric')];

@@ -424,7 +424,7 @@ One client must decide, or two could apply the same damage. As now, that is the 
 | --- | --- |
 | A turn, and activities in combat | A flag of the combat, as now |
 | Something that lasts, such as Hold Person | A flag of its Active Effect, and gone with it |
-| Anything else outside combat | A flag of the scene, or a world setting if there is no scene |
+| Anything else outside combat | A world setting, as players can be on different scenes |
 
 (edd-outside-combat)=
 
@@ -450,7 +450,8 @@ These are guards of a small machine that stands where the turn otherwise does, s
 corrected like any other. In *Watch*, a use that is not allowed is simply not shown. In *Step* and *Run* it is refused before
 anything is spent, and the player is told why.
 
-**When combat starts or ends**, running activities continue, and their record moves along. The turn's budgets begin fresh. An
+**When combat starts**, running activities continue where they are recorded, and the turn's budgets begin fresh. **When it ends**,
+they should move to the record outside combat. For now they end with the combat's own record. An
 effect that lasts keeps its machine, which counts in rounds from then on.
 
 ## Charts: derived, refined, shared

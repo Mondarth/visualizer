@@ -2,6 +2,7 @@ import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
 import type { RecordStore, ReportChannel } from './ports';
 import type { TurnReport } from './record';
+import { OUTSIDE } from './record';
 
 const QUERY = `${MODULE_ID}.report`;
 
@@ -55,15 +56,27 @@ export const gmChannel: ReportChannel = {
  */
 const findCombat = (combat: string) => game.combats?.find(({ id }) => id === combat);
 
-/** Keeps the record in a flag of the combat, which Foundry sends to every client, and deletes with the combat. */
-export const combatFlagStore: RecordStore = {
-  read: combat => {
-    const record = findCombat(combat)?.getFlag(MODULE_ID, 'record');
+/** Register where what is done outside combat is recorded. To be called once, during `init`. */
+export function registerRecords(): void {
+  game.settings.register(MODULE_ID, 'outsideCombat', { scope: 'world', config: false, type: Object, default: {} });
+}
+
+/**
+ * Keeps the record of a combat in a flag of it, which Foundry deletes with the combat, and that of what is done outside
+ * combat in a setting of the world. Foundry sends both to every client.
+ */
+export const foundryStore: RecordStore = {
+  read: place => {
+    const record =
+      place === OUTSIDE
+        ? game.settings.get(MODULE_ID, 'outsideCombat').record
+        : findCombat(place)?.getFlag(MODULE_ID, 'record');
     // Whatever another version of this module wrote is of no use.
     return record?.version === 2 ? record : undefined;
   },
-  write: async (combat, record) => {
+  write: async (place, record) => {
+    if (place === OUTSIDE) await game.settings.set(MODULE_ID, 'outsideCombat', { record });
     // Lists are replaced whole, and every property is always present, so nothing of the old record is left behind.
-    await findCombat(combat)?.setFlag(MODULE_ID, 'record', record);
+    else await findCombat(place)?.setFlag(MODULE_ID, 'record', record);
   },
 };

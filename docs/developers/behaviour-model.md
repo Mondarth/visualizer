@@ -211,7 +211,10 @@ of each actor. A few things to know about it:
   made, and shows every outcome as possible.
 - `waitsFor` still decides when a use is over. dnd5e does not tell whether damage was applied or ignored, so a chart alone could wait
   forever.
-- Outside combat there is no record yet, so nothing is run.
+- **Outside combat** it works the same. An actor that takes no part in a started combat has its uses and runs recorded in the setting
+  `mondarth-visualizer.outsideCombat` of the world, in a record like that of a combat, with everything done in the one turn `NO_TURN`.
+  Only the latest use of each of the last 20 actors is kept. The window draws the activity alone, with `standAlone`. The GM's rules
+  for what may be used there are still to come.
 
 **What a combatant cannot use is left out.** `conditionalRegions2024` lists the regions of the turn that take a feature
 (`feature`) or something else (`needs`, a `Capability`). `capabilitiesOf` finds the latter on the actor. They decide only what

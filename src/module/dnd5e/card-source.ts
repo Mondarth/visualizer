@@ -1,5 +1,6 @@
 import type { Sink, Source } from '@module/live/ports';
 import type { RecordedUse, Turn } from '@module/live/record';
+import { NO_TURN, OUTSIDE, sameTurn } from '@module/live/record';
 import type { CardContext, CardRefiner } from './card-reading';
 import { readCard } from './card-reading';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
@@ -11,11 +12,21 @@ const SETTLE = 50;
 const RECENT = 200;
 
 interface TrackedCard {
+  /** As in the record. */
   combatant: string;
   turn: Turn;
   /** What was last reported of it. */
   reported?: string;
 }
+
+/**
+ * Find the record that something belongs in.
+ * @param of - What was done
+ * @param of.turn - The turn it was done in
+ * @returns The record of what is done outside combat, or `undefined` for that of the current combat
+ */
+const placeOf = ({ turn }: { turn: Turn }): typeof OUTSIDE | undefined =>
+  sameTurn(turn, NO_TURN) ? OUTSIDE : undefined;
 
 /**
  * Find what was rolled from a card.
@@ -44,8 +55,11 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
     const recent = (game.messages?.contents ?? []).slice(-RECENT) as unknown as Dnd5eMessage[];
     for (const [card, state] of tracked) {
       const message = game.messages?.get(card) as unknown as Dnd5eMessage | undefined;
-      const combatant = game.combat?.combatants.find(({ id: known }) => known === state.combatant);
-      const actor = combatant?.actor as unknown as Dnd5eActor | null | undefined;
+      const place = placeOf(state);
+      const actor = (place
+        ? fromUuidSync(state.combatant)
+        : game.combat?.combatants.find(({ id: known }) => known === state.combatant)?.actor) as unknown as
+        Dnd5eActor | null | undefined;
       if (!message || !actor) continue;
 
       const context: CardContext = {
@@ -55,7 +69,7 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
       };
       const plain = readCard(message, context);
       if (!plain) {
-        if (state.reported !== undefined) sink.report({ type: 'retract', id: card });
+        if (state.reported !== undefined) sink.report({ type: 'retract', id: card }, place);
         delete state.reported;
         continue;
       }
@@ -64,7 +78,13 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
       const reported = JSON.stringify(use);
       if (reported === state.reported) continue;
       state.reported = reported;
-      sink.report({ type: 'use', use });
+      sink.report({ type: 'use', use }, place);
+      // Outside combat only the latest of each actor counts, so nothing about an earlier one is news any more.
+      if (!place) continue;
+      for (const [earlier, { combatant, turn, reported: known }] of tracked) {
+        if (earlier === card) break;
+        if (known !== undefined && combatant === state.combatant && placeOf({ turn })) tracked.delete(earlier);
+      }
     }
   };
 
@@ -74,9 +94,15 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
     const combatant = combat?.combatants.find(({ actorId, tokenId }) =>
       token ? tokenId === token : actorId === actor,
     );
-    if (!combat?.started || !combatant?.id || !combat.combatant?.id) return;
+    if (!combat?.started || !combatant?.id || !combat.combatant?.id) {
+      const uuid = message.getAssociatedActor()?.uuid;
+      if (uuid) tracked.set(message.id, { combatant: uuid, turn: NO_TURN });
+      return;
+    }
     // Nobody can still act on what was used before the last round.
-    for (const [card, state] of tracked) if (state.turn.round < combat.round - 1) tracked.delete(card);
+    for (const [card, state] of tracked) {
+      if (!placeOf(state) && state.turn.round < combat.round - 1) tracked.delete(card);
+    }
     const turn = { round: combat.round, combatant: combat.combatant.id };
     tracked.set(message.id, { combatant: combatant.id, turn });
   };
@@ -106,9 +132,8 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
         const card = message.id ?? '';
         tracked.delete(card);
         // Whoever deletes it is there to say so. Its author may not be.
-        if (userId === game.userId && sink.recorded().some(use => use.id === card)) {
-          sink.report({ type: 'retract', id: card });
-        }
+        const known = userId === game.userId && sink.recorded().find(use => use.id === card);
+        if (known) sink.report({ type: 'retract', id: card }, placeOf(known));
       });
       Hooks.on('updateChatMessage', examineSoon);
       Hooks.on('createActiveEffect', examineSoon);

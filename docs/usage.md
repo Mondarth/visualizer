@@ -71,6 +71,15 @@ Keep finished diagrams for (seconds)
 : How long the diagrams of what was used stay once it is over, up to a minute. They go earlier if the turn ends or something
   else is used. At 0 they stay until you dismiss them with the **X** at their top right, or something else is used.
 
+### Outside combat
+
+The window works without a combat too. Open it in the same way, and the diagrams of whatever is used outside combat appear in it,
+under the name of whoever used it. Only the latest of each actor is shown. It goes some time after it is over, or when you dismiss
+it with the **X**, for you alone. During a combat, whatever is used by those who take no part in it is shown above the turns.
+
+As in combat, players see this only for characters and items that they may observe, or that the GM lets them see. A GM has to be
+connected for it to be recorded.
+
 ### Hiding a state chart
 
 Right-click a part of the turn, such as the Bonus Action or Movement, or the diagram of the Reaction, and choose **Hide this

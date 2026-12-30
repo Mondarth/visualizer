@@ -162,3 +162,16 @@ export function occupy(
   for (const id of path) if (id !== host && !isRegion(id) && !result.has(id)) result.set(id, 'certain');
   return result.set(host, certainty);
 }
+
+/**
+ * Put machines side by side that run in no state of another, such as those of an activity outside combat.
+ * @param label - What they do together
+ * @param machines - The machines, at least one
+ * @returns The combined machine, in which nodes have the same IDs as when nested, or `undefined` without any machine
+ */
+export function standAlone(label: string, machines: readonly MachineDefinition[]): MachineDefinition | undefined {
+  const [first] = machines;
+  if (!first) return undefined;
+  const nested = nestMachines({ ...first, nodes: [], transitions: [] }, { host: '', label, machines });
+  return onlyRegion(nested, { id: NESTED, type: 'region', label });
+}

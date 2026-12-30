@@ -257,7 +257,8 @@
     "Live": {
       "Title": "Turns",
       "Open": "Show Turns",
-      "None": "No combat has started.",
+      "Outside": "Outside combat",
+      "None": "No combat has started. What is used outside combat appears here.",
       "Nobody": "There is nobody in this combat whose turns you can see.",
       "Round": "Round {round}",
       "Partial": "The record began part-way through: some earlier uses may be missing.",

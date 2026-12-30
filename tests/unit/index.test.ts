@@ -47,10 +47,12 @@ describe('module entry point', () => {
 
   test('follows play once Foundry is ready, in dnd5e only', async () => {
     const elsewhere = await loadModule({ system: 'pf2e' });
+    elsewhere.hooks.run('init');
     elsewhere.hooks.run('ready');
     expect(elsewhere.hooks.on.mock.calls.map(([name]) => name)).not.toContain('createChatMessage');
 
     const { hooks } = await loadModule();
+    hooks.run('init');
     hooks.run('ready');
     expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
   });
@@ -59,6 +61,7 @@ describe('module entry point', () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
     const { hooks } = await loadModule();
     CONFIG.debug.hooks = true;
+    hooks.run('init');
     hooks.run('ready');
 
     hooks.run('dnd5e.damageActor', { uuid: 'Actor.bear' }, { hp: -7, temp: 0, total: -7 }, {}, 'gm');
