@@ -8,6 +8,7 @@
   import type { PreferenceStore } from '@module/live/preferences';
   import { HOLD_TIME, PREFERENCES } from '@module/live/preferences';
   import CombatantTurn from './CombatantTurn.svelte';
+  import OutsideRules from './OutsideRules.svelte';
   import OutsideUse from './OutsideUse.svelte';
 
   interface Props {
@@ -62,6 +63,9 @@
   {/if}
   {#if view.partial}
     <p class="notice">{text(`${LANG}.Live.Partial`)}</p>
+  {/if}
+  {#if view.round === 0 || view.outsideRules.control}
+    <OutsideRules view={view.outsideRules} {text} />
   {/if}
   <div class="combatants" data-scrolls>
     {#if view.round === 0}<p>{text(`${LANG}.Live.None`)}</p>{/if}

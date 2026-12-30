@@ -6,10 +6,12 @@ import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
 import { availableSources } from '@module/live/sources';
 import { startLive } from '@module/live/start';
+import { registerOutsideRules } from '@module/outside/settings';
 
 Hooks.once('init', () => {
   log.info('Initializing');
   registerRecords();
+  registerOutsideRules();
   registerMenuEntries();
   registerTurnsButton(new LiveTurns(foundryStore), registerPreferences());
 });

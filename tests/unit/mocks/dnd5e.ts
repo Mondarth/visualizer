@@ -109,19 +109,28 @@ export const petrifyingGaze = createActivity({
  * @param parent - What it belongs to
  * @returns The part
  */
-export function createGuarded(observers: string[] = [], parent: unknown = null): Guarded & { viewers: string[] } {
+export function createGuarded(
+  observers: string[] = [],
+  parent: unknown = null,
+): Guarded & { viewers: string[]; outsideCombat?: string } {
   // Its methods use `this`, so that they still work after it is copied into a larger mock.
   return {
     parent,
     viewers: [],
     inCompendium: false,
     testUserPermission: ({ id, isGM }: { id: string; isGM: boolean }) => isGM || observers.includes(id),
-    getFlag(this: { viewers: string[] }) {
-      return this.viewers;
+    getFlag(this: { viewers: string[] }, _scope: string, key: 'viewers') {
+      return this[key];
     },
-    setFlag(this: { viewers: string[] }, _scope: string, _key: string, viewers: string[]) {
-      this.viewers = viewers;
+    setFlag(this: { viewers: string[] }, _scope: string, key: 'viewers', value: string[]) {
+      this[key] = value;
       return Promise.resolve();
+    },
+    ...{
+      unsetFlag(this: Record<string, unknown>, _scope: string, key: string) {
+        Reflect.deleteProperty(this, key);
+        return Promise.resolve();
+      },
     },
   };
 }

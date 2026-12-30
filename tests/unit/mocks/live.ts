@@ -14,9 +14,10 @@ export const BEAR = { actor: 'Actor.bear', ac: 11, name: 'Black Bear', token: 'S
 
 const document = {
   halberd: {
+    getFlag: () => undefined,
     system: { identifier: 'halberd', attackType: 'melee', type: { baseItem: 'halberd' } },
   },
-  bless: { system: { identifier: 'bless' } },
+  bless: { getFlag: () => undefined, system: { identifier: 'bless' } },
 };
 
 /**

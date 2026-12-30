@@ -12,6 +12,7 @@ import { registerPreferences } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
 import { availableSources } from '@module/live/sources';
 import { startLive } from '@module/live/start';
+import { registerOutsideRules } from '@module/outside/settings';
 import { createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { BEAR, createBlessCard, createMessage, createUse } from '../../mocks/live';
@@ -55,6 +56,7 @@ function createWorld(world: World = {}) {
     modules: Object.fromEntries(modules.map(id => [id, { active: true }])),
   });
   registerRecords();
+  registerOutsideRules();
   const { set } = mocks.game.settings;
   const store = set.getMockImplementation();
   set.mockImplementation(async (...setting) => {
@@ -814,6 +816,122 @@ describe('outside combat', () => {
       combat: 'outside',
       report: { type: 'use', use: { combatant: 'Actor.merric', turn: { round: 0 } } },
     });
+  });
+});
+
+describe('what the GM allows outside combat', () => {
+  const roll = createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } });
+  const uses = (): (string | undefined)[] => new LiveTurns(foundryStore).read().outside.map(({ use }) => use.name);
+  const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 80));
+  const choose = (basis: string): Promise<void> =>
+    userEvent.selectOptions(screen.getByRole('combobox', { name: 'Allow' }), basis);
+
+  test('is chosen in the window, and what it does not allow is not shown', async () => {
+    const { say } = createWorld({ started: false });
+    start();
+    const app = await open();
+    await userEvent.click(screen.getByText('Outside combat: everything is allowed'));
+    await choose('No attacks or spells');
+    expect(await screen.findByText('Outside combat: no attacks or spells')).toBeInTheDocument();
+    say(createMessage());
+    await settle();
+    expect(uses()).toEqual([]);
+
+    await choose('Attacks and spells as switched');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Spells' }));
+    expect(await screen.findByText('Outside combat: attacks not allowed, spells allowed')).toBeInTheDocument();
+    say(createMessage({ id: 'second' }));
+    await settle();
+    expect(uses()).toEqual([]);
+    say(createBlessCard());
+    await waitFor(() => {
+      expect(uses()).toEqual(['Bless']);
+    });
+    await app.close();
+  });
+
+  test('a limit counts the attacks of one Action together, until the GM resets it', async () => {
+    const { say } = createWorld({ started: false });
+    start();
+    const app = await open();
+    await userEvent.click(screen.getByText('Outside combat: everything is allowed'));
+    await choose('A number of Actions');
+    // Merric has Extra Attack.
+    say(createMessage());
+    say(roll);
+    say(attack('again'));
+    expect(await screen.findByText(/Merric: 1 of 1 spent/)).toBeInTheDocument();
+    expect(uses()).toEqual(['Halberd']);
+    say(createBlessCard());
+    await waitFor(() => {
+      expect(uses()).toEqual([]);
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Merric' }));
+    expect(screen.queryByText(/Merric: /)).toBeNull();
+    say(attack('third'));
+    expect(await screen.findByText(/Merric: 1 of 1 spent/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset Merric' }));
+    say(attack('fourth'));
+    expect(await screen.findByText(/Merric: 1 of 1 spent/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset all' }));
+    expect(screen.queryByText(/Merric: /)).toBeNull();
+
+    const actions = screen.getByRole('spinbutton', { name: /Actions for each character/ });
+    await fireEvent.change(actions, { target: { value: '0' } });
+    expect(actions).toHaveValue(1);
+    await fireEvent.change(actions, { target: { value: '3' } });
+    expect(await screen.findByText('Outside combat: Actions for each character: 3')).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('a player sees the rule and what their characters spent, and cannot change them', async () => {
+    const { say, game } = createWorld({ started: false });
+    await game.settings.set('mondarth-visualizer', 'outsideRules', { basis: 'limit' });
+    start();
+    say(createBlessCard());
+    await waitFor(() => {
+      expect(uses()).toEqual(['Bless']);
+    });
+    game.user = { id: 'player', name: 'Player', isGM: false };
+    const app = await open();
+    expect(screen.getByText('Outside combat: Actions for each character: 1')).toBeInTheDocument();
+    expect(screen.getByText('Merric: 1 of 1 spent')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Reset/ })).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    await app.close();
+  });
+
+  test('an exception for a single item goes before the rule, and is listed for none', async () => {
+    const { say, game } = createWorld({ started: false });
+    await game.settings.set('mondarth-visualizer', 'outsideRules', { basis: 'nothing' });
+    start();
+    const item = { getFlag: () => 'allowed', system: { identifier: 'halberd' } };
+    say(createMessage({ getAssociatedItem: () => item as never }));
+    await waitFor(() => {
+      expect(uses()).toEqual(['Halberd']);
+    });
+  });
+
+  test('an exception for every item of a kind can be taken back in the window', async () => {
+    const { say, game } = createWorld({ started: false });
+    const exceptions = [{ type: 'spell', identifier: 'bless', name: 'Bless', ruling: 'allowed' }];
+    await game.settings.set('mondarth-visualizer', 'outsideRules', { basis: 'nothing', exceptions });
+    start();
+    say(createBlessCard());
+    await waitFor(() => {
+      expect(uses()).toEqual(['Bless']);
+    });
+    const app = await open();
+    await userEvent.click(screen.getByText('Outside combat: no attacks or spells'));
+    expect(screen.getByText(/Bless: allowed/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove the exception for Bless' }));
+    await waitFor(() => {
+      expect(screen.queryByText(/Bless: allowed/)).toBeNull();
+    });
+    // What was allowed when it was used stays.
+    expect(uses()).toEqual(['Bless']);
+    await app.close();
   });
 });
 

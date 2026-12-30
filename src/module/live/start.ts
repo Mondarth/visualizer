@@ -1,6 +1,7 @@
 import { startCatalogue } from '@module/events/catalogue';
 import type { PlaySource } from '@module/events/catalogue';
 import { log } from '@module/lib/logger';
+import { readOutsideRules } from '@module/outside/settings';
 import type { RecordStore, ReportChannel, Source } from './ports';
 import type { TurnReport } from './record';
 import { OUTSIDE } from './record';
@@ -22,7 +23,7 @@ export function startLive(options: {
   events: PlaySource[];
 }): void {
   const { channel, store, sources, events } = options;
-  const recorder = new Recorder(store);
+  const recorder = new Recorder(store, readOutsideRules);
   channel.receive((combat, report) => {
     recorder.add(combat, report);
   });

@@ -38,6 +38,7 @@ export interface Dnd5eActivity {
 
 export interface Dnd5eItem {
   uuid: string;
+  type?: string;
   name: string;
   system: {
     activities?: Iterable<Dnd5eActivity> & { size: number };

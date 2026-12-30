@@ -9,6 +9,7 @@ test('what is used outside combat shows alone, until it is dismissed', async ({ 
     if (!game.ready) throw new Error('Foundry is not ready');
     // This world is only for tests, so all that earlier runs left behind can go.
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
+    await game.settings.set('mondarth-visualizer', 'outsideRules', {});
     await Actor.deleteDocuments(game.actors.filter(actor => actor.name === name).map(({ id }) => id));
     const equipment = game.packs.get('dnd5e.equipment24');
     const entry = (await equipment?.getIndex())?.find(item => item.name === 'Halberd');

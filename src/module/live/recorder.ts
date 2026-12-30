@@ -1,6 +1,7 @@
 import { log } from '@module/lib/logger';
 import type { RecordStore } from './ports';
 import type { TurnReport } from './record';
+import type { OutsideRules } from '@module/outside/rules';
 import { applyReport, emptyRecord } from './record';
 
 /**
@@ -9,15 +10,18 @@ import { applyReport, emptyRecord } from './record';
  */
 export class Recorder {
   readonly #store: RecordStore;
+  readonly #rules: (() => OutsideRules) | undefined;
   #pending: { combat: string; report: TurnReport }[] = [];
   #writing = false;
 
   /**
    * Create a recorder.
    * @param store - Where to keep the records
+   * @param rules - Reads what the GM allows outside combat. Everything, if left out
    */
-  constructor(store: RecordStore) {
+  constructor(store: RecordStore, rules?: () => OutsideRules) {
     this.#store = store;
+    this.#rules = rules;
   }
 
   /**
@@ -37,7 +41,11 @@ export class Recorder {
       this.#pending = [];
       for (const [combat, reports] of batch) {
         const before = this.#store.read(combat);
-        const after = reports.reduce((record, { report }) => applyReport(record, report), before ?? emptyRecord());
+        const rules = this.#rules?.();
+        const after = reports.reduce(
+          (record, { report }) => applyReport(record, report, rules),
+          before ?? emptyRecord(),
+        );
         if (JSON.stringify(after) === JSON.stringify(before)) continue;
         try {
           await this.#store.write(combat, after);

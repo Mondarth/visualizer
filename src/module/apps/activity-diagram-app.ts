@@ -6,6 +6,7 @@ import { translateActivity } from '@module/dnd5e/translate-activity';
 import type { Dnd5eItem } from '@module/dnd5e/types';
 import { MODULE_ID } from '@module/lib/constants';
 import { LANG, localize } from '@module/lib/localize';
+import { itemRulingControl } from '@module/outside/settings';
 import type { Mount } from './svelte-app';
 import { SvelteApp } from './svelte-app';
 
@@ -50,6 +51,14 @@ export class ActivityDiagramApp extends SvelteApp {
       })),
     );
     return target =>
-      mount(ActivityDiagram, { target, props: { activities, access: accessControl(this.#item), text: localize } });
+      mount(ActivityDiagram, {
+        target,
+        props: {
+          activities,
+          access: accessControl(this.#item),
+          ruling: itemRulingControl(this.#item),
+          text: localize,
+        },
+      });
   }
 }
