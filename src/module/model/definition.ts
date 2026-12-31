@@ -45,6 +45,15 @@ export type Expression =
   | { op: 'compare'; left: Operand; is: '=' | '!=' | '<' | '<=' | '>' | '>='; right: Operand }
   | { op: 'includes'; list: Operand; value: Operand }
   | { op: 'hasStatus'; role: Role; status: string }
+  /** Whether one of the events remembered under a path meets a condition, which reads that event as `unlock`. */
+  | {
+      op: 'recalled';
+      role: Role;
+      path: string;
+      where: Expression;
+      /** Whether it is about an event still to come, of which nothing is known, rather than the present one. */
+      later?: true;
+    }
   | ({ op: 'opaque' } & Opaque);
 
 export interface Trigger {
@@ -76,6 +85,9 @@ export type Operation =
       mode: 'add' | 'multiply' | 'override' | 'upgrade' | 'downgrade';
       value: Operand;
     }
+  /** Note some properties of the event, for a guard to look back at. */
+  | { do: 'remember'; role: Role; path: string; properties: string[] }
+  | { do: 'forget'; role: Role; path: string }
   | { do: 'damage'; role: Role; amount: Operand; type: string }
   /** Start another machine. `forEach` starts one for each participant bound to that role. */
   | { do: 'start'; machine: string; bind: Record<Role, Role>; forEach?: Role }
@@ -121,8 +133,13 @@ export interface Transition {
   /** Taken as soon as `from` completes, if left out. */
   trigger?: Trigger;
   guard?: Expression;
-  /** What happens as the transition is taken. */
+  /** What happens as the transition is taken. It cannot be, if it spends more than the machine has counted. */
   operations?: Operation[];
+  /**
+   * Whether taking it accounts for the event. Ways for the machine to stand in which nothing does are given up, if there are others
+   * in which something does.
+   */
+  explains?: true;
   provenance?: Provenance;
 }
 

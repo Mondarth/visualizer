@@ -1,10 +1,12 @@
 import type { Activity } from '@module/model/compose';
 import type { MachineDefinition, Role, Ruleset, Transition } from '@module/model/definition';
 import type { EvaluationContext } from '@module/model/evaluate';
+import { valueKey } from '@module/model/values';
 import type { Configuration, MachineInstance, Observation, PendingWait, Run, TraceEntry } from '@module/model/runtime';
+import type { Chart } from './chart';
 import { chartOf } from './chart';
 import type { Outcome, Outcomes } from './step';
-import { begin, MOST_CONFIGURATIONS, react } from './step';
+import { begin, MOST_CONFIGURATIONS, react, settle } from './step';
 
 /*
  * Runs machines without acting on the game: they follow what is observed. Everything here is a pure function of plain data.
@@ -208,7 +210,8 @@ class Work {
     const end =
       'ended' in stimulus ? outcomeOf(stimulus.ended, this.#definitions.get(stimulus.ended.definition)) : undefined;
     const data = observation?.data ?? (end === undefined ? {} : { outcome: end });
-    const context = contextOf(definition.ruleset, instance.participants, this.#surroundings, data);
+    const contextWith = (more: Record<string, unknown>): EvaluationContext =>
+      contextOf(definition.ruleset, instance.participants, this.#surroundings, { ...data, ...more });
     const triggers = ({ trigger }: Transition): boolean => {
       if (!trigger) return false;
       if ('observation' in stimulus) {
@@ -223,26 +226,79 @@ class Work {
       );
     };
 
-    const outcomes: Outcome[] = [];
-    const distinct = new Set<string>();
-    let incomplete = instance.incomplete === true;
-    for (const before of instance.possible) {
-      // There is no use in working out more than are kept.
-      if (distinct.size >= MOST_CONFIGURATIONS) {
-        incomplete = true;
-        break;
-      }
-      const reaction = react(chart, before, triggers, context);
-      incomplete ||= reaction.incomplete;
-      outcomes.push(...reaction.outcomes);
-      for (const outcome of reaction.outcomes) distinct.add(standing(outcome));
+    const explaining = new Set(definition.transitions.flatMap(({ id, explains }) => (explains ? id : [])));
+    const isExplained = ({ taken }: Outcome): boolean => taken.some(id => explaining.has(id));
+    const alternatives = observation?.alternatives ?? [];
+    let { outcomes, incomplete } = this.#reactions(instance, chart, triggers, alternatives.map(contextWith));
+    if (!outcomes.some(isExplained)) {
+      ({ outcomes, incomplete } = this.#reactions(instance, chart, triggers, [contextWith({})]));
     }
+    if (outcomes.some(isExplained)) outcomes = outcomes.filter(isExplained);
     if (outcomes.every(({ taken }) => taken.length === 0)) return;
     // If it is not sure that it happened, everything may also be as it was.
     if ('ended' in stimulus && !stimulus.certain) {
       outcomes.push(...instance.possible.map(before => ({ ...before, taken: [], starts: [] })));
     }
     this.#arrive(instance, definition, { outcomes, incomplete }, observation);
+  }
+
+  /**
+   * Work out what can come of an event, from every way in which an instance can stand.
+   * @param instance - The instance
+   * @param chart - Its chart
+   * @param triggers - Tells whether the event triggers a transition
+   * @param contexts - What can be read, once for each thing that may be the case
+   * @returns Where it can stand then
+   */
+  #reactions(
+    instance: MachineInstance,
+    chart: Chart,
+    triggers: (transition: Transition) => boolean,
+    contexts: readonly EvaluationContext[],
+  ): Outcomes {
+    const outcomes: Outcome[] = [];
+    const distinct = new Set<string>();
+    let incomplete = instance.incomplete === true;
+    for (const before of instance.possible) {
+      for (const context of contexts) {
+        // There is no use in working out more than are kept.
+        if (distinct.size >= MOST_CONFIGURATIONS) return { outcomes, incomplete: true };
+        const reaction = react(chart, before, triggers, context);
+        incomplete ||= reaction.incomplete;
+        outcomes.push(...reaction.outcomes);
+        for (const outcome of reaction.outcomes) distinct.add(standing(outcome));
+      }
+    }
+    return { outcomes, incomplete };
+  }
+
+  /**
+   * Bring an instance in line with what is known otherwise.
+   * @param instance - The instance
+   * @param most - The most that can be left of what it counts, by path
+   */
+  correct(instance: MachineInstance, most: Readonly<Record<string, number>>): void {
+    const definition = this.#definitions.get(instance.definition);
+    if (!definition) return;
+    const limits = Object.entries(most).flatMap(([path, limit]) =>
+      definition.roles.map(role => [valueKey(role, path), limit] as const),
+    );
+    const isOver = ({ values }: Configuration, [key, limit]: readonly [string, number]): boolean =>
+      typeof values[key] === 'number' && values[key] > limit;
+    const fitting = instance.possible.filter(way => !limits.some(limit => isOver(way, limit)));
+    // If more was spent than anything seen explains, only the count can be right.
+    const kept = (fitting.length > 0 ? fitting : instance.possible).map((way): Outcome => ({
+      active: way.active,
+      values: {
+        ...way.values,
+        ...Object.fromEntries(limits.filter(limit => isOver(way, limit))),
+      },
+      taken: [],
+      starts: [],
+    }));
+    const context = contextOf(definition.ruleset, instance.participants, this.#surroundings);
+    const { outcomes, incomplete } = settle(chartOf(definition), kept, context);
+    this.#arrive(instance, definition, { outcomes, incomplete: incomplete || instance.incomplete === true });
   }
 
   /**
@@ -375,4 +431,19 @@ export function advance(run: Run, observation: Observation, surroundings: Surrou
     work.instances.length !== run.instances.length ||
     work.instances.some((instance, index) => instance !== run.instances[index]);
   return changed ? { instances: work.instances } : run;
+}
+
+/**
+ * Bring a run in line with what is known otherwise: what holds now, which its guards read again, and what was spent. Ways in which
+ * less was spent are given up, if there are others.
+ * @param run - The run
+ * @param most - The most that can be left of what a machine counts, by its path, such as `turn.actions`
+ * @param surroundings - What the engine works with
+ * @returns The run after that
+ */
+export function correct(run: Run, most: Readonly<Record<string, number>>, surroundings: Surroundings): Run {
+  const work = new Work(run, surroundings);
+  for (const instance of run.instances) work.correct(instance, most);
+  work.finish();
+  return { instances: work.instances };
 }

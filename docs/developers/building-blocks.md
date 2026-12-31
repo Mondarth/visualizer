@@ -268,6 +268,27 @@ refers to, and **paying a budget** from any region.
 
 A turn that breaks the rules must still show. An attack that nothing explains is kept as such, as now.
 
+### Side by side
+
+The engine now has all three, for any chart (see [](schemas.md)), and `followTurn` (`src/module/live/follow-turn.ts`) works out a turn with them. Nothing but the
+tests uses it yet. They compare it with `computeTurnState` over random turns, now also with Reactions, other combatants' turns, being Incapacitated, spells
+with a slot, long actions, late clicks on Action Surge, and what another module counted.
+
+The present code works out a range for each part of the turn by itself, which is less than it knows. So the tests ask it once for every way in which each attack can
+have been made, and put the answers together. The engine comes to the same, but for these, which are intended:
+
+| Where | The present code | The engine |
+| --- | --- | --- |
+| An extra attack that may be allowed | Shows only *available*, as possible | Shows *unavailable* as possible too |
+| Two attacks and Action Surge, with Extra Attack | The second attack may have begun another Attack action | The first Attack action is finished before a second is begun, so an Action is left for sure |
+| A second Attack action, with Action Surge | *Light* and *Dual Wielder* stay spent | They can be used once more, as the rules have it |
+| Somebody Incapacitated who may have spent a Bonus Action | Shows only *unavailable* | Shows *spent* as possible too |
+| What another module counted | Raises the count alone | Also rules out explanations that would have cost less |
+| Cleave with an attack in somebody else's turn | Explains it | Does not: the chart of the turn does not run then. No state differs |
+
+**Still to do** before the live view changes over: Multiattack, telling what each attack was made with, and which state the latest use is carried out in. What is
+only needed to follow a turn, such as looking back at an earlier attack, is also left out of the chart that is drawn.
+
 ## What stays outside
 
 - **Code.** What only a macro can do stays a snippet, with the rules already decided for those.

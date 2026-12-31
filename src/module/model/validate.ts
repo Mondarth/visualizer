@@ -29,6 +29,8 @@ function expressionRoles(expression: Expression): string[] {
       return [...operandRoles(expression.list), ...operandRoles(expression.value)];
     case 'hasStatus':
       return [expression.role];
+    case 'recalled':
+      return [expression.role, ...expressionRoles(expression.where)];
     case 'opaque':
       return [];
   }
@@ -37,23 +39,26 @@ function expressionRoles(expression: Expression): string[] {
 /**
  * Every property of an event that an expression reads.
  * @param expression - The expression, with any nested in it
+ * @param of - Which event: the present one, or an earlier one. Either, if left out
  * @returns The IDs of the properties, possibly repeated
  */
-export function expressionProperties(expression: Expression): string[] {
+export function expressionProperties(expression: Expression, of?: 'event' | 'unlock'): string[] {
   const read = (operand: Operand): string[] => {
-    if ('event' in operand) return [operand.event];
-    return 'unlock' in operand ? [operand.unlock] : [];
+    if ('event' in operand) return of === 'unlock' ? [] : [operand.event];
+    return 'unlock' in operand && of !== 'event' ? [operand.unlock] : [];
   };
   switch (expression.op) {
     case 'all':
     case 'any':
-      return expression.of.flatMap(expressionProperties);
+      return expression.of.flatMap(part => expressionProperties(part, of));
     case 'not':
-      return expressionProperties(expression.of);
+      return expressionProperties(expression.of, of);
     case 'compare':
       return [...read(expression.left), ...read(expression.right)];
     case 'includes':
       return [...read(expression.list), ...read(expression.value)];
+    case 'recalled':
+      return expressionProperties(expression.where, of);
     default:
       return [];
   }
@@ -89,6 +94,9 @@ function operationRoles(operation: Operation): string[] {
       return [...Object.values(operation.bind), ...(operation.forEach === undefined ? [] : [operation.forEach])];
     case 'opaque':
       return [];
+    case 'remember':
+    case 'forget':
+      return [operation.role];
     case 'modifyRoll':
       return [operation.role, ...(operation.when ? expressionRoles(operation.when) : [])];
     case 'roll':
@@ -176,6 +184,7 @@ export function validateDefinitions(definitions: MachineDefinition[]): string[] 
           report(`unknown formula ${operand.calculated}`);
         }
       }
+      if (operation.do === 'remember') properties.push(...operation.properties);
       if (operation.do === 'modifyRoll' && operation.when) properties.push(...expressionProperties(operation.when));
       if ((operation.do === 'roll' || operation.do === 'modifyRoll') && !isKnown('rolls', operation.roll)) {
         report(`unknown roll ${operation.roll}`);

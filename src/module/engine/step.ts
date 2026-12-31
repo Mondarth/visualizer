@@ -1,8 +1,9 @@
-import type { Expression, MachineNode, Operation, Transition } from '@module/model/definition';
+import type { Expression, MachineNode, Operation, Role, Transition } from '@module/model/definition';
 import type { EvaluationContext, Truth } from '@module/model/evaluate';
 import { evaluate, readOperand } from '@module/model/evaluate';
 import type { Configuration } from '@module/model/runtime';
 import { valueKey } from '@module/model/values';
+import { budgetIn, vocabularyOf } from '@module/model/vocabulary';
 import type { Chart } from './chart';
 
 /*
@@ -47,6 +48,43 @@ function withValues(context: EvaluationContext, values: Record<string, unknown>)
 }
 
 /**
+ * Find the count that spending takes from. A budget is counted under a path of its own, by machines that keep count of it.
+ * @param operation - What spends
+ * @param context - What can be read, the machine's own values included
+ * @returns The path
+ */
+function countOf(operation: Extract<Operation, { do: 'spend' }>, context: EvaluationContext): string {
+  const { role, resource } = operation;
+  const counter = budgetIn(vocabularyOf(context.ruleset), resource)?.counter;
+  return counter !== undefined && context.read?.(role, counter) !== undefined ? counter : resource;
+}
+
+/**
+ * Tell whether a machine has what a transition spends. Only what it counts itself can be lacking.
+ * @param transition - The transition
+ * @param context - What can be read, the machine's own values included
+ * @returns Whether it does
+ */
+function canAfford(transition: Transition, context: EvaluationContext): boolean {
+  const { operations = [] } = transition;
+  const left = new Map<string, number>();
+  const keyTo = (role: Role, path: string): string => valueKey(role, path);
+  for (const operation of operations) {
+    // What is set on the way is spent of, whatever was left before.
+    if (operation.do === 'change') left.set(keyTo(operation.role, operation.path), Infinity);
+    if (operation.do !== 'spend') continue;
+    const path = countOf(operation, context);
+    const key = keyTo(operation.role, path);
+    const before = left.get(key) ?? (path.startsWith(OWN) ? context.read?.(operation.role, path) : undefined);
+    const amount = readOperand(operation.amount, context);
+    if (typeof before !== 'number' || typeof amount !== 'number') continue;
+    if (before < amount) return false;
+    left.set(key, before - amount);
+  }
+  return true;
+}
+
+/**
  * Carry out an operation, as far as it is about the machine itself.
  * @param operation - The operation
  * @param outcome - What it is carried out on
@@ -57,8 +95,12 @@ function perform(operation: Operation, outcome: Outcome, context: EvaluationCont
     outcome.starts.push(operation);
     return;
   }
+  if (operation.do === 'remember' || operation.do === 'forget') {
+    recall(operation, outcome, context);
+    return;
+  }
   if (operation.do !== 'spend' && operation.do !== 'change') return;
-  const path = operation.do === 'spend' ? operation.resource : operation.path;
+  const path = operation.do === 'spend' ? countOf(operation, withValues(context, outcome.values)) : operation.path;
   if (!path.startsWith(OWN)) return;
 
   const operand = operation.do === 'spend' ? operation.amount : operation.value;
@@ -83,6 +125,30 @@ function perform(operation: Operation, outcome: Outcome, context: EvaluationCont
     }
   };
   outcome.values = { ...outcome.values, [key]: calculate() };
+}
+
+/**
+ * Note an event for later, or forget all that were noted.
+ * @param operation - Which of the two
+ * @param outcome - What it is carried out on
+ * @param context - What can be read
+ */
+function recall(
+  operation: Extract<Operation, { do: 'remember' | 'forget' }>,
+  outcome: Outcome,
+  context: EvaluationContext,
+): void {
+  const { event = {} } = context;
+  const key = valueKey(operation.role, operation.path);
+  const before = outcome.values[key];
+  const known = operation.do === 'remember' && Array.isArray(before) ? (before as unknown[]) : [];
+  const added =
+    operation.do === 'remember'
+      ? [Object.fromEntries(operation.properties.flatMap(id => (event[id] === undefined ? [] : [[id, event[id]]])))]
+      : [];
+  // Two that are alike tell no more than one.
+  const distinct = new Map([...known, ...added].map(noted => [JSON.stringify(noted), noted]));
+  outcome.values = { ...outcome.values, [key]: [...distinct.values()] };
 }
 
 /**
@@ -159,6 +225,7 @@ function choose(
 ): { options: Transition[]; sure: boolean } {
   const options: Transition[] = [];
   for (const transition of transitions) {
+    if (!canAfford(transition, context)) continue;
     const passes: Truth = transition.guard ? evaluate(transition.guard, context) : true;
     if (passes !== false) options.push(transition);
     if (passes === true) return { options, sure: true };

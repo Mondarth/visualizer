@@ -348,9 +348,13 @@ The types are in `definition.ts`. `validateDefinitions` checks a set of charts t
 | `trigger?` | `Trigger` | The event it waits for. Without one, it is taken as soon as `from` is done |
 | `guard?` | `Expression` | The condition for taking it |
 | `operations?` | list of `Operation` | What happens as it is taken |
+| `explains?` | `true` | Taking it accounts for the event. Ways for the machine to stand in which nothing does are given up, if there are others in which something does |
 | `provenance?` | `Provenance` | |
 
 Inner states come before those that enclose them. If it is not known whether a guard holds, both ways are followed.
+
+A transition cannot be taken if it spends more than the machine has counted. A budget is counted under its `counter`, by a chart that sets that
+first. In a chart that does not, spending is only shown.
 
 ### `Trigger`
 
@@ -394,11 +398,13 @@ A condition. `op` says which. It holds, does not hold, or is not known.
 | `compare` | `left`, `is`, `right` | Compares two operands. `is` is `=`, `!=`, `<`, `<=`, `>` or `>=`. The last four are for numbers only |
 | `includes` | `list`, `value` | A list contains a value |
 | `hasStatus` | `role`, `status` | A participant has a condition, such as `incapacitated` |
+| `recalled` | `role`, `path`, `where`, `later?` | One of the events remembered under a path meets a condition, which reads that event as `unlock`. With `later`, it is about an event still to come, of which nothing is known |
 | `opaque` | `summary`, `provenance` | Only code decides it. Never known |
 
 ### `Operation`
 
-Something that happens. `do` says what. For now the engine carries out only `start`, and those that change a path beginning with `turn.`. All others are
+Something that happens. `do` says what. For now the engine carries out only `start`, `remember`, `forget`, and those that change a
+path beginning with `turn.`. All others are
 shown.
 
 | `do` | With | Meaning |
@@ -407,6 +413,8 @@ shown.
 | `roll` | `role`, `roll`, `ability?`, `dc?` | Asks a participant for a roll. The result comes as an event |
 | `modifyRoll` | `role`, `as`, `roll`, `when?`, `modifier` | Alters rolls made by a participant (`as` is `roller`) or against it (`target`) |
 | `change` | `role`, `path`, `mode`, `value` | Changes a value. `mode` is `add`, `multiply`, `override`, `upgrade` (at least) or `downgrade` (at most). The path `statuses` gives a condition |
+| `remember` | `role`, `path`, `properties` | Notes these properties of the event, for a guard to look back at |
+| `forget` | `role`, `path` | Forgets what was noted there |
 | `damage` | `role`, `amount`, `type` | Deals damage |
 | `start` | `machine`, `bind`, `forEach?` | Starts another chart. `bind` gives each of its roles one of this chart. With `forEach`, one is started for each participant in that role |
 | `opaque` | `summary`, `provenance` | Something that only code does |
@@ -488,6 +496,7 @@ The types are in `runtime.ts`. An adapter turns what happens in Foundry into obs
 | `provenance` | `Provenance` | |
 | `moment?` | `CombatMoment` | The turn it happened in |
 | `data` | values, by property ID | What the event tells. What is not known is left out |
+| `alternatives?` | list of values, by property ID | What may be the case besides, such as each feature that an attack can have come from. All are tried, and `data` alone counts if none explains what happened |
 
 ### `CombatMoment`
 
