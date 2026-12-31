@@ -1,7 +1,9 @@
 import type { Announce, PlaySource } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
+import type { DamagePart } from '@module/compare/evidence';
 import type { DomainEvent } from '@module/model/definition';
+import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';
 import type { Dnd5eActivity, Dnd5eMessage } from './types';
 
@@ -10,6 +12,7 @@ const SHOWN_BY: Partial<Record<string, DomainEvent>> = {
   usage: 'activity.use',
   attack: 'roll.attack',
   save: 'roll.save',
+  damage: 'roll.damage',
 };
 
 /**
@@ -31,6 +34,26 @@ export const activityData = (message: Dnd5eMessage): Record<string, unknown> => 
 };
 
 /**
+ * Read the damage that was rolled.
+ * @param rolls - The rolls of a message, which can be about something else too
+ * @returns Its parts
+ */
+export function damageParts(rolls: Dnd5eMessage['rolls']): DamagePart[] {
+  const { DamageRoll } = CONFIG.Dice as unknown as { DamageRoll: new () => object };
+  return rolls.flatMap(roll => {
+    if (!(roll instanceof DamageRoll) || typeof roll.total !== 'number') return [];
+    const { type, properties = [], 'midi-qol': midi } = roll.options ?? {};
+    return {
+      // dnd5e does not let a penalty turn damage into healing.
+      amount: Math.max(0, roll.total),
+      ...(type && { type }),
+      properties: [...properties],
+      ...(midi?.rollType === 'otherDamage' && { apart: true as const }),
+    };
+  });
+}
+
+/**
  * Read what a roll's message says of the roll.
  * @param message - The message
  * @returns The values that are known
@@ -41,6 +64,7 @@ function rollData(message: Dnd5eMessage): Record<string, unknown> {
   if (type === 'attack') {
     return known({ total: roll?.total, critical: roll?.isCritical, hit: didHit(message) });
   }
+  if (type === 'damage') return known({ parts: damageParts(message.rolls), critical: roll?.isCritical });
   if (type !== 'save') return {};
   // Without a DC, dnd5e would call it a failure.
   const decided = typeof roll?.options?.target === 'number' ? roll.isSuccess : undefined;
@@ -139,6 +163,7 @@ export const dnd5eEvents: PlaySource = {
     Hooks.on('dnd5e.healActor', (actor, { total }) => {
       changed('healing.received', 'dnd5e.healActor', actor.uuid, total);
     });
+    watchAppliedDamage(announce);
     watchTargeting(announce);
     Hooks.on('createRegion', region => {
       const flags = region.flags as { dnd5e?: { item?: string } };

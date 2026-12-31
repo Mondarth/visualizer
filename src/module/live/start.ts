@@ -1,3 +1,6 @@
+import type { Evidence } from '@module/compare/evidence';
+import { gather } from '@module/compare/evidence';
+import { defencesOf } from '@module/dnd5e/defences';
 import { startCatalogue } from '@module/events/catalogue';
 import type { PlaySource } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
@@ -56,8 +59,18 @@ export function startLive(options: {
   Hooks.on('deleteCombat', combat => {
     if (combat.id) watcher.leave(combat.id, combat.getFlag(MODULE_ID, 'record')?.runs ?? []);
   });
+  let evidence: readonly Evidence[] = [];
   startCatalogue(events, observation => {
     log.debug(observation.event, observation);
     watcher.hear(observation);
+    // It tells of Armor Class and hidden rolls, so it never leaves the GM's client.
+    if (!game.user?.isGM) return;
+    const gathered = gather(evidence, observation, defencesOf);
+    if (gathered !== evidence)
+      log.debug(
+        'evidence',
+        gathered.find(entry => !evidence.includes(entry)),
+      );
+    evidence = gathered;
   });
 }

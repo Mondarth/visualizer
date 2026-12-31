@@ -1,12 +1,12 @@
 import { isHidden } from '@module/dnd5e/card-reading';
-import { activityData, known } from '@module/dnd5e/events';
+import { activityData, damageParts, known } from '@module/dnd5e/events';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import type { PlaySource } from '@module/events/catalogue';
 import type { MidiCard } from './card-refiner';
 
 /**
- * What midi-qol shows differently from dnd5e: it writes attack rolls on the activity's own card, together with whether
- * they hit. Its saves are messages of dnd5e's, and so is everything else.
+ * What midi-qol shows differently from dnd5e: it writes attack and damage rolls on the activity's own card, attacks together
+ * with whether they hit. Its saves are messages of dnd5e's, and so is everything else.
  */
 export const midiEvents: PlaySource = {
   id: 'midi-qol',
@@ -14,25 +14,35 @@ export const midiEvents: PlaySource = {
     Hooks.on('updateChatMessage', (document, changed) => {
       const { midi: news } = (changed.system ?? {}) as { midi?: MidiCard };
       const message = document as unknown as Dnd5eMessage;
-      const subject = news?.attackRollCount ? message.getAssociatedActor()?.uuid : undefined;
-      if (!subject) return;
-
       const { midi } = message.system as { midi?: MidiCard };
-      const hits = Object.values(midi?.records ?? {}).flatMap(scene => Object.values(scene).map(result => result.hit));
-      // Several targets can fare differently, which one answer cannot say.
-      const [hit] = new Set(hits).size === 1 ? hits : [];
-      announce({
-        event: 'roll.attack',
+      const subject = midi && message.getAssociatedActor()?.uuid;
+      if (!subject) return;
+      const common = {
         subject,
         targets: (message.system.targets ?? []).map(({ actor }) => actor),
         card: message.id,
-        ...(isHidden(message) && { hidden: true }),
-        certainty: 'recorded',
+        ...(isHidden(message) && { hidden: true as const }),
+        certainty: 'recorded' as const,
         ref: message.uuid,
+      };
+      // Features can add to the damage, or roll it again, so the latest rolls on the card count.
+      const parts = changed.rolls ? damageParts(message.rolls) : [];
+      if (parts.length > 0) {
+        const critical = midi.state?.isCritical === true;
+        announce({ ...common, event: 'roll.damage', data: { ...activityData(message), parts, critical } });
+      }
+      if (!news?.attackRollCount) return;
+
+      const hits = Object.values(midi.records ?? {}).flatMap(scene => Object.values(scene).map(result => result.hit));
+      // Several targets can fare differently, which one answer cannot say.
+      const [hit] = new Set(hits).size === 1 ? hits : [];
+      announce({
+        ...common,
+        event: 'roll.attack',
         data: known({
           ...activityData(message),
           total: message.rolls[0]?.total,
-          critical: midi?.state?.isCritical === true,
+          critical: midi.state?.isCritical === true,
           hit,
         }),
       });

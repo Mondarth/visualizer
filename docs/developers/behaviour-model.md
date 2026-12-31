@@ -114,12 +114,18 @@ console while `CONFIG.debug.hooks` is on.
 | `duration.expired`                                   | An effect is marked as expired, or deleted with no time left           |
 | `activity.use`, `roll.attack`, `roll.save`           | dnd5e's chat messages. With midi-qol, attacks are read from the card   |
 | `damage.taken`, `healing.received`                   | `dnd5e.damageActor`, `dnd5e.healActor`                                 |
+| `roll.damage` | dnd5e's chat messages. With midi-qol, the damage rolls on the card, each time they change |
+| `damage.applied` | `updateActor`, with a note from the client that applied it: see below |
 | `area.placed`                                        | A region that dnd5e made for an activity                               |
 | `area.skipped`                                       | A mark that the user's client puts on the card, as dnd5e does not tell |
 | `targets.chosen`                                     | `targetToken`, for the user's latest card, once their targets stop changing |
 
 **Only signals that reach every client are used.** So the GM's client learns the same whoever acts, and no event has to be put together
 from several clients. A roll for which nothing is stored, such as one made by a macro without a chat message, is not seen.
+
+**Damage that is applied names its card.** dnd5e tells only the client that applies damage which message it comes from
+(`dnd5e.preApplyDamage`). That client adds a note to the options of the update (`preUpdateActor`), which reaches every client with the new Hit
+Points. midi-qol calls the same hooks. `damage.taken` still tells of every loss of Hit Points, whatever caused it.
 
 **What is not known is left out** of an event's `data`, so that a guard that reads it is answered with `unknown`. Examples are a save
 without a DC, or an attack that hit only some of its targets.

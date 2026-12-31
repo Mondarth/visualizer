@@ -69,6 +69,23 @@ describe('module entry point', () => {
     expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
   });
 
+  test('gathers the evidence of damage, for a GM only', async () => {
+    const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
+    vi.stubGlobal('fromUuidSync', () => null);
+    vi.stubGlobal('foundry', { ...foundry, applications: { ...foundry.applications, instances: new Map() } });
+    for (const isGM of [true, false]) {
+      const { hooks } = await loadModule({ isGM });
+      CONFIG.debug.hooks = true;
+      hooks.run('init');
+      hooks.run('ready');
+      const note = { message: 'ChatMessage.roll', card: 'card', amount: 7 };
+      hooks.run('updateActor', { uuid: 'Actor.bear' }, {}, { 'mondarth-visualizer': note }, 'gm');
+    }
+
+    const written = debug.mock.calls.map(([, what]) => what as unknown);
+    expect(written).toEqual(['damage.applied', 'evidence', 'damage.applied']);
+  });
+
   test('writes what happens to the console while hooks are being debugged', async () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
     const { hooks } = await loadModule();

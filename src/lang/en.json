@@ -80,6 +80,8 @@
       "targets-chosen": "targets chosen",
       "roll-attack": "attack rolled",
       "roll-save": "save rolled",
+      "roll-damage": "damage rolled",
+      "damage-applied": "damage applied to {role}",
       "damage-taken": "{role} takes damage",
       "healing-received": "{role} regains Hit Points",
       "effect-applied": "effects applied",

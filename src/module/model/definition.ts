@@ -56,6 +56,9 @@ export type DomainEvent =
   | 'targets.chosen'
   | 'roll.attack'
   | 'roll.save'
+  | 'roll.damage'
+  /** From a chat message that is known. `damage.taken` tells of any loss of Hit Points. */
+  | 'damage.applied'
   | 'damage.taken'
   | 'healing.received'
   | 'status.gained'

@@ -1,0 +1,122 @@
+import { describe, expect, test } from 'vitest';
+
+import type { DamageTrait, Defences, Evidence } from '@module/compare/evidence';
+import { gather } from '@module/compare/evidence';
+import type { DomainEvent } from '@module/model/definition';
+import type { Observation } from '@module/model/runtime';
+
+const NONE: DamageTrait = { types: [], bypasses: [] };
+const defences = (ac: number, resistance = NONE): Defences => ({
+  ac,
+  immunity: NONE,
+  resistance,
+  vulnerability: NONE,
+  modifiers: {},
+  modifierBypasses: [],
+});
+
+const seen = (event: DomainEvent, more: Partial<Observation> = {}, ref = 'ChatMessage.roll'): Observation => ({
+  event,
+  subject: 'Actor.merric',
+  targets: ['Actor.bear'],
+  card: 'card',
+  certainty: 'recorded',
+  provenance: { origin: 'dnd5e', ref },
+  data: {},
+  ...more,
+});
+const rolled = (amount: number, ref?: string): Observation =>
+  seen('roll.damage', { data: { parts: [{ amount, type: 'fire', properties: [] }] } }, ref);
+const applied = (amount: number, message = 'ChatMessage.roll', subject = 'Actor.bear'): Observation =>
+  seen('damage.applied', { subject, targets: [], data: { amount, message } }, 'updateActor');
+
+/**
+ * Gather several events.
+ * @param events - The events, each with the bear's defences at that time, if there is a bear
+ * @returns What was gathered
+ */
+const gatherAll = (...events: [Observation, Defences?][]): readonly Evidence[] =>
+  events.reduce<readonly Evidence[]>((all, [event, known]) => gather(all, event, () => known), []);
+
+describe('the evidence of damage', () => {
+  test('puts together an attack, what the target had against it, and what was applied', () => {
+    const all = gatherAll(
+      [seen('roll.attack', { data: { total: 21, hit: true } }), defences(11)],
+      [rolled(9), defences(11)],
+      [applied(9)],
+    );
+
+    expect(all).toEqual([
+      {
+        card: 'card',
+        attack: { total: 21, hit: true },
+        damage: { 'ChatMessage.roll': [{ amount: 9, type: 'fire', properties: [] }] },
+        targets: { 'Actor.bear': { defences: defences(11), applied: 9 } },
+      },
+    ]);
+  });
+
+  test('holds the attack against the Armor Class at that time, and damage against the latest defences', () => {
+    const resistant = { types: ['fire'], bypasses: [] };
+    const [evidence] = gatherAll(
+      [seen('roll.attack'), defences(11)],
+      [rolled(9), defences(16, resistant)],
+      [applied(4)],
+      [rolled(9), defences(18)],
+    );
+
+    expect(evidence?.targets['Actor.bear']?.defences).toEqual(defences(11, resistant));
+  });
+
+  test('keeps each target’s save, and not those for Concentration', () => {
+    const save = (subject: string, data: object): [Observation, Defences] => [
+      seen('roll.save', { subject, targets: [], data: { ...data } }),
+      defences(11),
+    ];
+    const [evidence] = gatherAll(
+      save('Actor.bear', { total: 17, success: true }),
+      save('Actor.wolf', { total: 4, success: false, kind: 'ability' }),
+      save('Actor.bear', { total: 2, success: false, kind: 'concentration' }),
+    );
+
+    expect(evidence?.targets).toMatchObject({
+      'Actor.bear': { save: { total: 17 } },
+      'Actor.wolf': { save: { total: 4 } },
+    });
+  });
+
+  test('keeps the attacks made from one card apart, also if their damage is applied late', () => {
+    const all = gatherAll(
+      [seen('roll.attack')],
+      [rolled(9, 'first')],
+      [seen('roll.attack')],
+      [rolled(5, 'second')],
+      [applied(9, 'first')],
+      [applied(5, 'second')],
+    );
+
+    expect(all.map(({ targets }) => targets['Actor.bear']?.applied)).toEqual([9, 5]);
+  });
+
+  test('takes a roll that changed instead of the one before, and adds up what was applied', () => {
+    const [evidence] = gatherAll([rolled(9)], [rolled(12)], [applied(12)], [applied(-12)], [applied(6)]);
+
+    expect(evidence?.damage['ChatMessage.roll']).toMatchObject([{ amount: 12 }]);
+    expect(evidence?.targets['Actor.bear']?.applied).toBe(6);
+  });
+
+  test('passes over what is not about damage, or has no card', () => {
+    const all: readonly Evidence[] = [];
+    const without = rolled(9);
+    delete without.card;
+
+    expect(gather(all, seen('movement'), () => undefined)).toBe(all);
+    expect(gather(all, without, () => undefined)).toBe(all);
+  });
+
+  test('is kept for the latest cards only', () => {
+    const events = Array.from({ length: 60 }, (_, index): [Observation] => [{ ...rolled(1), card: String(index) }]);
+
+    expect(gatherAll(...events).map(({ card }) => card)).toEqual(events.slice(10).map(([{ card }]) => card));
+  });
+});

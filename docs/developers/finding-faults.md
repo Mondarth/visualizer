@@ -1,7 +1,7 @@
 # Proposal: expected beside actual
 
 :::{note}
-A design proposal for the first part of stage 3 of [](event-driven-design.md). Nothing here is built. It was checked against dnd5e 6.1.2,
+A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, the first step is built. It was checked against dnd5e 6.1.2,
 midi-qol 14.7.5 and CPR 2.2.1 on a test server: see [What was tried](#what-was-tried).
 :::
 
@@ -69,18 +69,19 @@ False alarms would be worse than missing something, as nobody looks at marks tha
 
 | Source | What it tells | When it is there |
 | --- | --- | --- |
-| midi-qol's note on the change | The card it came from, the amount, whether the target saved, and Evasion or Uncanny Dodge | Whenever midi-qol applies the damage |
+| A note on the change (`damage.applied`) | The card it came from, and the amount, also what the target had not left to lose | Whenever dnd5e or midi-qol applies damage from a message |
+| midi-qol's results on its card | Whether each target was hit or saved, Evasion and Uncanny Dodge | With midi-qol |
 | midi-qol's damage card | The damage by type, and what was applied to each, such as resistance | Depends on the GM's setting for applying damage |
-| `dnd5e.applyDamage` | The amount, and the message it came from | Only on the client that applied it, which can report it to the GM's |
 | `dnd5e.damageActor` | The change of Hit Points alone | Always. Linked to an attack only if one alone was waiting for it |
 
-They are used in that order. The last one is a guess about the cause, so by itself it never leads to *differs*. midi-qol's note is not a
-documented interface, so it is read in one place, and does without if it is missing.
+They are used in that order. The last one is a guess about the cause, so by itself it never leads to *differs*. The note is our own: dnd5e
+tells the client that applies damage which message it comes from, and that client passes it on. midi-qol has a similar one, but it is not a
+documented interface, and not there without midi-qol.
 
 Damage is compared **card by card**, never by the Hit Points lost in total. CPR's Magic Missile uses a separate activity for each dart.
 A damage card alone does not prove that the damage was applied: with some settings the GM still has to press a button.
 
-**The expected damage** starts from the damage roll, which the event catalogue does not name yet. *Damage rolled* is added to it. The target's Armor Class and resistances
+**The expected damage** starts from the damage roll (`roll.damage`). The target's Armor Class and resistances
 are noted when the attack or save is rolled, as they can change through the very damage they reduce.
 
 dnd5e's own `calculateDamage` is not used for it. It calls hooks that midi-qol listens to, so it could repeat the mistake that is being looked
@@ -93,7 +94,7 @@ a save had advantage. CPR's features are added later, by name and by the point a
 
 - **In the chart**, a step that differs gets a mark and its own outline. Pointing at it shows both sides, as in the example.
 - **For several targets**, which share one chart, the mark says how many differ, and pointing at it lists them.
-- **Differences**, a list at the top of *Track activity*, keeps each one until the GM dismisses it. The diagram itself goes after a
+- **Differences**, a list at the top of *Only what is being used*, keeps each one until the GM dismisses it. The diagram itself goes after a
   few seconds, which would be too soon to read it.
 - **Keep** on a difference saves the case: the events, the values on both sides, and the versions of dnd5e, midi-qol, CAT and CPR.
   *Replay* will use it, and **Copy report** turns it into text for a bug report, without the names of players and characters.
@@ -153,7 +154,7 @@ Not tried: critical hits, cover, Uncanny Dodge, Concentration, damage the GM app
 
 Each is a pull request of its own:
 
-1. *Damage rolled*, the noted values, and reading the actual damage.
+1. *Damage rolled*, the noted values, and reading the actual damage. **Built**: `src/module/compare/evidence.ts` gathers them by card.
 2. The comparison for attacks, saves and damage, with marks in the chart.
 3. The list of differences, with *Keep* and *Copy report*.
 4. Effects and Concentration.
