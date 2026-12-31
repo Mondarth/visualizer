@@ -3,8 +3,8 @@ import type { RecordedUse, Turn } from '@module/live/record';
 import { NO_TURN, OUTSIDE, sameTurn } from '@module/live/record';
 import type { OutsideTraits } from '@module/outside/rules';
 import { ownRuling } from '@module/outside/settings';
-import { attackGrants2024, grantModifiers2024 } from '@module/model/definitions/attack-grants-2024';
 import { grantOptions } from '@module/model/grants';
+import { rulesOf } from '@module/model/rules';
 import type { CardContext, CardRefiner } from './card-reading';
 import { readCard } from './card-reading';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
@@ -44,7 +44,7 @@ function traitsOf(message: Dnd5eMessage, actor: Dnd5eActor): OutsideTraits {
   const isAttack = type === 'weapon' || message.system.activity?.type === 'attack';
   const ruling = ownRuling(message.getAssociatedItem());
   const features = featuresOf(actor as unknown as Actor.Implementation);
-  const attackAction = grantOptions(attackGrants2024, grantModifiers2024, features).find(
+  const attackAction = grantOptions(rulesOf('2024'), features).find(
     ({ grant, modifier }) => grant.id === 'attack-action' && !modifier,
   );
   return {

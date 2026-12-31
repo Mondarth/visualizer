@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { MachineDefinition } from '@module/model/definition';
 import { accessibleRegions, turn2024 } from '@module/model/definitions/turn-2024';
-import type { Capability } from '@module/model/grants';
+import type { Capability } from '@module/model/definitions/vocabulary-5e';
 
 const regions = ({ nodes }: MachineDefinition): string[] =>
   nodes.filter(({ type }) => type === 'region').map(({ id }) => id);

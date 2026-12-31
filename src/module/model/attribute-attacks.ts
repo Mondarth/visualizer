@@ -1,7 +1,8 @@
 import type { Expression } from './definition';
 import type { Truth } from './evaluate';
 import { evaluate } from './evaluate';
-import type { AttackGrant, GrantModifier, GrantOption } from './grants';
+import type { AttackGrant, GrantOption } from './grants';
+import type { Rule } from './rules';
 import type { Budget } from './definitions/vocabulary-5e';
 import { dnd5e2024, eachBudget } from './definitions/vocabulary-5e';
 import { grantOptions } from './grants';
@@ -90,7 +91,7 @@ function candidate(
   if (!attack.ownTurn && OWN_TURN_ONLY.has(grant.cost)) return;
 
   const event = { ...attack.data, ownTurn: attack.ownTurn };
-  const conditions = [grant.allows, modifier?.choice?.when].filter(
+  const conditions = [grant.allows, modifier?.when].filter(
     (condition): condition is Expression => condition !== undefined,
   );
   const { unlockedBy } = grant;
@@ -149,7 +150,7 @@ function usage(
     if (!choice) continue;
     const { grant, modifier } = choice.option;
     const turn = attacks[index]?.turn ?? '';
-    const limited = [grant.limit === 'turn' ? grant.id : undefined, modifier?.choice?.limit && modifier.id];
+    const limited = [grant.limit === 'turn' ? grant.id : undefined, modifier?.optional?.limit && modifier.id];
     for (const id of limited) {
       if (id === undefined) continue;
       const key = JSON.stringify([id, turn]);
@@ -190,18 +191,16 @@ function usage(
  * from the last.
  * @param attacks - Every attack since the attacker's turn began, in order
  * @param attacker - What is known of the attacker
- * @param grants - The ways to make attacks
- * @param modifiers - What alters them
+ * @param rules - The rules that bring and alter ways to attack
  * @returns What each attack could have been, and what they can have cost together
  */
 export function attributeAttacks(
   attacks: readonly ObservedAttack[],
   attacker: Attacker,
-  grants: readonly AttackGrant[],
-  modifiers: readonly GrantModifier[],
+  rules: readonly Rule[],
 ): Attribution {
   const budgets = { ...eachBudget((_budget, amount) => amount), ...attacker.budgets };
-  const options = grantOptions(grants, modifiers, attacker.features);
+  const options = grantOptions(rules, attacker.features);
 
   const candidates = attacks.map((attack, index) =>
     options.flatMap(option => candidate(option, attack, attacks.slice(0, index)) ?? []),

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { Attacker, Attribution, ObservedAttack } from '@module/model/attribute-attacks';
 import { attributeAttacks } from '@module/model/attribute-attacks';
-import { attackGrants2024, grantModifiers2024 } from '@module/model/definitions/attack-grants-2024';
+import { rulesOf } from '@module/model/rules';
 
 type Data = Record<string, unknown>;
 
@@ -31,12 +31,7 @@ const attribute = (
   features: string[] = [],
   budgets?: NonNullable<Attacker['budgets']>,
 ): Attribution =>
-  attributeAttacks(
-    attacks,
-    { features: new Set(features), ...(budgets && { budgets }) },
-    attackGrants2024,
-    grantModifiers2024,
-  );
+  attributeAttacks(attacks, { features: new Set(features), ...(budgets && { budgets }) }, rulesOf('2024'));
 
 // Each attack's ways as short names, such as `light+nick`.
 const names = ({ attacks }: Attribution): string[][] =>

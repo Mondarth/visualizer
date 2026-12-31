@@ -6,7 +6,7 @@ import { activeNodes, advance, endOf, startRun, waitsOf } from '@module/engine/r
 import type { MachineDefinition, MachineNode, Transition } from '@module/model/definition';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module/model/definitions/hold-person-2024';
-import { attackGrants2024, grantModifiers2024 } from '@module/model/definitions/attack-grants-2024';
+import { rulesOf } from '@module/model/rules';
 import { turn2024 } from '@module/model/definitions/turn-2024';
 import type { Observation, Run } from '@module/model/runtime';
 import { bless, createActivity, english } from '../../mocks/dnd5e';
@@ -260,7 +260,7 @@ describe('a turn', () => {
   });
 
   test('stays quick where next to nothing is known, and calls nothing certain that it left out', () => {
-    const everything = [...attackGrants2024, ...grantModifiers2024].flatMap(({ feature }) => feature ?? []);
+    const everything = rulesOf('2024').flatMap(({ scope }) => scope?.feature ?? []);
     const [waiting, all] = start(turn2024({ features: new Set(everything) }), surroundings);
     const attacks = Array.from({ length: 4 }, () => happens('roll.attack', MERRIC));
     const began = performance.now();
