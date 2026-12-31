@@ -78,7 +78,14 @@ export interface Dnd5eMessage {
     isFumble?: boolean;
     isSuccess?: boolean;
     /** `target` is the AC or DC to reach. */
-    options?: { mastery?: string; target?: number };
+    /** `type` and `properties` are on damage, whose type is not always known. `midi-qol` is there if midi-qol made the roll. */
+    options?: {
+      mastery?: string;
+      target?: number;
+      type?: string;
+      properties?: Iterable<string>;
+      'midi-qol'?: { rollType?: string };
+    };
   }[];
   system: {
     activity?: { id: string; type: string };
@@ -100,6 +107,12 @@ export interface Dnd5eMessage {
   getAssociatedActor: () => { uuid: string } | null | undefined;
   getAssociatedActivity: () => Dnd5eActivity | undefined;
   getAssociatedItem: () => Dnd5eItem | undefined;
+}
+
+export interface Dnd5eDamageTrait {
+  value?: Iterable<string>;
+  /** Properties of physical damage that it does not count for. */
+  bypasses?: Iterable<string>;
 }
 
 export interface Dnd5eActor {
@@ -128,6 +141,7 @@ export interface Dnd5eActor {
     };
   }>;
   statuses?: ReadonlySet<string>;
+  getRollData?: () => Record<string, unknown>;
   effects: Iterable<{
     id: string;
     origin: string | null;
@@ -135,7 +149,17 @@ export interface Dnd5eActor {
     _stats: { duplicateSource?: string | null };
   }>;
   system: {
-    attributes?: { hp?: { value?: number | null; max?: number | null }; ac?: { value?: number | null } };
+    attributes?: {
+      hp?: { value?: number | null; max?: number | null; dt?: number | null };
+      ac?: { value?: number | null };
+    };
+    /** Immunity, resistance and vulnerability to damage, and what is added to it, as formulas by type. */
+    traits?: {
+      di?: Dnd5eDamageTrait;
+      dr?: Dnd5eDamageTrait;
+      dv?: Dnd5eDamageTrait;
+      dm?: { amount?: Record<string, string>; bypasses?: Iterable<string> };
+    };
     abilities?: Partial<Record<string, { save?: { value?: number } }>>;
     /** Slots by kind. An actor without any has them too, with a `max` of 0. */
     spells?: Record<string, { level?: number; value?: number; max?: number }>;

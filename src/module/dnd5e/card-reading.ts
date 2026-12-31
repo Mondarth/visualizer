@@ -35,9 +35,10 @@ export const isHidden = (message: Dnd5eMessage): boolean => message.whisper.leng
 /**
  * Find the card that a message belongs to.
  * @param message - The message
- * @returns The ID of the card it was rolled from, or its own
+ * @returns The ID of the card it was rolled from. For the card of an activity its own, also if another card led to it
  */
-export const cardOf = (message: Dnd5eMessage): string => message.system.origin?.id ?? message.id;
+export const cardOf = (message: Dnd5eMessage): string =>
+  message.type === 'usage' ? message.id : (message.system.origin?.id ?? message.id);
 
 /** Activities whose effects are applied to targets whatever is rolled. */
 const UNCONDITIONAL = new Set(['damage', 'heal', 'utility']);

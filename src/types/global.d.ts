@@ -38,6 +38,18 @@ declare module 'fvtt-types/configuration' {
         usage: object,
         results: { message?: ChatMessage.Implementation | object; templates?: unknown[] | null },
       ) => void;
+      /**
+       * Fired by dnd5e and midi-qol on the client that applies damage, before the update. `amount` counts what the actor has not left to
+       * lose, and is less than 0 for healing. `updates` are by path.
+       */
+      'dnd5e.preApplyDamage': (
+        actor: Actor.Implementation,
+        amount: number,
+        updates: Record<string, unknown>,
+        options: { originatingMessage?: object },
+      ) => void;
+      /** Fired by dnd5e and midi-qol on the client that applied damage, after the update. */
+      'dnd5e.applyDamage': (actor: Actor.Implementation, amount: number, options: object) => void;
       /** Fired by dnd5e on every client, after an actor lost Hit Points. `total` is negative, and counts temporary ones. */
       'dnd5e.damageActor': (
         actor: Actor.Implementation,

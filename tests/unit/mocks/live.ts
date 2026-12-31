@@ -138,3 +138,15 @@ export function createAttack(use: Partial<RecordedUse> = {}, data: Record<string
     ...use,
   });
 }
+
+/** A damage roll, as dnd5e makes them. Tests install it as `CONFIG.Dice.DamageRoll`. */
+export class FakeDamageRoll {
+  readonly total?: number;
+
+  constructor(
+    total: number | undefined,
+    readonly options: NonNullable<Dnd5eMessage['rolls'][number]['options']> = {},
+  ) {
+    if (total !== undefined) this.total = total;
+  }
+}

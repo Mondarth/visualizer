@@ -5,7 +5,7 @@ import { startCatalogue } from '@module/events/catalogue';
 import { availablePlaySources } from '@module/events/sources';
 import type { Observation } from '@module/model/runtime';
 import { installFoundryMocks } from '../../mocks/foundry';
-import { BEAR, createMessage } from '../../mocks/live';
+import { BEAR, createMessage, FakeDamageRoll } from '../../mocks/live';
 
 const MERRIC = { id: 'merric', actor: { uuid: 'Actor.merric' } };
 const BEAR_TURN = { id: 'bear', actor: { uuid: 'Actor.bear' } };
@@ -21,6 +21,7 @@ function watch({ midi = false, started = true } = {}) {
   const mocks = installFoundryMocks({ modules: { 'midi-qol': { active: midi } } });
   const combat = { id: 'combat', started, round: 1, combatant: MERRIC, turns: [MERRIC, BEAR_TURN] };
   Object.assign(mocks.game, { combat, combats: [combat] });
+  Object.assign(mocks.config, { Dice: { DamageRoll: FakeDamageRoll } });
   vi.stubGlobal('fromUuidSync', (uuid: string) =>
     uuid === 'Actor.merric.Item.fireball' ? { actor: { uuid: 'Actor.merric' } } : null,
   );
@@ -195,6 +196,13 @@ describe('dnd5e', () => {
     ]);
   });
 
+  test('keeps to the card of an activity that another one led to', () => {
+    // CPR uses an activity for each dart of Magic Missile, and each names the card before it.
+    say({ id: 'dart' }, { origin: { id: 'card' } });
+
+    expect(world.heard[0]).toMatchObject({ event: 'activity.use', card: 'dart' });
+  });
+
   test('says nothing of the turn outside combat', () => {
     world = watch({ started: false });
     say({});
@@ -253,6 +261,21 @@ describe('dnd5e', () => {
     expect(world.heard).toMatchObject([{ event: 'healing.received', subject: 'Actor.bear', data: { amount: 5 } }]);
   });
 
+  test('tells what damage was rolled, by its parts', () => {
+    const rolls = [
+      new FakeDamageRoll(9, { type: 'slashing', properties: ['mgc'] }),
+      new FakeDamageRoll(-2),
+      new FakeDamageRoll(undefined, { type: 'fire' }),
+    ];
+    say({ id: 'roll', type: 'damage', rolls }, { origin: { id: 'card' } });
+
+    expect(world.heard).toMatchObject([{ event: 'roll.damage', card: 'card', targets: [BEAR.actor] }]);
+    expect(world.heard[0]?.data['parts']).toEqual([
+      { amount: 9, type: 'slashing', properties: ['mgc'] },
+      { amount: 0, properties: [] },
+    ]);
+  });
+
   test('says which messages not everybody may see', () => {
     say({});
     say({ whisper: ['gm'] });
@@ -267,6 +290,59 @@ describe('dnd5e', () => {
     world.hooks.run('createRegion', { flags: {} });
 
     expect(world.events()).toEqual(['area.placed Actor.merric']);
+  });
+});
+
+describe('applying damage', () => {
+  const bear = { uuid: 'Actor.bear' };
+  const updates = { 'system.attributes.hp.value': 3, 'system.attributes.hp.temp': 0 };
+  const message = createMessage({ uuid: 'ChatMessage.roll' }, { origin: { id: 'card' } });
+
+  /**
+   * Change the Hit Points of the bear.
+   * @param hp - The change
+   * @returns The options, which reach every client
+   */
+  const change = (hp: object): object => {
+    const options = {};
+    world.hooks.run('preUpdateActor', bear, { system: { attributes: { hp } } }, options, 'gm');
+    return options;
+  };
+
+  test('tells every client which message the damage came from', () => {
+    world.hooks.run('dnd5e.preApplyDamage', bear, 7, updates, { originatingMessage: message });
+    const options = change({ value: 3 });
+    world.hooks.run('updateActor', bear, {}, options, 'gm');
+
+    expect(world.heard).toMatchObject([
+      {
+        event: 'damage.applied',
+        subject: 'Actor.bear',
+        card: 'card',
+        data: { message: 'ChatMessage.roll', amount: 7 },
+      },
+    ]);
+    // It is said once, also if the same Hit Points are set again.
+    expect(change({ value: 3 })).toEqual({});
+  });
+
+  test('is not mixed up with other changes', () => {
+    world.hooks.run('dnd5e.preApplyDamage', bear, 7, updates, { originatingMessage: message });
+    world.hooks.run('preUpdateActor', bear, { name: 'Bear' }, {}, 'gm');
+
+    expect(change({ value: 9 })).toEqual({});
+    expect(change({ value: 3 })).not.toEqual({});
+  });
+
+  test('is forgotten if it changes nothing, or comes from no message', () => {
+    world.hooks.run('dnd5e.preApplyDamage', bear, 7, updates, { originatingMessage: message });
+    world.hooks.run('dnd5e.applyDamage', bear, 7, {});
+    expect(change({ value: 3 })).toEqual({});
+
+    world.hooks.run('dnd5e.preApplyDamage', bear, 7, updates, {});
+    const options = change({ value: 3 });
+    world.hooks.run('updateActor', bear, {}, options, 'gm');
+    expect(world.events()).toEqual([]);
   });
 });
 
@@ -363,6 +439,27 @@ describe('midi-qol', () => {
     update({ records: records(...hits) });
 
     expect(world.heard[0]?.data.hit).toBe(hit);
+  });
+
+  test('shows damage on the card, each time it changes, and what depends on something else', () => {
+    const rolls = [
+      { total: 21 },
+      new FakeDamageRoll(9, { type: 'slashing' }),
+      new FakeDamageRoll(4, { type: 'poison', 'midi-qol': { rollType: 'otherDamage' } }),
+    ];
+    const message = createMessage({ rolls }, { midi: { state: { isCritical: true } } });
+    world.hooks.run('updateChatMessage', message, { rolls: [], system: { midi: { damageRollCount: 1 } } });
+    world.hooks.run('updateChatMessage', message, { rolls: [] });
+    world.hooks.run('updateChatMessage', message, { system: { midi: { progress: {} } } });
+
+    expect(world.events()).toEqual(['roll.damage Actor.merric', 'roll.damage Actor.merric']);
+    expect(world.heard[0]?.data).toMatchObject({
+      critical: true,
+      parts: [
+        { amount: 9, type: 'slashing', properties: [] },
+        { amount: 4, type: 'poison', properties: [], apart: true },
+      ],
+    });
   });
 
   test('says nothing at its other changes', () => {
