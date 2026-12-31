@@ -144,10 +144,10 @@ action is one among others. Each has:
 - which attacks it allows, such as one with a different Light weapon
 - whether the damage includes the ability modifier
 
-A `GrantModifier` alters grants instead of adding one. Extra Attack raises the number of attacks of the Attack action; Nick
-offers a second way of using Light's extra attack, which does not cost the Bonus Action. The 2024 grants are in
-`definitions/attack-grants-2024.ts`, and `turn2024` gives each one a region of the turn, so a new feature adds a region
-and leaves the rest as it was.
+Grants are made from rules (`definitions/rules-2024.ts`), whose form is described in [](building-blocks.md). A rule either brings a way to attack, or
+alters what others say about one. Extra Attack answers how many attacks the Attack action allows, and the highest number counts. Nick is a second way of using
+Light's extra attack, which does not cost the Bonus Action. `turn2024` gives each extra attack a region of the turn, so a new feature adds a rule and leaves
+the rest as it was.
 
 Nothing records which feature an extra attack came from, apart from CAT's Cleave. `attributeAttacks` finds every
 explanation that fits all of a round's attacks at once, and leaves the choice open where there are several: "Nick or the

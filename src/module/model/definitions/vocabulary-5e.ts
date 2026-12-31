@@ -18,6 +18,28 @@ const roll = (id: string): { id: string; label: string } => ({ id, label: `MONDA
 
 const HIT_POINTS = 'system.attributes.hp';
 
+/** What attacks can cost. */
+const ATTACK_COSTS = ['action', 'bonusAction', 'reaction', 'none'] as const;
+export type AttackCost = (typeof ATTACK_COSTS)[number];
+
+const ATTACK_MODIFIERS = ['normal', 'onlyIfNegative'] as const;
+/** Whether the damage of an attack includes the ability modifier. */
+export type AttackModifier = (typeof ATTACK_MODIFIERS)[number];
+
+const CAPABILITIES = [
+  // It has mastered a weapon with that property.
+  'cleave',
+  'nick',
+  // It has two weapons with the Light property.
+  'light-weapons',
+  // It has something that costs a Bonus Action.
+  'bonus-action',
+  // It has spell slots, expended or not.
+  'spell-slots',
+] as const;
+/** What an actor's equipment, spells and activities make possible, where that is not a feature. */
+export type Capability = (typeof CAPABILITIES)[number];
+
 /** The vocabulary of the 2024 rules. */
 export const dnd5e2024 = {
   id: '2024',
@@ -114,6 +136,22 @@ export const dnd5e2024 = {
     // What was lost at once, whatever took it.
     { id: 'damage', label: 'MONDARTH-VISUALIZER.Quantity.damage', from: { event: 'amount' } },
   ],
+  questions: [
+    // The ways to make an attack. Each is one that the others are asked about.
+    { id: 'attack.way', combine: 'all' },
+    { id: 'attack.cost', combine: 'mostSpecific', among: ATTACK_COSTS, otherwise: 'none' },
+    // How many attacks each payment allows.
+    { id: 'attack.count', combine: 'highest', otherwise: 1 },
+    // Whether it counts as made with the Attack action.
+    { id: 'attack.inAttackAction', combine: 'mostSpecific', among: [true, false], otherwise: false },
+    // How often it can be made, where its cost does not limit that already.
+    { id: 'attack.limit', combine: 'mostSpecific', among: ['none', 'turn', 'attackAction'], otherwise: 'none' },
+    // Whether its damage includes the ability modifier.
+    { id: 'attack.abilityModifier', combine: 'mostSpecific', among: ATTACK_MODIFIERS, otherwise: 'normal' },
+    // The parts of a turn that not everybody can use.
+    { id: 'turn.part', combine: 'all' },
+  ],
+  capabilities: CAPABILITIES,
   health: HIT_POINTS,
 } as const satisfies Vocabulary;
 

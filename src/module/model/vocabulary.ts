@@ -73,6 +73,23 @@ export interface ValueEntry {
   from: Extract<Operand, { role: string } | { event: string }>;
 }
 
+/** Something that rules answer. */
+export interface QuestionEntry {
+  id: string;
+  /**
+   * What several answers come to:
+   * - `mostSpecific`: one of them, from the rule with the most conditions
+   * - `highest`: the highest number, as they do not add up
+   * - `sum`: their sum
+   * - `all`: every one of them, to choose from
+   */
+  combine: 'mostSpecific' | 'highest' | 'sum' | 'all';
+  /** The answers there can be. Any, if left out. */
+  among?: readonly (string | number | boolean)[];
+  /** The answer if no rule gives one. */
+  otherwise?: string | number | boolean;
+}
+
 /** Everything that a game system has names for. */
 export interface Vocabulary {
   /** What definitions name as their `ruleset`. */
@@ -84,6 +101,9 @@ export interface Vocabulary {
   properties: readonly PropertyEntry[];
   rolls: readonly RollEntry[];
   values?: readonly ValueEntry[];
+  questions?: readonly QuestionEntry[];
+  /** What an actor can have that rules need, where that is not a feature. */
+  capabilities?: readonly string[];
   /** The path of what damage is taken from. */
   health?: string;
 }
@@ -123,8 +143,8 @@ export const budgetIn = (vocabulary: Vocabulary | undefined, resource: string): 
  * @returns A description of each problem, empty if there are none
  */
 export function checkVocabulary(vocabulary: Vocabulary): string[] {
-  const { budgets, activations, resources, events, properties, rolls, values = [] } = vocabulary;
-  const tables = { budgets: [...budgets, ...resources], activations, events, properties, rolls, values };
+  const { budgets, activations, resources, events, properties, rolls, values = [], questions = [] } = vocabulary;
+  const tables = { budgets: [...budgets, ...resources], activations, events, properties, rolls, values, questions };
   const twice = Object.entries(tables).flatMap(([table, entries]) => {
     const ids = entries.map(({ id }) => id);
     return [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))].map(id => `${id} is twice in ${table}`);

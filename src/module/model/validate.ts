@@ -39,7 +39,7 @@ function expressionRoles(expression: Expression): string[] {
  * @param expression - The expression, with any nested in it
  * @returns The IDs of the properties, possibly repeated
  */
-function expressionProperties(expression: Expression): string[] {
+export function expressionProperties(expression: Expression): string[] {
   const read = (operand: Operand): string[] => {
     if ('event' in operand) return [operand.event];
     return 'unlock' in operand ? [operand.unlock] : [];

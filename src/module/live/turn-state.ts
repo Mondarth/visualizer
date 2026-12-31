@@ -1,13 +1,13 @@
 import type { Attribution, AttackWay, ObservedAttack } from '@module/model/attribute-attacks';
 import { attributeAttacks } from '@module/model/attribute-attacks';
-import { attackGrants2024, grantModifiers2024 } from '@module/model/definitions/attack-grants-2024';
 import { accessibleRegions, conditionalRegions2024 } from '@module/model/definitions/turn-2024';
 import { evaluate } from '@module/model/evaluate';
 import type { Activity } from '@module/model/compose';
-import type { Capability, Casting } from '@module/model/grants';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
+import type { Casting } from '@module/model/grants';
+import type { Budget, Capability } from '@module/model/definitions/vocabulary-5e';
 import { budgetEachTurn, budgetFor, eachBudget } from '@module/model/definitions/vocabulary-5e';
-import { grantOptions } from '@module/model/grants';
+import { grantOptions, grantsIn } from '@module/model/grants';
+import { rulesOf } from '@module/model/rules';
 import { multiattackStates } from '@module/model/definitions/multiattack';
 import type { MultiattackPlan } from '@module/model/multiattack';
 import type { MultiattackRun } from './follow-multiattack';
@@ -80,6 +80,9 @@ export interface TurnInput {
   now?: Turn | undefined;
 }
 
+const RULES = rulesOf('2024');
+const GRANTS = grantsIn(RULES);
+
 /** How an attack that belongs to a Multiattack was made. */
 const MULTIATTACK_WAY: AttackWay = { grant: 'multiattack', cost: 'none', abilityModifier: 'normal', verified: true };
 
@@ -132,7 +135,7 @@ export function computeTurnState(input: TurnInput): TurnState {
     return [{ id, turn: `${turn.round}.${turn.combatant}`, ownTurn: inOwnTurn(use), ...attack }];
   };
   const attribute = (observed: ObservedAttack[]): Attribution =>
-    attributeAttacks(observed, { features, budgets: eachBudget(left) }, attackGrants2024, grantModifiers2024);
+    attributeAttacks(observed, { features, budgets: eachBudget(left) }, RULES);
   const attacks = uses.filter(({ id, kind }) => kind === 'attack' && !run?.hosts.has(id)).flatMap(asAttack);
   const attribution = attribute(attacks);
   const waysOf = new Map(attribution.attacks.map(({ id, ways }) => [id, ways]));
@@ -144,7 +147,7 @@ export function computeTurnState(input: TurnInput): TurnState {
   };
   const budgets = eachBudget(spent);
 
-  const options = grantOptions(attackGrants2024, grantModifiers2024, features);
+  const options = grantOptions(RULES, features);
   const allowed = options.find(({ grant }) => grant.id === 'attack-action')?.grant.attacks ?? 1;
   /**
    * Count the attacks made with a grant.
@@ -164,7 +167,7 @@ export function computeTurnState(input: TurnInput): TurnState {
   const counted = !incapacitated && !uncounted && (made.max > 0 || run !== undefined);
 
   const own = attacks.filter(({ ownTurn }) => ownTurn);
-  const extras = attackGrants2024.flatMap(({ id, unlockedBy }): TurnState['extras'] => {
+  const extras = GRANTS.flatMap(({ id, unlockedBy }): TurnState['extras'] => {
     const ways = options.filter(({ grant }) => grant.id === id);
     if (!current || !unlockedBy || ways.length === 0) return [];
     const used = madeWith(id);
@@ -177,8 +180,7 @@ export function computeTurnState(input: TurnInput): TurnState {
       .flatMap(({ data }) => {
         const unlocked = evaluate(unlockedBy.when, { event: data });
         return ways.map(({ grant: { cost }, modifier }) => {
-          const { choice } = modifier ?? {};
-          const chosen = choice ? evaluate(choice.when, { unlock: data }) : true;
+          const chosen = modifier?.when ? evaluate(modifier.when, { unlock: data }) : true;
           const affordable = cost === 'none' || budgets[cost].min < budgets[cost].of;
           if (unlocked === false || chosen === false || !affordable) return false;
           const paid = cost === 'none' || budgets[cost].max < budgets[cost].of;
@@ -324,7 +326,7 @@ function activeNodes(state: TurnState, run: MultiattackRun | undefined): Map<str
   once('surge', budgets.action.of > 1);
 
   const known = new Map(extras.map(extra => [extra.grant, extra]));
-  for (const { id, unlockedBy } of attackGrants2024) {
+  for (const { id, unlockedBy } of GRANTS) {
     if (!unlockedBy) continue;
     const extra = known.get(id);
     active.set(`grant.${id}.${extra?.state ?? 'unavailable'}`, extra?.certainty ?? 'certain');

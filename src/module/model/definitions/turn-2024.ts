@@ -7,12 +7,13 @@ import type {
   Provenance,
   Transition,
 } from '../definition';
-import type { Abilities, AttackGrant, GrantOption } from '../grants';
-import { canUse, grantOptions } from '../grants';
+import type { AttackGrant, GrantOption } from '../grants';
+import { grantOptions, grantsIn } from '../grants';
+import type { Abilities, Scope } from '../rules';
+import { isWithin, rulesOf } from '../rules';
 import type { Localize } from '@module/lib/localize';
 import type { MultiattackPlan } from '../multiattack';
 import { multiattackMachine } from './multiattack';
-import { attackGrants2024, grantModifiers2024 } from './attack-grants-2024';
 import type { Budget } from './vocabulary-5e';
 import { activationsFor, eachBudget } from './vocabulary-5e';
 
@@ -233,7 +234,7 @@ function grantRegion(grant: AttackGrant, options: GrantOption[]): Region {
           op: 'all',
           of: [
             attackWith(grant.id),
-            ...[allows, modifier?.choice?.when].filter((condition): condition is Expression => condition !== undefined),
+            ...[allows, modifier?.when].filter((condition): condition is Expression => condition !== undefined),
           ],
         },
         operations: cost === 'none' ? [] : [spend(cost)],
@@ -286,27 +287,21 @@ const interaction = budget('interaction', text('Interaction'), {
   provenance: rules('XPHB p24, Interacting with Things'),
 });
 
-const extraGrants = attackGrants2024.filter(({ unlockedBy }) => unlockedBy);
+const RULES = rulesOf('2024');
+const extraGrants = grantsIn(RULES).filter(({ unlockedBy }) => unlockedBy);
 
 /** A region of the turn that not everybody can use. */
-export interface ConditionalRegion extends Pick<AttackGrant, 'feature' | 'needs'> {
+export interface ConditionalRegion extends Scope {
   id: string;
   /** Its name. */
   label: string;
 }
 
 /** The regions of the turn that not everybody can use, and what they take, in the order they are drawn in. */
-export const conditionalRegions2024: readonly ConditionalRegion[] = [
-  { id: 'bonus', label: text('BonusAction'), needs: 'bonus-action' },
-  ...extraGrants.map(({ id, label, feature, needs }) => ({
-    id: `grant.${id}`,
-    label,
-    ...(feature !== undefined && { feature }),
-    ...(needs && { needs }),
-  })),
-  { id: 'surge', label: text('ActionSurge'), feature: 'action-surge' },
-  { id: 'slot', label: text('SpellSlot'), needs: 'spell-slots' },
-];
+export const conditionalRegions2024: readonly ConditionalRegion[] = RULES.flatMap(({ label, scope, gives }) => {
+  const part = gives['turn.part'];
+  return part && 'value' in part ? [{ id: String(part.value), label, ...scope }] : [];
+});
 
 /**
  * Find which of the conditional regions an actor can use.
@@ -314,7 +309,7 @@ export const conditionalRegions2024: readonly ConditionalRegion[] = [
  * @returns The IDs of the regions
  */
 export function accessibleRegions(abilities: Abilities): Set<string> {
-  const usable = conditionalRegions2024.filter(region => canUse(region, abilities)).map(({ id }) => id);
+  const usable = conditionalRegions2024.filter(region => isWithin(region, abilities)).map(({ id }) => id);
   // An extra attack that costs a Bonus Action is a use for one.
   const paid = extraGrants.some(({ id, cost }) => cost === 'bonusAction' && usable.includes(`grant.${id}`));
   return new Set(paid ? ['bonus', ...usable] : usable);
@@ -376,8 +371,8 @@ export function turn2024(
     cannotCast: slotBarred = false,
     multiattack,
   } = shown;
-  const options = grantOptions(attackGrants2024, grantModifiers2024, abilities.features).filter(
-    ({ modifier }) => !modifier || canUse(modifier, abilities),
+  const options = grantOptions(RULES, abilities.features).filter(
+    ({ modifier }) => !modifier || isWithin(modifier.scope, abilities),
   );
   const attacks = options.find(({ grant }) => grant.id === 'attack-action')?.grant.attacks ?? 1;
   const region = (id: string, label: string, build: () => Region): Region[] => {

@@ -1,5 +1,6 @@
 import type { Expression, MachineDefinition, Operation } from '@module/model/definition';
 import { generalEvents } from '@module/model/definitions/general-events';
+import type { Rule } from '@module/model/rules';
 import type { Vocabulary } from '@module/model/vocabulary';
 
 /*
@@ -22,8 +23,15 @@ export const threeActions: Vocabulary = {
   properties: [{ id: 'landed', label: 'landed', dependsOn: { role: 'target', path: 'system.guard' } }],
   values: [
     { id: 'force', label: 'the force', from: { event: 'force' } },
+    { id: 'strikes', label: 'the strikes before', from: { role: 'self', path: 'turn.strikes' } },
     { id: 'guard', label: 'the guard', from: { role: 'target', path: 'system.guard' } },
   ],
+  questions: [
+    { id: 'strike.penalty', combine: 'sum', otherwise: 0 },
+    { id: 'strike.cost', combine: 'mostSpecific', otherwise: 1 },
+    { id: 'strike.most', combine: 'highest' },
+  ],
+  capabilities: ['long-arms'],
   rolls: [{ id: 'clash', label: 'clash', bonus: 'system.skills.{ability}' }],
   health: 'system.wounds',
 };
@@ -41,6 +49,43 @@ const efforts = (is: '=' | '>'): Expression => ({
   is,
   right: { value: 0 },
 });
+
+const provenance = { origin: 'rules', ref: 'made up' } as const;
+
+/** Its rules, one of which nobody has without a feature. */
+export const threeActionRules: readonly Rule[] = [
+  {
+    id: 'tiring',
+    label: 'Tiring',
+    about: ['strike'],
+    gives: { 'strike.penalty': { formula: '5 * @strikes' }, 'strike.most': { value: 3 } },
+    provenance,
+  },
+  {
+    id: 'guarded',
+    label: 'Guarded',
+    about: ['strike'],
+    when: { op: 'compare', left: { event: 'landed' }, is: '=', right: { value: false } },
+    gives: { 'strike.penalty': { value: 2 } },
+    provenance,
+  },
+  {
+    id: 'sweep',
+    label: 'Sweep',
+    about: ['strike'],
+    scope: { feature: 'sweep' },
+    gives: { 'strike.cost': { value: 2 }, 'strike.most': { value: 5 } },
+    provenance,
+  },
+  {
+    id: 'long-sweep',
+    label: 'Long Sweep',
+    about: ['strike'],
+    scope: { feature: 'sweep', needs: 'long-arms' },
+    gives: { 'strike.cost': { value: 0 } },
+    provenance,
+  },
+];
 
 /** Its turn. */
 export const threeActionTurn: MachineDefinition = {

@@ -1,7 +1,7 @@
 # Proposal: four building blocks
 
 :::{note}
-A design proposal. Of its order of work, the first step is built. It extends [](event-driven-design.md), whose decisions stand, and comes before any work on the
+A design proposal. Of its order of work, the first three steps are built. It extends [](event-driven-design.md), whose decisions stand, and comes before any work on the
 editor. What it says about the turn was tried: see [](#bb-trial).
 :::
 
@@ -58,18 +58,22 @@ budget with an amount, listed in the vocabulary. *Available* and *spent* follow 
 
 ### Rule
 
-A rule answers a question. It never says when it is asked.
+A rule answers questions. It never says when they are asked. Its answers come together: with Nick, the extra attack is free *and* part of the
+Attack action, and nobody can have one without the other.
 
 ```ts
 interface Rule {
   id: string; // 'nick'
   label: string;
-  /** From the vocabulary, such as `attack.cost`. */
-  answers: QuestionId;
-  /** Who has it: a feature, a weapon, everybody. */
-  scope: Scope;
+  /** What it is about, such as one way to attack. */
+  about: string[]; // ['light']
+  /** Who has it: by a feature, or by what they are able to do. Everybody, if left out. */
+  scope?: { feature?: string; needs?: string };
   when?: Expression;
-  gives: Operand;
+  /** Whether whoever has it chooses each time to use it. */
+  optional?: { limit?: 'turn' };
+  /** Its answers, by the ID of the question. */
+  gives: Record<QuestionId, Operand>; // { 'attack.cost': 'none', 'attack.inAttackAction': true }
   provenance: Provenance;
 }
 ```
@@ -86,8 +90,14 @@ Several rules can answer the same question. Each question says in the vocabulary
 | **Any forbids** | Permission | Whether somebody can act |
 | **All, to choose from** | Options | The ways to make an extra attack |
 
-Much of this exists under other names. `AttackGrant` and `GrantModifier` are rules about attacks, and the GM's exceptions for outside combat are rules
-about permission. They become rules in the same form.
+This part exists for the turn. `model/rules.ts` has the form and answers questions, the vocabulary's `questions` say how answers combine, and
+`definitions/rules-2024.ts` holds the rules: the ways to attack, what alters them, and the parts of the turn that not everybody can use. Rules that
+refer to something unknown, or that contradict each other, are refused as they are registered.
+
+- **An answer says where it comes from**: `ask` returns the rules that gave it. Nothing shows that yet.
+- **Unknown stays unknown**, as for formulas: if it is not known whether a rule applies, neither is the answer.
+- **Not yet**: *lowest* and *any forbids*, which nothing needs so far, and the GM's exceptions for outside combat. Whether somebody can act, the second Action
+  of Action Surge and the one spell with a slot in a turn are still in the chart and in `turn-state.ts`. They follow as the engine runs the turn.
 
 ### Formula
 
@@ -176,7 +186,7 @@ The 2014 rules are the mildest case: a second package of blocks with the same ad
 
 | In the code | Now |
 | --- | --- |
-| `Capability`, `AttackGrant` | Weapon Mastery, spell slots, ability modifiers |
+| `AttackGrant` | Weapon Mastery, the Attack action, ability modifiers. It is now made from the rules, for `attribute-attacks.ts` |
 | `turn-state.ts`, `attribute-attacks.ts` | Read their budgets from the vocabulary, but only from that of 5e |
 | `watcher.ts` | Which events belong to which step of an activity |
 | `compare.ts` | The order of resistance, vulnerability and saves |
