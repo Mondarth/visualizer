@@ -2,6 +2,7 @@ import { mount } from 'svelte';
 
 import ActivityDiagram from '@component/ActivityDiagram.svelte';
 import { accessControl, canView } from '@module/access/access';
+import { holdsCasting } from '@module/dnd5e/hold-casting';
 import { longActionsOf } from '@module/dnd5e/long-action';
 import { translateActivity } from '@module/dnd5e/translate-activity';
 import type { Dnd5eItem } from '@module/dnd5e/types';
@@ -48,7 +49,12 @@ export class ActivityDiagramApp extends SvelteApp {
       [...(this.#item.system.activities ?? [])].map(async activity => ({
         id: activity.uuid,
         name: activity.name,
-        machines: await translateActivity(activity, { ruleset, text: localize, long: longActionsOf(activity) }),
+        machines: await translateActivity(activity, {
+          ruleset,
+          text: localize,
+          long: longActionsOf(activity),
+          held: holdsCasting(),
+        }),
       })),
     );
     return target =>

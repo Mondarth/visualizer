@@ -75,6 +75,18 @@ export function endOf(instance: MachineInstance, definition: MachineDefinition):
 }
 
 /**
+ * Find the final node that a machine ended in.
+ * @param instance - The instance
+ * @param definition - Its definition
+ * @returns Its ID, or `undefined` if it has not surely ended in one
+ */
+function outcomeOf(instance: MachineInstance, definition: MachineDefinition | undefined): string | undefined {
+  if (!definition || endOf(instance, definition) !== 'certain') return undefined;
+  const reached = new Set(instance.possible.map(({ active }) => active[0]));
+  return reached.size === 1 ? [...reached][0] : undefined;
+}
+
+/**
  * Tell whether anything lasts beyond what was done, such as an effect or Concentration.
  * @param run - The run
  * @param definitions - Its definitions
@@ -189,7 +201,11 @@ class Work {
     const shares = (role: Role | undefined, actors: readonly string[]): boolean =>
       role === undefined || (instance.participants[role] ?? []).some(actor => actors.includes(actor));
     const chart = chartOf(definition);
-    const context = contextOf(instance.participants, this.#surroundings, observation?.data);
+    // Of a machine that ended, it can be asked how.
+    const end =
+      'ended' in stimulus ? outcomeOf(stimulus.ended, this.#definitions.get(stimulus.ended.definition)) : undefined;
+    const data = observation?.data ?? (end === undefined ? {} : { outcome: end });
+    const context = contextOf(instance.participants, this.#surroundings, data);
     const triggers = ({ trigger }: Transition): boolean => {
       if (!trigger) return false;
       if ('observation' in stimulus) {

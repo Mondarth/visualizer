@@ -9,12 +9,14 @@ import type { Dnd5eItem } from './types';
  * @param activity - Where to find it
  * @param activity.item - The UUID of its item
  * @param activity.id - Its own ID
- * @param inTurns - Whether it is used in combat. Without turns nothing counts those that it takes
+ * @param when - How it is used
+ * @param when.inTurns - Whether that is in combat. Without turns nothing counts those that it takes
+ * @param when.held - Whether the module makes it wait for the last of them
  * @returns The machines, the source's own first. None, if it is no longer there
  */
 export async function findMachines(
   { item, id }: { item: string; id: string },
-  inTurns = true,
+  { inTurns = true, held = false }: { inTurns?: boolean; held?: boolean } = {},
 ): Promise<MachineDefinition[]> {
   const system = (fromUuidSync(item) as unknown as Dnd5eItem | null)?.system;
   const activity = [...(system?.activities ?? [])].find(known => known.id === id);
@@ -23,5 +25,6 @@ export async function findMachines(
     ruleset: system?.source?.rules === '2014' ? '2014' : '2024',
     text: localize,
     long: inTurns ? longActionsOf(activity) : {},
+    held,
   });
 }

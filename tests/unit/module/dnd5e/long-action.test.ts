@@ -101,3 +101,28 @@ test('offers no choice where there is none', async () => {
   const never = { ...identify, item: { ...item, system: {} } } as Dnd5eActivity;
   expect(await nodes(never)).toEqual(['initial', 'use', 'done', 'long-action', 'concentration-2024']);
 });
+
+test('waits for the last of its turns before anything is spent, if it is made to', async () => {
+  const machines = await translateActivity(identify, {
+    ruleset: '2024',
+    text: english,
+    long: longActionsOf(identify),
+    held: true,
+  });
+  expect(validateDefinitions(machines)).toEqual([]);
+  const [source] = machines;
+  const describer = createDescriber(machines, english);
+  const path = (source?.transitions ?? []).map(({ from, to }) => `${from} → ${to}`);
+  expect(path).toEqual(
+    expect.arrayContaining([
+      'initial → offer',
+      'offer → use.casting',
+      'use.casting → use.ready',
+      'use.casting → failed',
+      'use.ready → use',
+      'offer → ritual.casting',
+    ]),
+  );
+  const completed = source?.transitions.find(({ id }) => id === 'use.completed') ?? expect.fail();
+  expect(describeTransition(completed, describer)).toBe('“Source: action of several turns” ends [it is = complete]');
+});

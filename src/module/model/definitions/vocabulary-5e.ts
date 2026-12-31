@@ -64,6 +64,8 @@ export const dnd5e2024 = {
   ],
   events: [
     ...generalEvents,
+    // Something that takes several turns, of which nothing is spent and nothing comes before the last.
+    { id: 'action.begun', label: event('action-begun') },
     { id: 'roll.attack', label: event('roll-attack') },
     { id: 'roll.save', label: event('roll-save') },
     { id: 'roll.damage', label: event('roll-damage') },
@@ -81,6 +83,8 @@ export const dnd5e2024 = {
     { ...property('hit'), dependsOn: { role: 'target', path: 'system.attributes.ac.value' } },
     property('success'),
     property('ritual'),
+    // How a machine ended.
+    property('outcome'),
     property('grant'),
     property('cost'),
     property('activation'),

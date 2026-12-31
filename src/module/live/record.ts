@@ -73,6 +73,8 @@ export interface RecordedRun {
   /** What was used, from which the charts are made. */
   activity: { item: string; id: string };
   run: Run;
+  /** The ID of the effect that kept it waiting until all its turns were taken. The card is that effect too, until there is one. */
+  casting?: string;
   /** Whether anything that came of it, such as Concentration, still lasts. Absent, if nothing ever did. */
   lasting?: 'ongoing' | 'over';
 }
@@ -118,7 +120,8 @@ const LASTING_KEPT = 20;
  * @returns The latest run of each actor, and those before it that something still lasts of
  */
 export function keepRun<T extends RecordedRun>(runs: readonly T[], run: T): T[] {
-  const isSame = ({ actor, card }: T): boolean => actor === run.actor && card === run.card;
+  const isSame = ({ actor, card, casting }: T): boolean =>
+    actor === run.actor && (card === run.card || (casting !== undefined && casting === run.casting));
   if (runs.some(isSame)) return runs.map(known => (isSame(known) ? run : known));
   const kept = [...runs.filter(({ actor, lasting }) => actor !== run.actor || lasting === 'ongoing'), run];
   const isLatest = (known: T): boolean => kept.findLast(({ actor }) => actor === known.actor) === known;

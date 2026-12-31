@@ -23,7 +23,7 @@
 
   const { lasting, preferences, text, onshown }: Props = $props();
 
-  const { name, title, targets, run, over, longAction } = $derived(lasting);
+  const { name, title, targets, run, over, longAction, held } = $derived(lasting);
   const label = $derived(
     targets.length > 0
       ? text(`${LANG}.Track.LastingOn`, { name, title, targets: targets.join(', ') })
@@ -103,7 +103,7 @@
     {#if longAction?.underway}
       <p>
         {text(`${LANG}.LongAction.Turn`, { name: title, turn: `${longAction.taken}`, of: `${longAction.of}` })}.
-        {text(`${LANG}.LongAction.Early`)}
+        {text(`${LANG}.LongAction.${held ? 'Held' : 'Early'}`)}
       </p>
     {/if}
     <StateDiagram

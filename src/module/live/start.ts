@@ -4,7 +4,7 @@ import type { PlaySource } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
 import { readOutsideRules } from '@module/outside/settings';
-import type { RecordStore, ReportChannel, Source } from './ports';
+import type { Castings, RecordStore, ReportChannel, Source } from './ports';
 import type { TurnReport } from './record';
 import { OUTSIDE } from './record';
 import { Recorder } from './recorder';
@@ -17,6 +17,7 @@ import { Watcher } from './watcher';
  * @param options.store - Holds the records
  * @param options.sources - Observe play on this client
  * @param options.events - Name what happens in play, for charts to follow
+ * @param options.castings - Acts on what is made to wait for its last turn
  * @param options.comparisons - Compare what came of it with what was expected
  */
 export function startLive(options: {
@@ -24,9 +25,10 @@ export function startLive(options: {
   store: RecordStore;
   sources: Source[];
   events: PlaySource[];
+  castings?: Castings;
   comparisons: Comparisons;
 }): void {
-  const { channel, store, sources, events, comparisons } = options;
+  const { channel, store, sources, events, castings, comparisons } = options;
   const recorder = new Recorder(store, readOutsideRules);
   channel.receive((combat, report) => {
     recorder.add(combat, report);
@@ -53,9 +55,13 @@ export function startLive(options: {
   };
   for (const source of sources) source.start(sink);
 
-  const watcher = new Watcher(store, (combat, run) => {
-    recorder.add(combat, { type: 'run', run });
-  });
+  const watcher = new Watcher(
+    store,
+    (combat, run) => {
+      recorder.add(combat, { type: 'run', run });
+    },
+    castings,
+  );
   Hooks.on('deleteCombat', combat => {
     if (combat.id) watcher.leave(combat.id, combat.getFlag(MODULE_ID, 'record')?.runs ?? []);
   });
