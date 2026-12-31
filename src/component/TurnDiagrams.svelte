@@ -110,7 +110,8 @@
   const host = $derived(doing && hostWithin(machine, doing.host));
   const place = $derived(doing?.machine);
   const describer = $derived(createDescriber([machine, reactionChart, ...(machines ?? [])], text));
-  const { focusOnAction, doNotFollow } = $derived(preferences);
+  const { doNotFollow, show } = $derived(preferences);
+  const focused = $derived(show === 'part');
 
   /**
    * Put what is being used into the machine it belongs to.
@@ -121,14 +122,14 @@
   function compose(definition: MachineDefinition, which: LatestUse['machine']): MachineDefinition {
     if (host === undefined || place !== which) {
       // Between the attacks of one Attack action the focus stays on it.
-      const goesOn = focusOnAction && which === 'turn' && turn.active.get(ATTACKING) === 'certain';
+      const goesOn = focused && which === 'turn' && turn.active.get(ATTACKING) === 'certain';
       const action = goesOn ? regionOf(definition, ATTACKING) : undefined;
       return action ? onlyRegion(definition, action) : definition;
     }
     // What was being used can outlast the state it was in.
     if (!definition.nodes.some(({ id }) => id === host)) return definition;
     const nested = nestMachines(definition, { host, label, machines: machines ?? [] });
-    const region = focusOnAction ? regionOf(definition, host) : undefined;
+    const region = focused ? regionOf(definition, host) : undefined;
     return region ? onlyRegion(nested, region) : nested;
   }
 

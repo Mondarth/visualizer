@@ -87,7 +87,7 @@ test('the turns of a combat show as people play, to a player only for their own 
     async ({ hero, foe, player }) => {
       if (!game.ready) throw new Error('Foundry is not ready');
       // The world keeps what an earlier run chose.
-      await game.settings.set('mondarth-visualizer', 'focusOnAction', false);
+      await game.settings.set('mondarth-visualizer', 'show', 'turns');
       await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
       await game.settings.set('mondarth-visualizer', 'holdTime', 3);
       await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
@@ -209,9 +209,9 @@ test('the turns of a combat show as people play, to a player only for their own 
       await expectWithinPanel(diagram.getByText('Attack roll', { exact: true }), diagram.locator('..'));
       await expect(diagram.getByText('Object interaction', { exact: true })).toHaveCount(1);
     }
-    await expect(gmTurns.getByRole('checkbox', { name: 'Do not follow actions' })).toBeInViewport();
+    await expect(gmTurns.getByRole('checkbox', { name: 'Do not scroll automatically' })).toBeInViewport();
     // One user's choice does not change what another sees.
-    await gmTurns.getByRole('checkbox', { name: 'Focus on the current action' }).check();
+    await gmTurns.getByRole('combobox', { name: 'Show' }).selectOption('Only the current part of the turn');
     await expect(
       gmTurns.getByRole('img', { name: 'Action', exact: true }).getByText('Attack roll', { exact: true }),
     ).toBeVisible();

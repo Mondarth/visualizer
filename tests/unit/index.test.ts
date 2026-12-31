@@ -57,6 +57,18 @@ describe('module entry point', () => {
     expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
   });
 
+  test('reports a former display option that cannot be carried over, and goes on', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { game, hooks } = await loadModule({ settings: { 'mondarth-visualizer.trackActivity': true } });
+    game.settings.set.mockRejectedValue(new Error('Not saved'));
+    hooks.run('init');
+    hooks.run('ready');
+    await vi.waitFor(() => {
+      expect(error).toHaveBeenCalledOnce();
+    });
+    expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
+  });
+
   test('writes what happens to the console while hooks are being debugged', async () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
     const { hooks } = await loadModule();

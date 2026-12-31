@@ -303,12 +303,17 @@
       "NoPlayers": "This world has no players."
     },
     "Setting": {
-      "focusOnAction": {
-        "Name": "Focus on the current action",
-        "Hint": "In the Turns window, while something is being used, show only the part of the turn it belongs to, such as the Action. Otherwise the whole turn stays in view."
+      "show": {
+        "Name": "Show",
+        "Hint": "What the Turns window shows. The current part of a turn is shown while something is being used, and the whole turn otherwise. Only what is being used leaves the turns out, in combat and outside it, and lists the effects that last below.",
+        "Choice": {
+          "turns": "Whole turns",
+          "part": "Only the current part of the turn",
+          "activity": "Only what is being used"
+        }
       },
       "doNotFollow": {
-        "Name": "Do not follow actions",
+        "Name": "Do not scroll automatically",
         "Hint": "In the Turns window, leave the diagrams where you scrolled them, instead of keeping the most recent state in view."
       },
       "hideInaccessible": {
@@ -318,10 +323,6 @@
       "holdTime": {
         "Name": "Keep finished diagrams for (seconds)",
         "Hint": "In the Turns window, how long the diagram of something that was used stays once it is over. At 0 it stays until you dismiss it with the X at its top right, or something else is used."
-      },
-      "trackActivity": {
-        "Name": "Track activity",
-        "Hint": "In the Turns window, show only what is being used now, in combat or outside it, and below that the effects that last. The turns are left out."
       }
     },
     "Status": {

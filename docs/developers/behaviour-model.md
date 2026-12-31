@@ -212,7 +212,7 @@ of each actor, and with `keepRun` up to 20 before it that something still lasts 
 - `waitsFor` still decides when a use is over. dnd5e does not tell whether damage was applied or ignored, so a chart alone could wait
   forever.
 - What lasts beyond a combat moves to the record outside combat as that combat is deleted (`Watcher.leave`).
-- **Track activity** shows `LiveView.tracked`, the latest use of each actor, and `LiveView.lasting`. What ended stays in the record until its
+- **Only what is being used** shows `LiveView.tracked`, the latest use of each actor, and `LiveView.lasting`. What ended stays in the record until its
   actor uses something else, so that it can still be shown.
 - **Outside combat** it works the same. An actor that takes no part in a started combat has its uses and runs recorded in the setting
   `mondarth-visualizer.outsideCombat` of the world, in a record like that of a combat, with everything done in the one turn `NO_TURN`.

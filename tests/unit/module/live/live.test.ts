@@ -612,8 +612,8 @@ describe('the diagram of what is being used', () => {
     const { say, game } = createWorld({ items: halberd() });
     start();
     const app = await open();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Focus on the current action' }));
-    expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'focusOnAction', true);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'Only the current part of the turn');
+    expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'show', 'part');
     expect(drawn(await turnDiagram())).toContain('Object interaction');
     say(createMessage());
     const action = await screen.findByRole('img', { name: 'Action' });
@@ -642,7 +642,7 @@ describe('the diagram of what is being used', () => {
     const { say, game } = createWorld({ items: halberd() });
     start();
     const app = await open();
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Focus on the current action' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'Only the current part of the turn');
     say(createMessage());
     await fireEvent.contextMenu(await screen.findByText('Attack roll'));
     await userEvent.click(screen.getByRole('button', { name: /HideChart$/ }));
@@ -660,7 +660,7 @@ describe('the diagram of what is being used', () => {
     await waitFor(() => {
       expect(scrollTo).toHaveBeenCalled();
     });
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Do not follow actions' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Do not scroll automatically' }));
     scrollTo.mockClear();
     say(createMessage());
     await waitFor(async () => {
@@ -862,7 +862,7 @@ describe('tracking activity', () => {
 
   const track = async (holdTime = 1): Promise<void> => {
     await game.settings.set('mondarth-visualizer', 'holdTime', holdTime);
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Track activity' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'Only what is being used');
   };
   const panel = (name: RegExp): HTMLDetailsElement | null | undefined =>
     screen.queryByText(name, { selector: 'summary' })?.closest('details');
@@ -1070,7 +1070,7 @@ describe('what the GM allows outside combat', () => {
     expect(screen.getByText('Outside combat: Actions for each character: 1')).toBeInTheDocument();
     expect(screen.getByText('Merric: 1 of 1 spent')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reset/ })).toBeNull();
-    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Allow' })).toBeNull();
     await app.close();
   });
 

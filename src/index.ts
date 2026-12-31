@@ -3,7 +3,7 @@ import { availablePlaySources } from '@module/events/sources';
 import { log } from '@module/lib/logger';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
-import { registerPreferences } from '@module/live/preferences';
+import { carryOverPreferences, registerPreferences } from '@module/live/preferences';
 import { availableSources } from '@module/live/sources';
 import { startLive } from '@module/live/start';
 import { registerOutsideRules } from '@module/outside/settings';
@@ -18,6 +18,9 @@ Hooks.once('init', () => {
 
 Hooks.once('ready', () => {
   if (game.system.id !== 'dnd5e') return;
+  carryOverPreferences().catch((error: unknown) => {
+    log.error('The former display options could not be carried over.', error);
+  });
   startLive({
     channel: gmChannel,
     store: foundryStore,
