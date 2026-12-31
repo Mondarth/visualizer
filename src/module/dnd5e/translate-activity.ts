@@ -280,14 +280,46 @@ const ritualOffer: MachineNode = {
   waitsFor: { role: 'source', for: 'choice' },
 };
 
-/** What the caster can answer. dnd5e does not ask, so what was used tells which it was. */
-const ritualChoice = [true, false].map((chosen): Transition => ({
-  id: chosen ? 'offer.accepted' : 'offer.declined',
-  from: ritualOffer.id,
-  to: chosen ? 'ritual' : 'use',
-  trigger: { event: 'activity.use', role: 'source' },
-  guard: succeeded('ritual', chosen),
-}));
+/** A way of using an activity. */
+interface Way {
+  id: 'use' | 'ritual';
+  label: string;
+  /** What it takes, if that is several turns. */
+  long: LongAction | undefined;
+  /** What it costs besides the costs of every way. */
+  paid: Operation[];
+}
+
+/** Where casting ends that was not completed. Nothing was spent on it. */
+const FAILED: MachineNode = { id: 'failed', type: 'final', label: `${LANG}.Node.Failed` };
+
+/**
+ * Describe that a way of using an activity is only carried out once all its turns are taken.
+ * @param way - The way
+ * @param way.id - Its ID
+ * @param machine - The ID of the machine that counts the turns
+ * @returns What comes before the way itself, to be begun with the first node
+ */
+function hold({ id }: Way, machine: string): { nodes: [MachineNode, MachineNode]; transitions: Transition[] } {
+  const ended = { event: 'machine.ended', machine, role: 'source' };
+  const outcome = (is: '=' | '!='): Expression => ({
+    op: 'compare',
+    left: { event: 'outcome' },
+    is,
+    right: { value: 'complete' },
+  });
+  return {
+    nodes: [
+      { id: `${id}.casting`, type: 'state', label: `${LANG}.Node.Casting`, entry: [begin(machine)] },
+      { id: `${id}.ready`, type: 'state', label: `${LANG}.Node.Ready` },
+    ],
+    transitions: [
+      { id: `${id}.completed`, from: `${id}.casting`, to: `${id}.ready`, trigger: ended, guard: outcome('=') },
+      { id: `${id}.failed`, from: `${id}.casting`, to: FAILED.id, trigger: ended, guard: outcome('!=') },
+      { id: `${id}.finished`, from: `${id}.ready`, to: id, trigger: { event: 'activity.use', role: 'source' } },
+    ],
+  };
+}
 
 /**
  * Describe a dnd5e activity: what its source does, what happens to each target, the effects that leaves behind, and the
@@ -297,11 +329,12 @@ const ritualChoice = [true, false].map((chosen): Transition => ({
  * @param options.ruleset - The rules it belongs to
  * @param options.text - Provides localized text
  * @param options.long - What it takes, for each way of using it that takes several turns
+ * @param options.held - Whether the module makes it wait for the last of those turns. dnd5e does everything at once
  * @returns The machines, the source's own first
  */
 export async function translateActivity(
   activity: Dnd5eActivity,
-  { ruleset, text, long = {} }: { ruleset: Ruleset; text: Localize; long?: LongActions },
+  { ruleset, text, long = {}, held = false }: { ruleset: Ruleset; text: Localize; long?: LongActions; held?: boolean },
 ): Promise<MachineDefinition[]> {
   const concentration = activity.requiresConcentration;
   const described = DESCRIBED.has(activity.type);
@@ -325,28 +358,49 @@ export async function translateActivity(
     ? [{ do: 'spend', role: 'source', resource: 'spellSlots', amount: { value: 1 } }]
     : [];
   const ritual = ritualCasting(activity);
-  const actions: Record<string, LongAction> = {
-    ...(ritual !== 'only' && long.usual && { [LONG_ACTION]: long.usual }),
-    ...(long.ritual && { [LONG_RITUAL]: long.ritual }),
-  };
-  // Those that nothing but casting for so long needs Concentration for.
-  const casting = Object.keys(actions).filter(id => actions[id]?.concentrates);
-  // Whatever way it is used in begins its Concentration, and takes its time.
-  const using = (id: string, label: string, action: string, paid: Operation[]): MachineNode => ({
-    id,
-    type: 'action',
-    label,
-    entry: [
-      ...paid,
-      ...costs,
-      ...(concentration ? [begin(concentration2024.id)] : []),
-      ...(action in actions ? [begin(action)] : []),
-    ],
-  });
-  const ways = [
-    ...(ritual === 'only' ? [] : [using('use', `${LANG}.Node.Use`, LONG_ACTION, slot)]),
-    ...(ritual ? [using('ritual', `${LANG}.Node.CastRitual`, LONG_RITUAL, [])] : []),
-  ];
+  const ways: Way[] = [];
+  if (ritual !== 'only') ways.push({ id: 'use', label: `${LANG}.Node.Use`, long: long.usual, paid: slot });
+  if (ritual) ways.push({ id: 'ritual', label: `${LANG}.Node.CastRitual`, long: long.ritual, paid: [] });
+  const actions: MachineDefinition[] = [];
+  /** The machines of those that need Concentration for nothing else but doing it for so long. */
+  const casting: string[] = [];
+  const nodes: MachineNode[] = [];
+  const transitions: Transition[] = [];
+  for (const way of ways) {
+    const machine = way.id === 'ritual' ? LONG_RITUAL : LONG_ACTION;
+    if (way.long) {
+      // The spell's own Concentration only begins once it is cast.
+      const concentrates = way.long.concentrates || (held && activity.isSpell === true);
+      actions.push(longAction({ ...way.long, concentrates }, ruleset, machine));
+      if (concentrates) casting.push(machine);
+    }
+    const before = held && way.long ? hold(way, machine) : undefined;
+    nodes.push(...(before?.nodes ?? []), {
+      id: way.id,
+      type: 'action',
+      label: way.label,
+      entry: [
+        ...way.paid,
+        ...costs,
+        ...(concentration ? [begin(concentration2024.id)] : []),
+        ...(way.long && !before ? [begin(machine)] : []),
+      ],
+    });
+    const first = before?.nodes[0].id ?? way.id;
+    if (ritual === 'offered') {
+      // While only watching, nobody asks, so what the caster did tells which it was.
+      transitions.push({
+        id: way.id === 'ritual' ? 'offer.accepted' : 'offer.declined',
+        from: ritualOffer.id,
+        to: first,
+        trigger: { event: before ? 'action.begun' : 'activity.use', role: 'source' },
+        guard: succeeded('ritual', way.id === 'ritual'),
+      });
+    } else transitions.push({ id: 'begin', from: 'initial', to: first });
+    transitions.push(...(before?.transitions ?? []));
+  }
+  if (ritual === 'offered') transitions.push({ id: 'begin', from: 'initial', to: ritualOffer.id });
+  if (held && actions.length > 0) nodes.push(FAILED);
 
   const resolve: Operation[] = hasTarget
     ? [{ do: 'start', machine: target.id, bind: { source: 'source', target: 'target' }, forEach: 'target' }]
@@ -369,7 +423,7 @@ export async function translateActivity(
     nodes: [
       { id: 'initial', type: 'initial', label: '' },
       ...(ritual === 'offered' ? [ritualOffer] : []),
-      ...ways,
+      ...nodes,
       ...(placed
         ? [
             {
@@ -391,10 +445,7 @@ export async function translateActivity(
         : []),
       { id: 'done', type: 'final', label: '' },
     ],
-    transitions: [
-      { id: 'begin', from: 'initial', to: ritual === 'offered' ? ritualOffer.id : (ways[0]?.id ?? 'done') },
-      ...(ritual === 'offered' ? ritualChoice : []),
-    ],
+    transitions,
   };
 
   const next = resolve.length > 0 ? 'resolve' : 'done';
@@ -415,7 +466,7 @@ export async function translateActivity(
     source,
     ...(hasTarget ? [target] : []),
     ...applied.map(({ effect }) => translateEffect(effect, { ruleset, concentration, text })),
-    ...Object.entries(actions).map(([id, action]) => longAction(action, ruleset, id)),
-    ...(concentration ? [concentration2024] : casting.length > 0 ? [longActionConcentration(casting)] : []),
+    ...actions,
+    ...(casting.length > 0 ? [longActionConcentration(casting)] : concentration ? [concentration2024] : []),
   ];
 }

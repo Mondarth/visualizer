@@ -55,7 +55,10 @@ export function runStanding(
 ): { active: Map<string, Activity>; focus?: string } | undefined {
   const active = new Map<string, Activity>();
   // Each target has a run of its own of the same machine, which is drawn once.
+  // What was held for casting is over once the spell has its own.
+  const concentrations = run.instances.filter(({ definition }) => definition === concentration2024.id);
   for (const instance of run.instances) {
+    if (concentrations.slice(0, -1).includes(instance)) continue;
     const nodes = machines.find(({ id }) => id === instance.definition)?.nodes ?? [];
     for (const [node, activity] of activeNodes(instance)) {
       if (!nodes.some(({ id }) => id === node)) continue;

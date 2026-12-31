@@ -964,6 +964,39 @@ describe('tracking activity', () => {
     await app.close();
   });
 
+  test('takes the Action of each turn of an action that waits for the last, before anything is used', async () => {
+    const IDENTIFY = 'Actor.merric.Item.identify';
+    const spell = { ...identify, id: 'cast' };
+    const { combat } = createWorld({ items: { ...items(), [IDENTIFY]: guarded(spell, 'Identify') } });
+    const app = await open();
+    const activity = { item: IDENTIFY, id: 'cast' };
+    const definitions = await findMachines(activity, { held: true });
+    const run = advance(
+      startRun(definitions[0]?.id ?? '', { source: ['Actor.merric'], target: [] }, { definitions }),
+      happens('action.begun', 'Actor.merric', { ritual: false }),
+      { definitions },
+    );
+    const recorded = {
+      actor: 'Actor.merric',
+      card: 'effect',
+      casting: 'effect',
+      round: 1,
+      activity,
+      run,
+      lasting: lastingOf(run, definitions) ?? 'ongoing',
+    };
+    const bite = createUse({ id: 'bite', card: 'bite', combatant: 'bear' });
+    const turns = [{ round: 1, combatant: 'merric' }];
+    const record = { ...emptyRecord(), turns, uses: [bite], runs: [recorded] };
+    await combat.setFlag('mondarth-visualizer', 'record', record);
+    // Unlike one that does not wait, no use shows that the Action of the first turn is spent.
+    expect(await screen.findByText('Identify: turn 1 of 10')).toBeInTheDocument();
+    expect(screen.getByText('Action: spent')).toBeInTheDocument();
+    await track();
+    expect(await screen.findByText(/^Identify: turn 1 of 10\. Only its last turn costs anything/)).toBeInTheDocument();
+    await app.close();
+  });
+
   test('lists what lasts, opens it as something happens to it, and leaves it out after it ended', async () => {
     const { combat } = createWorld({ items: items() });
     const app = await open();

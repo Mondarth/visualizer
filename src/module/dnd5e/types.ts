@@ -53,6 +53,7 @@ export interface Dnd5eItem {
   uuid: string;
   type?: string;
   name: string;
+  img?: string;
   /** `cachedFor` is on a spell that another item's activity casts. */
   flags?: { dnd5e?: { cachedFor?: string } };
   system: {

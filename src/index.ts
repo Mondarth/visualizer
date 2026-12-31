@@ -4,6 +4,7 @@ import { nameOfDocument } from '@module/lib/names';
 import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entries';
 import { remnantsOf } from '@module/dnd5e/concentration';
 import { defencesOf, ruleOf } from '@module/dnd5e/defences';
+import { castings, registerHoldCasting, startHoldingCasting } from '@module/dnd5e/hold-casting';
 import { availablePlaySources } from '@module/events/sources';
 import { log } from '@module/lib/logger';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
@@ -25,6 +26,7 @@ Hooks.once('init', () => {
   log.info('Initializing');
   registerRecords();
   registerOutsideRules();
+  registerHoldCasting();
   registerKeptCases();
   registerMenuEntries();
   registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences(), differences);
@@ -40,6 +42,8 @@ Hooks.once('ready', () => {
     store: foundryStore,
     sources: availableSources(),
     events: availablePlaySources(),
+    castings,
     comparisons,
   });
+  startHoldingCasting();
 });

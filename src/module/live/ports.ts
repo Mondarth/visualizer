@@ -33,3 +33,11 @@ export interface Source {
   isAvailable: () => boolean;
   start: (sink: Sink) => void;
 }
+
+/** Acts on what somebody takes several turns for, if the module makes that wait for the last of them. */
+export interface Castings {
+  /** All its turns are taken, so it is to be used. `actor`: the UUID of whoever does it. `id`: that of its effect. */
+  complete: (actor: string, id: string) => void;
+  /** It failed, or was given up. */
+  end: (actor: string, id: string) => void;
+}

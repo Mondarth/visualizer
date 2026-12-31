@@ -103,6 +103,8 @@ export interface LastingView {
   run: Run;
   /** How far it has got, if it takes several turns. */
   longAction?: Progress;
+  /** Whether it is made to wait for the last of them. */
+  held: boolean;
   /** Whether all of it has ended. */
   over: boolean;
   /** Finds what was unexpected about it. Nothing for a player. */
@@ -191,16 +193,18 @@ function longActionIn(
   actor: string | null,
 ): { view: Progress & { name?: string }; continued: boolean } | undefined {
   const latest = record.turns.findLast(turn => turn.combatant === combatant)?.round;
-  for (const { actor: owner, round, run, activity } of record.runs.toReversed()) {
+  for (const { actor: owner, round, run, activity, card, casting } of record.runs.toReversed()) {
     const progress = owner === actor ? progressOf(run) : undefined;
     if (!progress) continue;
     const { taken, underway, abandoned } = progress;
     // It takes the Action of one turn each round.
     const paid = round + taken - 1 === latest && !abandoned;
     if (!underway && !paid) continue;
+    // The turn it is used in shows that by itself: the first, or the last if it was made to wait for that.
+    const isUsed = casting === undefined ? taken === 1 : record.uses.some(use => use.card === card);
     const item = fromUuidSync(activity.item) as { name?: string } | null;
     const name = canView(item) ? item?.name : undefined;
-    return { view: { ...progress, ...(name !== undefined && { name }) }, continued: paid && taken > 1 };
+    return { view: { ...progress, ...(name !== undefined && { name }) }, continued: paid && !isUsed };
   }
   return undefined;
 }
@@ -275,7 +279,7 @@ export class LiveTurns {
       });
       const { latest } = state;
       const targets = new Map(since.uses.map(use => [use.id, namesOf(use.targets)]));
-      const run = latest && record.runs.find(({ card }) => card === latest.use.card)?.run;
+      const { run, casting } = (latest && record.runs.find(({ card }) => card === latest.use.card)) ?? {};
       const abilities = { features, capabilities };
       const { accessible } = state;
       const cannotCast = state.slot === 'unavailable' || state.slot === 'possible';
@@ -309,7 +313,11 @@ export class LiveTurns {
           marksOn: this.#marksOn,
           ...(longAction && { longAction: longAction.view }),
           ...(latest && {
-            latest: { ...latest, machines: this.#machinesOf(latest.use.combatant, latest.use), ...(run && { run }) },
+            latest: {
+              ...latest,
+              machines: this.#machinesOf(latest.use.combatant, latest.use, { held: casting !== undefined }),
+              ...(run && { run }),
+            },
           }),
           ...(access && { access }),
         },
@@ -355,7 +363,7 @@ export class LiveTurns {
           name: actor?.name ?? '',
           use,
           targets: namesOf(targets),
-          machines: this.#machinesOf(use.combatant, use, false),
+          machines: this.#machinesOf(use.combatant, use, { inTurns: false }),
           marksOn: this.#marksOn,
           ...(run && { run }),
         },
@@ -374,8 +382,8 @@ export class LiveTurns {
     const inside = combatants.flatMap(({ id, name, actor }): UseView[] => {
       const use = combat.uses.findLast(({ combatant }) => combatant === id);
       if (!use || !canView(actor)) return [];
-      const run = combat.runs.find(({ card }) => card === use.card)?.run;
-      const machines = this.#machinesOf(`tracked ${use.combatant}`, use);
+      const { run, casting } = combat.runs.find(({ card }) => card === use.card) ?? {};
+      const machines = this.#machinesOf(`tracked ${use.combatant}`, use, { held: casting !== undefined });
       return [
         { name: name ?? '', use, targets: namesOf(use.targets), machines, marksOn: this.#marksOn, ...(run && { run }) },
       ];
@@ -396,7 +404,7 @@ export class LiveTurns {
     const going = [...combat.uses, ...outside.uses].filter(({ waitsFor }) => waitsFor).map(({ card }) => card);
     const refused = outside.uses.filter(use => use.refused).map(({ card }) => card);
     return [...outside.runs, ...combat.runs].reverse().flatMap((recorded): LastingView[] => {
-      const { actor: uuid, card, activity, round, run, lasting } = recorded;
+      const { actor: uuid, card, activity, round, run, lasting, casting } = recorded;
       if (!lasting || going.includes(card) || refused.includes(card)) return [];
       const actor = fromUuidSync(uuid) as { name?: string } | null;
       const item = fromUuidSync(activity.item) as { name?: string } | null;
@@ -415,9 +423,17 @@ export class LiveTurns {
           name: actor?.name ?? '',
           title: item?.name ?? '',
           targets: namesOf([...new Set(affected)]),
-          machines: this.#machinesOf(`lasting ${id}`, { id: card, activity }, round !== NO_TURN.round),
+          machines: this.#machinesOf(
+            `lasting ${id}`,
+            { id: card, activity },
+            {
+              inTurns: round !== NO_TURN.round,
+              held: casting !== undefined,
+            },
+          ),
           run,
           ...(longAction && { longAction }),
+          held: casting !== undefined,
           over: lasting === 'over',
           marks: machines => this.#marksOn(card, machines),
         },
@@ -443,24 +459,28 @@ export class LiveTurns {
    * @param use - The use
    * @param use.id - Its ID
    * @param use.activity - What was used
-   * @param inTurns - Whether it was used in combat
+   * @param when - How it was used
+   * @param when.inTurns - Whether that was in combat
+   * @param when.held - Whether it was made to wait for the last of its turns
    * @returns The machines, none if the user may not see them or they cannot be found
    */
   #machinesOf(
     place: string,
     { id: used, activity }: Pick<RecordedUse, 'id' | 'activity'>,
-    inTurns = true,
+    { inTurns = true, held = false }: { inTurns?: boolean; held?: boolean } = {},
   ): Promise<readonly MachineDefinition[]> {
     const item = activity && fromUuidSync(activity.item);
     if (!activity || !canView(item)) return NOTHING;
+    // The charts of what waited for its last turn are others.
+    const key = held ? `${used} held` : used;
     const known = this.#activities.get(place);
-    if (known?.used === used) return known.machines;
+    if (known?.used === key) return known.machines;
 
-    const machines = findMachines(activity, inTurns).catch((error: unknown) => {
+    const machines = findMachines(activity, { inTurns, held }).catch((error: unknown) => {
       log.warn('An activity could not be shown.', error);
       return [];
     });
-    this.#activities.set(place, { used, machines });
+    this.#activities.set(place, { used: key, machines });
     return machines;
   }
 

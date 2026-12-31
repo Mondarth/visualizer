@@ -107,6 +107,8 @@ export function longAction(
         guard: { op: 'hasStatus', role: 'source', status: 'incapacitated' },
       },
       { id: 'continued', from: 'between', to: 'acting', trigger: { event: 'turn.start', role: 'source' } },
+      // Whoever does it can stop at any time.
+      { id: 'stopped', from: 'underway', to: 'failed', trigger: { event: 'effect.removed', role: 'source' } },
       {
         id: 'lost',
         from: 'underway',
@@ -142,6 +144,8 @@ export interface Progress {
   of: number;
   /** Whether it still goes on, as far as is known. */
   underway: boolean;
+  /** Whether it is complete, as far as is known. */
+  complete: boolean;
   /** Whether the Action of its last turn may have gone to something else. */
   abandoned: boolean;
 }
@@ -162,6 +166,7 @@ export function progressOf(run: Run): Progress | undefined {
     taken,
     of: taken + left,
     underway: possible.some(({ active }) => active.includes('underway')),
+    complete: possible.some(({ active }) => active.includes('complete')),
     abandoned: trace.some(({ transition }) => transition === 'abandoned'),
   };
 }

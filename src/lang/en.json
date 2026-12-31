@@ -18,6 +18,8 @@
     },
     "Node": {
       "OfferRitual": "Offer ritual casting",
+      "Casting": "Casting, turn by turn",
+      "Ready": "Ready to take effect",
       "CastRitual": "Cast as a ritual",
       "LongAction": "Under way",
       "LongActionTurn": "Taking the turn's Action",
@@ -82,6 +84,7 @@
       "turn-start": "{role}'s turn starts",
       "turn-end": "{role}'s turn ends",
       "activity-use": "{role} uses an activity",
+      "action-begun": "{role} begins an action of several turns",
       "movement": "{role} moves",
       "object-interact": "{role} interacts with an object",
       "area-placed": "area placed",
@@ -107,6 +110,7 @@
       "hit": "hit",
       "success": "saved",
       "ritual": "as a ritual",
+      "outcome": "it is",
       "grant": "made with",
       "cost": "cost",
       "activation": "activation",
@@ -318,6 +322,10 @@
       "NoPlayers": "This world has no players."
     },
     "Setting": {
+      "holdCasting": {
+        "Name": "Make long casting times wait",
+        "Hint": "In combat, whatever takes a minute or longer, such as casting Identify, takes effect and costs its spell slot only once its last turn is taken. It fails, and costs nothing, if the Action goes to something else or Concentration is lost. dnd5e does everything at the start otherwise. A GM has to be connected."
+      },
       "show": {
         "Name": "Show",
         "Hint": "What the Turns window shows. The current part of a turn is shown while something is being used, and the whole turn otherwise. Only what is being used leaves the turns out, in combat and outside it, and lists the effects that last below.",
@@ -420,6 +428,10 @@
     },
     "LongAction": {
       "Turn": "{name}: turn {turn} of {of}",
+      "Held": "Only its last turn costs anything and takes effect.",
+      "Effect": "Casting: {name}",
+      "Begun": "{name} takes {turns} turns. It goes on by itself until you use your Action for something else.",
+      "Already": "{name} is already under way.",
       "Early": "dnd5e does not wait for the last turn: what it costs and does came with the first."
     },
     "Track": {

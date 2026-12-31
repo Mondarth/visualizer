@@ -45,7 +45,8 @@ the combat as people play. For each combatant it shows:
 - For casting that takes a minute or longer, and other actions like it, which turn of how many it is. It takes the Action of
   every turn, and goes on by itself until the combatant uses its Action for something else or loses Concentration. A
   spell with the Ritual tag that is cast without spending a slot counts as a ritual, which takes 10 minutes longer. dnd5e does
-  not wait: it spends the spell slot and applies the effects at the start.
+  not wait: it spends the spell slot and applies the effects at the start, unless the GM
+  [makes it wait](#long-casting-times).
 - The state diagrams of the turn and of the Reaction, with the current states coloured.
 
 ### What is being used
@@ -157,6 +158,21 @@ lists the latter, and can remove them.
 
 For now the module prevents nothing. **What is not allowed is not shown**, for anybody. The rules apply to every actor that takes
 no part in a started combat, also if a GM uses it. A change applies to what is used from then on.
+
+(long-casting-times)=
+
+### Making long casting times wait
+
+A GM can switch on **Make long casting times wait** in Foundry's **Configure Settings**, under Mondarth Visualizer. It is off at first. In
+combat, whatever takes a minute or longer then takes effect, and costs its spell slot, only as its last turn is taken:
+
+- Use the spell as usual, on your own turn. Nothing is spent, and an effect such as *Casting: Identify* shows that you are casting.
+- The casting goes on by itself on each of your turns. On the last one the spell is cast, with the slot you chose at the start and the
+  targets you have by then.
+- It fails, and costs nothing, if you use your Action for something else or lose Concentration. To stop, delete the effect.
+- If the combat ends before that, the spell takes effect at once.
+
+A GM has to be connected as you begin. Outside combat nothing waits.
 
 ### Hiding a state chart
 

@@ -5,9 +5,9 @@ import { log } from '@module/lib/logger';
 import type { MachineDefinition, Wait } from '@module/model/definition';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import { concentration2024 } from '@module/model/definitions/hold-person-2024';
-import { isLongAction } from '@module/model/definitions/long-action';
+import { isLongAction, progressOf } from '@module/model/definitions/long-action';
 import type { Observation, Run } from '@module/model/runtime';
-import type { RecordStore } from './ports';
+import type { Castings, RecordStore } from './ports';
 import type { RecordedRun } from './record';
 import { keepRun, NO_TURN, OUTSIDE } from './record';
 
@@ -38,6 +38,16 @@ function placeOf(actor: string, combat: string | undefined): string {
 }
 
 /**
+ * Tell whether an event is about the effect that keeps charts waiting until all their turns are taken.
+ * @param watched - The charts
+ * @param watched.casting - The ID of that effect
+ * @param observation - The event
+ * @returns Whether it is
+ */
+const isCasting = ({ casting }: Watched, observation: Observation): boolean =>
+  casting !== undefined && String(observation.data['effect']).endsWith(`.${casting}`);
+
+/**
  * Tell whether an event is about a machine, where the actor alone does not say so. An actor can be under several effects,
  * and roll for several things.
  * @param watched - The charts that the machine is one of
@@ -54,12 +64,17 @@ function concerns(watched: Watched, definition: MachineDefinition, observation: 
     // It starts before the card is made, or after it. Either way, a spell does not end the Concentration on itself.
     if (event === 'concentration.start') return !sources.includes(item);
     if (event === 'effect.removed' || event === 'duration.expired') {
+      // The Concentration for casting makes way for that on the spell itself.
+      if (isCasting(watched, observation)) return progressOf(watched.run)?.underway === true;
       return ((data['statuses'] ?? []) as string[]).includes('concentrating') && sources.includes(item);
     }
     return event !== 'roll.save' || data['kind'] === 'concentration';
   }
   // What begins it takes the Action for it, not from it.
-  if (isLongAction(definition.id)) return event !== 'activity.use' || card !== watched.card;
+  if (isLongAction(definition.id)) {
+    if (event === 'effect.removed') return isCasting(watched, observation);
+    return event !== 'activity.use' || card !== watched.card;
+  }
   if (definition.kind === 'effect') {
     return !['effect.removed', 'duration.expired'].includes(event) || sources.includes(definition.id);
   }
@@ -126,6 +141,7 @@ const passTargeting = (run: Run, watched: Watched, surroundings: Surroundings): 
 export class Watcher {
   readonly #store: RecordStore;
   readonly #report: (place: string, run: RecordedRun) => void;
+  readonly #castings: Castings | undefined;
   /** By the place of their record, as they are kept there. */
   readonly #watched = new Map<string, Watched[]>();
   /** Making charts can take a while, and what happens meanwhile has to wait its turn. */
@@ -135,10 +151,12 @@ export class Watcher {
    * Create a watcher.
    * @param store - Holds the runs, for going on after a reload
    * @param report - Told of every change to a run
+   * @param castings - Acts on what is made to wait for its last turn
    */
-  constructor(store: RecordStore, report: (place: string, run: RecordedRun) => void) {
+  constructor(store: RecordStore, report: (place: string, run: RecordedRun) => void, castings?: Castings) {
     this.#store = store;
     this.#report = report;
+    this.#castings = castings;
   }
 
   /**
@@ -171,8 +189,13 @@ export class Watcher {
         this.#watched.delete(combat);
         await this.#open(OUTSIDE);
         for (const run of watched) {
+          // Outside combat nothing takes turns, so it need not wait any longer. As it is used, it begins anew there.
+          if (run.casting !== undefined && progressOf(run.run)?.underway) {
+            this.#castings?.complete(run.actor, run.casting);
+            continue;
+          }
           // Nothing counts the turns of a long action any more, so that is left behind.
-          const definitions = await findMachines(run.activity, false);
+          const definitions = await findMachines(run.activity, { inTurns: false });
           if (lastingOf(run.run, definitions) !== 'ongoing') continue;
           this.#keep(OUTSIDE, { ...run, definitions, round: NO_TURN.round });
         }
@@ -193,10 +216,12 @@ export class Watcher {
     for (const place of places) await this.#open(place);
 
     const own = placeOf(subject, moment?.combat);
+    const resumes = event === 'activity.use' && this.#resume(own, observation);
     const before = this.#watched.get(own)?.findLast(({ actor }) => actor === subject);
     // An attack can be rolled without a card, or several times from one.
     const isNew =
-      event === 'activity.use' ||
+      (event === 'activity.use' && !resumes) ||
+      event === 'action.begun' ||
       (event === 'roll.attack' &&
         (before?.card !== card ||
           before?.run.instances.some(({ trace }) => trace.some(entry => entry.event === 'roll.attack'))));
@@ -216,7 +241,7 @@ export class Watcher {
           concerns(watched, definition, happened) &&
           !(definition.id === concentration2024.id && event === 'effect.removed' && released.has(spell)),
       };
-      const isOurs = event !== 'activity.use' && card === watched.card;
+      const isOurs = event !== 'activity.use' && event !== 'action.begun' && card === watched.card;
       let run = isOurs ? this.#target(watched, observation, surroundings) : watched.run;
       run = advance(run, told, surroundings);
       // Whoever was targeted before the area was placed, or was not, still is.
@@ -226,7 +251,51 @@ export class Watcher {
       if (event === 'effect.removed' && concentrates(watched) && !concentrates({ ...watched, run }))
         released.add(spell);
       if (isChanged) this.#keep(place, { ...watched, run });
+      this.#act(watched, run);
     }
+  }
+
+  /**
+   * Go on with charts that waited until all their turns were taken, as what they are about is used.
+   * @param place - Where they are kept
+   * @param observation - The use
+   * @param observation.subject - Whoever did it
+   * @param observation.card - Its chat card
+   * @param observation.targets - Whom it is aimed at
+   * @param observation.data - What was used
+   * @returns Whether there are such charts
+   */
+  #resume(place: string, { subject, card, targets, data }: Observation): boolean {
+    const watched = this.#watched
+      .get(place)
+      ?.findLast(
+        ({ actor, casting, activity, run: standing }) =>
+          casting !== undefined &&
+          actor === subject &&
+          activity.item === data['item'] &&
+          activity.id === data['activity'] &&
+          standing.instances[0]?.possible.some(({ active }) => active.some(id => id.endsWith('.ready'))),
+      );
+    if (!watched || card === undefined) return false;
+    const { definitions } = watched;
+    const run = assign(watched.run, `${definitions[0]?.id ?? ''}.target`, 'target', targets, { definitions });
+    this.#put(place, { ...watched, card, run });
+    return true;
+  }
+
+  /**
+   * Have done what charts that wait for the last of their turns have come to.
+   * @param before - The charts as they were
+   * @param before.casting - The ID of the effect that keeps them waiting
+   * @param before.actor - The UUID of whoever does it
+   * @param before.run - Their run as it was
+   * @param run - Their run now
+   */
+  #act({ casting, actor, run: before }: Watched, run: Run): void {
+    if (casting === undefined || !progressOf(before)?.underway) return;
+    const progress = progressOf(run);
+    if (progress?.underway) return;
+    this.#castings?.[progress?.complete ? 'complete' : 'end'](actor, casting);
   }
 
   /**
@@ -263,22 +332,32 @@ export class Watcher {
     return run;
   }
 
-  async #begin(place: string, { subject, targets, card, data, moment }: Observation): Promise<void> {
+  async #begin(place: string, { event, subject, targets, card, data, moment }: Observation): Promise<void> {
     const { item, activity: id } = data;
     if (card === undefined || typeof item !== 'string' || typeof id !== 'string') return;
     const activity = { item, id };
-    const definitions = await findMachines(activity, place !== OUTSIDE);
+    const held = event === 'action.begun';
+    const definitions = await findMachines(activity, { inTurns: place !== OUTSIDE, held });
     const [first] = definitions;
     if (!first) return;
     const run = startRun(first.id, { source: [subject], target: targets }, { definitions, hasStatus });
     const round = place === OUTSIDE || !moment ? NO_TURN.round : moment.round;
-    this.#put(place, { actor: subject, card, round, activity, definitions, run });
+    const casting = held && { casting: card };
+    this.#put(place, { actor: subject, card, round, activity, definitions, run, ...casting });
   }
 
   #keep(place: string, watched: Watched): void {
-    const { actor, card, round, activity, definitions, run } = watched;
+    const { actor, card, round, activity, definitions, run, casting } = watched;
     const lasting = lastingOf(run, definitions);
-    const recorded: RecordedRun = { actor, card, round, activity, run, ...(lasting && { lasting }) };
+    const recorded: RecordedRun = {
+      actor,
+      card,
+      round,
+      activity,
+      run,
+      ...(casting !== undefined && { casting }),
+      ...(lasting && { lasting }),
+    };
     this.#put(place, { ...recorded, definitions });
     this.#report(place, recorded);
   }
@@ -290,7 +369,10 @@ export class Watcher {
   async #restore(runs: readonly RecordedRun[] = []): Promise<Watched[]> {
     const watched: Watched[] = [];
     for (const recorded of runs) {
-      const definitions = await findMachines(recorded.activity, recorded.round !== NO_TURN.round);
+      const definitions = await findMachines(recorded.activity, {
+        inTurns: recorded.round !== NO_TURN.round,
+        held: recorded.casting !== undefined,
+      });
       if (definitions.length > 0) watched.push({ ...recorded, definitions });
     }
     return watched;

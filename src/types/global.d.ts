@@ -5,6 +5,7 @@
  * `fvtt-types/configuration` (`SettingConfig`, `FlagConfig`, `ModuleConfig`, `Hooks.HookConfig`).
  * @see https://github.com/League-of-Foundry-Developers/foundry-vtt-types
  */
+import type { Casting } from '@module/dnd5e/hold-casting';
 import type { KeptCase } from '@module/compare/differences';
 import type { View } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
@@ -17,6 +18,7 @@ declare module 'fvtt-types/configuration' {
   }
 
   interface FlagConfig {
+    ActiveEffect: { 'mondarth-visualizer': { casting?: Casting } };
     Actor: { 'mondarth-visualizer': { viewers?: string[] } };
     Item: { 'mondarth-visualizer': { viewers?: string[]; outsideCombat?: Ruling } };
     ChatMessage: { 'mondarth-visualizer': { areaSkipped?: boolean } };
@@ -30,6 +32,11 @@ declare module 'fvtt-types/configuration' {
         item: Item.Implementation,
         options: foundry.applications.ux.ContextMenu.Entry<HTMLElement>[],
       ) => void;
+      /**
+       * Fired by dnd5e on the client that uses an activity, once its user has chosen how and before anything is spent. Returning
+       * `false` cancels the use.
+       */
+      'dnd5e.preActivityConsumption': (activity: object, usage: object, message: object) => boolean;
       /**
        * Fired by dnd5e on the client that used an activity, once its areas are placed. `message` is only data, if no card
        * was made. Returning `false` would stop what follows.
@@ -65,6 +72,7 @@ declare module 'fvtt-types/configuration' {
 
   interface SettingConfig {
     'mondarth-visualizer.outsideCombat': { record?: CombatRecord };
+    'mondarth-visualizer.holdCasting': boolean;
     'mondarth-visualizer.outsideRules': Partial<OutsideRules>;
     'mondarth-visualizer.show': View;
     'mondarth-visualizer.focusOnAction': boolean;

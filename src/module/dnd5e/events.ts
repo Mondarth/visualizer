@@ -7,6 +7,7 @@ import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-
 import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';
 import { watchConcentration } from './concentration';
+import { watchCasting } from './hold-casting';
 import { isRitual } from './ritual';
 import type { Dnd5eActivity, Dnd5eMessage } from './types';
 
@@ -168,6 +169,7 @@ export const dnd5eEvents: PlaySource = {
         data: { ...activityData(message), ...rollData(message) },
       });
     });
+    watchCasting(announce);
     const changed = (
       event: 'damage.taken' | 'healing.received',
       ref: string,

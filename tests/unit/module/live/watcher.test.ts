@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { runStanding } from '@module/dnd5e/activity-standing';
 import { findMachines } from '@module/dnd5e/find-machines';
-import { emptyRecord } from '@module/live/record';
+import { emptyRecord, keepRun } from '@module/live/record';
 import type { CombatRecord, RecordedRun } from '@module/live/record';
 import { Watcher } from '@module/live/watcher';
 import { progressOf } from '@module/model/definitions/long-action';
@@ -53,16 +53,20 @@ function watch(record?: CombatRecord) {
   vi.stubGlobal('fromUuidSync', (uuid: string) => ITEMS[uuid] ?? null);
   const runs = new Map<string, RecordedRun>();
   const report = vi.fn((_place: string, run: RecordedRun) => void runs.set(run.actor, structuredClone(run)));
+  const castings = { complete: vi.fn(), end: vi.fn() };
   const watcher = new Watcher(
     { read: place => (place === 'combat' ? record : undefined), write: () => Promise.resolve() },
     report,
+    castings,
   );
   const after = async (...observations: Observation[]): Promise<string[]> => {
     for (const observation of observations) watcher.hear(observation);
     await new Promise(resolve => setTimeout(resolve, 5));
     const run = runs.get(MERRIC);
     if (!run) return [];
-    const { active } = runStanding(await findMachines(run.activity), run.run) ?? { active: new Map<string, string>() };
+    const { active } = runStanding(await findMachines(run.activity, { held: run.casting !== undefined }), run.run) ?? {
+      active: new Map<string, string>(),
+    };
     return [...active].flatMap(([id, activity]) => {
       const [, machine, node] = id.split('/');
       // Where nothing goes on any more says little.
@@ -71,7 +75,7 @@ function watch(record?: CombatRecord) {
         : [`${machine?.split('.').at(-1) ?? ''} ${node ?? ''}${activity === 'certain' ? '' : '?'}`];
     });
   };
-  return { game, after, runs, report, watcher };
+  return { game, after, runs, report, watcher, castings };
 }
 
 let world: ReturnType<typeof watch>;
@@ -339,7 +343,7 @@ describe('an action of several turns', () => {
     const run = world.runs.get(MERRIC)?.run;
     return run && progressOf(run);
   };
-  const standing = { of: 10, underway: true, abandoned: false };
+  const standing = { of: 10, underway: true, complete: false, abandoned: false };
   const casts = (data: Record<string, unknown> = {}): Observation =>
     uses('identify', [], { data: { item: 'identify', activity: 'use', ritual: false, ...data } });
   /** A world in which it can be read what the actors are under. */
@@ -366,7 +370,7 @@ describe('an action of several turns', () => {
     expect(progress()).toEqual({ ...standing, taken: 9 });
     expect(world.runs.get(MERRIC)?.lasting).toBe('ongoing');
     expect(await world.after(...turn(10))).toEqual(['long-action complete', 'concentration-2024 ended']);
-    expect(progress()).toEqual({ ...standing, taken: 10, underway: false });
+    expect(progress()).toEqual({ ...standing, taken: 10, underway: false, complete: true });
     expect(world.runs.get(MERRIC)?.lasting).toBe('over');
   });
 
@@ -389,7 +393,7 @@ describe('an action of several turns', () => {
     await world.after(happens('turn.end', MERRIC), other('action'));
     expect(progress()).toEqual({ ...standing, taken: 2 });
     await world.after(happens('turn.start', MERRIC, {}, at(3)), other('action'));
-    expect(progress()).toEqual({ taken: 3, of: 10, underway: false, abandoned: true });
+    expect(progress()).toEqual({ taken: 3, of: 10, underway: false, complete: false, abandoned: true });
     expect(world.runs.get(MERRIC)?.lasting).toBe('over');
   });
 
@@ -444,6 +448,103 @@ describe('an action of several turns', () => {
     world.report.mockClear();
     world.watcher.leave('combat', []);
     await world.after();
+    expect(world.report).not.toHaveBeenCalled();
+  });
+});
+
+describe('an action that waits for the last of its turns', () => {
+  const ABLE = { statuses: new Set() };
+  const turnsTo = (last: number): Observation[] =>
+    Array.from({ length: last - 1 }, () => [happens('turn.end', MERRIC), happens('turn.start', MERRIC)]).flat();
+  const begins = (item: string, data: Record<string, unknown> = {}): Observation =>
+    happens(
+      'action.begun',
+      MERRIC,
+      { item, activity: 'use', cost: 'action', ritual: false, ...data },
+      { card: 'effect' },
+    );
+  const removed = happens('effect.removed', MERRIC, {
+    effect: `${MERRIC}.ActiveEffect.effect`,
+    statuses: ['concentrating'],
+    sources: ['slowBless'],
+  });
+  const used = (item: string, targets: string[] = []): Observation =>
+    happens(
+      'activity.use',
+      MERRIC,
+      { item, activity: 'use', cost: 'action', ritual: false },
+      { card: 'card', targets },
+    );
+  beforeEach(() => {
+    vi.stubGlobal('fromUuidSync', (uuid: string) => ITEMS[uuid] ?? ABLE);
+  });
+
+  test('is used once they are taken, and its charts go on from there', async () => {
+    expect(await world.after(begins('slowBless'), ...turnsTo(9))).toEqual(
+      [
+        'use use.casting',
+        'long-action underway',
+        'long-action acting',
+        'concentration-2024 active',
+        'concentration-2024 concentrating',
+      ].map(node => node.replace('use use', 'cast use')),
+    );
+    expect(world.castings.complete).not.toHaveBeenCalled();
+    expect(await world.after(...turnsTo(2))).toEqual(
+      expect.arrayContaining(['cast use.ready', 'long-action complete']),
+    );
+    expect(world.castings.complete).toHaveBeenCalledExactlyOnceWith(MERRIC, 'effect');
+
+    // The effect makes way for the Concentration on the spell itself, before or after the card is made.
+    const after = await world.after(used('slowBless', [BEAR]), removed);
+    expect(after).toEqual(expect.arrayContaining(['target apply', 'concentration-2024 concentrating']));
+    expect(after).not.toContain('concentration-2024 ended');
+    const run = world.runs.get(MERRIC);
+    expect(run).toMatchObject({ card: 'card', casting: 'effect', lasting: 'ongoing' });
+    expect(run?.run.instances[0]?.participants['target']).toEqual([BEAR]);
+    expect(world.castings.end).not.toHaveBeenCalled();
+  });
+
+  test('is kept once in the record, under its card', async () => {
+    await world.after(begins('identify'), ...turnsTo(10), used('identify'));
+    const { calls } = world.report.mock;
+    const kept = calls.reduce<RecordedRun[]>((runs, [, run]) => keepRun(runs, run), []);
+    expect(kept.map(({ card }) => card)).toEqual(['card']);
+  });
+
+  test('takes the longer way as a ritual', async () => {
+    const after = await world.after(begins('identify', { ritual: true }), ...turnsTo(10));
+    expect(after).toEqual(expect.arrayContaining(['use ritual.casting', 'long-action-ritual acting']));
+    expect(world.castings.complete).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['something else takes the Action', happens('activity.use', MERRIC, { cost: 'action' }, { card: 'other' })],
+    ['its effect is removed', removed],
+    ['Concentration is lost', happens('roll.save', MERRIC, { success: false, kind: 'concentration' })],
+  ])('fails as %s', async (_, event) => {
+    const after = await world.after(begins('slowBless'), happens('damage.taken', MERRIC), event);
+    expect(after).toEqual(expect.arrayContaining(['cast failed', 'long-action failed']));
+    expect(world.castings.end).toHaveBeenCalledExactlyOnceWith(MERRIC, 'effect');
+    expect(world.castings.complete).not.toHaveBeenCalled();
+    expect(world.runs.get(MERRIC)?.lasting).toBe('over');
+  });
+
+  test('goes on after a reload', async () => {
+    await world.after(begins('identify'), ...turnsTo(5));
+    const runs = [...world.runs.values()];
+    world = watch({ ...emptyRecord(), runs });
+    vi.stubGlobal('fromUuidSync', (uuid: string) => ITEMS[uuid] ?? ABLE);
+    await world.after(...turnsTo(6));
+    expect(world.castings.complete).toHaveBeenCalledOnce();
+  });
+
+  test('need not wait any longer as the combat ends', async () => {
+    await world.after(begins('slowBless'));
+    world.report.mockClear();
+    world.watcher.leave('combat', []);
+    await world.after();
+    expect(world.castings.complete).toHaveBeenCalledExactlyOnceWith(MERRIC, 'effect');
     expect(world.report).not.toHaveBeenCalled();
   });
 });

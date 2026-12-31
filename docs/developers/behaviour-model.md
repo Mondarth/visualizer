@@ -104,14 +104,33 @@ own machine starts it.
 - **Concentration**: a spell that needs none by itself still does while it is cast. It gets a Concentration that ends with the casting.
   Losing it ends the casting.
 
-This only shows what the rules say. dnd5e spends the spell slot and applies everything at the first use, and does not begin Concentration for
-the casting itself, so it asks for no saves to keep it.
+By itself dnd5e spends the spell slot and applies everything at the first use, and does not begin Concentration for the casting itself, so
+it asks for no saves to keep it. The charts then only show what the rules say.
+
+### Waiting for the last turn
+
+With the world setting `holdCasting`, off by default, the module makes the use wait (`dnd5e/hold-casting.ts`):
+
+1. dnd5e's hook `dnd5e.preActivityConsumption` runs after the user has chosen how to use the activity and before anything is spent. The
+   module cancels the use there and creates an effect, *Casting: …*, that keeps what was chosen in a flag. For a spell the effect has the
+   condition `concentrating`, so dnd5e asks for the saves.
+2. The new effect is announced as `action.begun`, which starts the charts. In this form (`held` in `translateActivity`) the activity's chart
+   has the order of the rules: *Casting, turn by turn*, then *Ready to take effect*, and only then the slot and the effects. It tells by the
+   `outcome` of `machine.ended` whether the casting was completed.
+3. The active GM's client runs the charts, and so decides. Once the casting is complete it marks the effect as such; if it failed, it deletes
+   the effect. Nothing was spent.
+4. The client of the user who began it sees the mark and really uses the activity, with what was chosen. If that user has left, the active GM's
+   client does. The charts go on with that use, and the effect is deleted.
+
+Nothing waits outside combat, in somebody else's turn, without a GM connected, or if another activity brought the use about. If the combat
+ends during the casting, it takes effect at once.
 
 Not covered:
 
 - With Action Surge, another action in the same turn is taken for giving up the casting.
 - Going back to an earlier turn does not undo a turn that was counted.
-- Outside combat there are no turns to count, so nothing is counted there. Casting that is under way as a combat ends is left behind.
+- Outside combat there are no turns to count, so nothing is counted there. Casting that is under way as a combat ends is left behind, unless it
+  was made to wait.
 
 ## Attacks
 
