@@ -2,6 +2,8 @@ import type { Localize } from '@module/lib/localize';
 import { LANG } from '@module/lib/localize';
 import { nestedId } from '@module/model/compose';
 import type { MachineDefinition } from '@module/model/definition';
+import { concentration2024 } from '@module/model/definitions/hold-person-2024';
+import type { ConcentrationFinding } from './concentration';
 import type { DamageFinding, EffectsFinding, Finding, OutcomeFinding, Reason } from './compare';
 
 /** What was found at a state of a chart. */
@@ -98,6 +100,52 @@ function describeEffects(finding: EffectsFinding, words: Words): string[] {
 }
 
 /**
+ * Say what was found of Concentration.
+ * @param finding - What was found
+ * @param words - Finds the words
+ * @returns Both sides
+ */
+function describeConcentration(finding: ConcentrationFinding, words: Words): string[] {
+  const { text, nameOf } = words;
+  const say = (key: string, data?: Record<string, string>): string => text(`${PREFIX}.Concentration.${key}`, data);
+  let expected: string;
+  let actual: string;
+  if (finding.step === 'asked') {
+    const { amount, actual: dc } = finding;
+    expected = say('After', { save: say('Save', { dc: `${finding.expected}` }), amount: `${amount}` });
+    actual = dc === undefined ? say('NoSave') : say('Save', { dc: `${dc}` });
+  } else if (finding.step === 'ended') {
+    expected = say(`Because.${finding.because}`);
+    actual = say(finding.actual ? 'Ended' : 'GoesOn');
+  } else {
+    const left = finding.actual.map(({ target, name }) => say('On', { effect: name, name: nameOf(target) }));
+    expected = say('Cleared');
+    actual = left.join(', ') || say('Nothing');
+  }
+  return [text(`${PREFIX}.Expected`, { value: expected }), text(`${PREFIX}.Actual`, { value: actual })];
+}
+
+/**
+ * Put both sides of a finding into words.
+ * @param finding - What was found
+ * @param words - Finds the words
+ * @returns Both sides
+ */
+function describeSides(finding: Finding, words: Words): string[] {
+  switch (finding.step) {
+    case 'damage':
+      return describeDamage(finding, words);
+    case 'effects':
+      return describeEffects(finding, words);
+    case 'hit':
+    case 'save':
+      return describeOutcome(finding, words);
+    default:
+      return describeConcentration(finding, words);
+  }
+}
+
+/**
  * Say what was found.
  * @param finding - What was found
  * @param words - Finds the words
@@ -105,14 +153,11 @@ function describeEffects(finding: EffectsFinding, words: Words): string[] {
  */
 export function describeFinding(finding: Finding, words: Words): Mark['lines'][number] {
   const { text, nameOf } = words;
-  const { target, step, result, reasons } = finding;
-  const sides =
-    finding.step === 'damage'
-      ? describeDamage(finding, words)
-      : finding.step === 'effects'
-        ? describeEffects(finding, words)
-        : describeOutcome(finding, words);
-  const why = reasons.filter(reason => !SPARED.includes(reason)).map(reason => text(`${PREFIX}.Reason.${reason}`));
+  const { target, step, result } = finding;
+  const reasons: string[] = finding.reasons;
+  const spared: string[] = SPARED;
+  const sides = describeSides(finding, words);
+  const why = reasons.filter(reason => !spared.includes(reason)).map(reason => text(`${PREFIX}.Reason.${reason}`));
   if (result === 'differs') why.push(text(`${PREFIX}.NoReason`));
   if (result === 'unknown') why.unshift(text(`${PREFIX}.Unknown`));
   return { label: text(`${PREFIX}.Step.${step}`, { name: nameOf(target) }), value: [...sides, ...why].join(' · ') };
@@ -130,9 +175,10 @@ export function marksOf(
   machines: readonly MachineDefinition[],
   words: Words,
 ): Map<string, Mark> {
-  const chart = machines.find(({ id }) => id === `${machines[0]?.id ?? ''}.target`);
   const marks = new Map<string, Mark>();
   for (const finding of findings) {
+    const machine = 'chart' in finding ? concentration2024.id : `${machines[0]?.id ?? ''}.target`;
+    const chart = machines.find(({ id }) => id === machine);
     const node = finding.nodes.find(name => chart?.nodes.some(({ id }) => id === name));
     if (!chart || node === undefined) continue;
     const place = nestedId(chart.id, node);

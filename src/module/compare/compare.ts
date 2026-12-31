@@ -1,3 +1,4 @@
+import type { ConcentrationFinding } from './concentration';
 import type { DamagePart, DamageTrait, Defences, Evidence } from './evidence';
 
 /** What a module that automates play decided about one target. What it did not decide is left out. */
@@ -89,7 +90,7 @@ export interface EffectsFinding extends Found {
   actual: string[];
 }
 
-export type Finding = OutcomeFinding | DamageFinding | EffectsFinding;
+export type Finding = OutcomeFinding | DamageFinding | EffectsFinding | ConcentrationFinding;
 
 const PHYSICAL = ['bludgeoning', 'piercing', 'slashing'];
 const HEALING = ['healing', 'temphp', 'maximum'];

@@ -5,6 +5,7 @@ import type { DamagePart } from '@module/compare/evidence';
 import type { DomainEvent } from '@module/model/definition';
 import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';
+import { watchConcentration } from './concentration';
 import type { Dnd5eActivity, Dnd5eMessage } from './types';
 
 /** The chat messages that show something happening, by type. */
@@ -174,6 +175,7 @@ export const dnd5eEvents: PlaySource = {
       changed('healing.received', 'dnd5e.healActor', actor.uuid, total);
     });
     watchAppliedDamage(announce);
+    watchConcentration(announce);
     watchTargeting(announce);
     Hooks.on('createRegion', region => {
       const flags = region.flags as { dnd5e?: { item?: string } };

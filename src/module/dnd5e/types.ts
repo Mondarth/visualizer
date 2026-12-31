@@ -104,7 +104,10 @@ export interface Dnd5eMessage {
     type?: string;
     /** On damage: what of the target's traits the attacker ignores or weakens. */
     applicationOptions?: { downgrade?: Iterable<string>; ignore?: Partial<Record<string, Iterable<string>>> };
+    /** The ID of the effect that shows the Concentration it began. */
     concentration?: string | null;
+    /** On `prompt`: what is asked for. */
+    buttons?: { type: string; dc?: number | null }[];
     deltas?: { actor?: { keyPath: string }[] } | null;
     effects?: string[];
     mastery?: string | null;
@@ -155,13 +158,23 @@ export interface Dnd5eActor {
   getRollData?: () => Record<string, unknown>;
   effects: Iterable<{
     id: string;
+    uuid: string;
+    name?: string;
+    active?: boolean;
+    statuses?: ReadonlySet<string>;
     origin: string | null;
-    system: { origin?: { message?: string | null } | null };
+    system: { origin?: { message?: string | null; effect?: string | null } | null };
     _stats: { duplicateSource?: string | null };
   }>;
   system: {
     attributes?: {
-      hp?: { value?: number | null; max?: number | null; dt?: number | null };
+      hp?: {
+        value?: number | null;
+        max?: number | null;
+        effectiveMax?: number | null;
+        temp?: number | null;
+        dt?: number | null;
+      };
       ac?: { value?: number | null };
     };
     /** Immunity, resistance and vulnerability to damage, and what is added to it, as formulas by type. */

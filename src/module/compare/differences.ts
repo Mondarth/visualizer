@@ -10,10 +10,10 @@ import type { Mark } from './marks';
 import { describeFinding } from './marks';
 
 /** A case that the GM saved, to look into later. */
-export interface KeptCase extends Case {
+export type KeptCase = Case & {
   /** The versions of what it happened with, by name. */
   versions: Record<string, string>;
-}
+};
 
 /** A case in words. */
 export interface Difference {
@@ -70,7 +70,14 @@ function versionsNow(): Record<string, string> {
  */
 export function reportOf(known: KeptCase, text: Localize): string {
   const { item, findings, versions } = known;
-  const targets = [...new Set(findings.map(({ target }) => target))];
+  const targets = [
+    ...new Set(
+      findings.flatMap(finding => [
+        finding.target,
+        ...(finding.step === 'cleared' ? finding.actual.map(({ target }) => target) : []),
+      ]),
+    ),
+  ];
   const nameOf = (uuid: string): string => text(`${PREFIX}.Report.Target`, { number: `${targets.indexOf(uuid) + 1}` });
   const lines = findings.map(finding => describeFinding(finding, { text, nameOf, typeOf: damageTypeName }));
   return [

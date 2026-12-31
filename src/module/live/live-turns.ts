@@ -98,6 +98,8 @@ export interface LastingView {
   run: Run;
   /** Whether all of it has ended. */
   over: boolean;
+  /** Finds what was unexpected about it. Nothing for a player. */
+  marks: (machines: readonly MachineDefinition[]) => ReadonlyMap<string, Mark>;
 }
 
 /** What the GM allows outside combat. */
@@ -383,6 +385,7 @@ export class LiveTurns {
           machines: this.#machinesOf(`lasting ${id}`, { id: card, activity }),
           run,
           over: lasting === 'over',
+          marks: machines => this.#marksOn(card, machines),
         },
       ];
     });

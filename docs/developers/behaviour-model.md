@@ -111,6 +111,8 @@ console while `CONFIG.debug.hooks` is on.
 | `movement`                                           | `moveToken`                                                            |
 | `effect.applied`, `effect.removed`                   | An active effect on an actor is created, deleted, or turned on or off  |
 | `status.gained`, `concentration.start`               | The statuses of an effect as it is applied                             |
+| `concentration.damaged` | `updateActor`, with the Hit Points before, which dnd5e adds to the change |
+| `save.requested` | dnd5e's and midi-qol's messages that ask for a save for Concentration |
 | `duration.expired`                                   | An effect is marked as expired, or deleted with no time left           |
 | `activity.use`, `roll.attack`, `roll.save`           | dnd5e's chat messages. With midi-qol, attacks are read from the card   |
 | `damage.taken`, `healing.received`                   | `dnd5e.damageActor`, `dnd5e.healActor`                                 |

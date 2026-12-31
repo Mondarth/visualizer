@@ -88,6 +88,8 @@
       "effect-removed": "effect removed",
       "status-gained": "{role} gains a status",
       "concentration-start": "{role} concentrates on something else",
+      "concentration-damaged": "{role} is damaged while concentrating",
+      "save-requested": "a save is asked for",
       "machine-ended": "“{machine}” ends",
       "duration-expired": "duration expires"
     },
@@ -417,7 +419,10 @@
         "hit": "{name}, attack",
         "save": "{name}, save",
         "damage": "{name}, damage",
-        "effects": "{name}, effects"
+        "effects": "{name}, effects",
+        "asked": "{name}, Concentration",
+        "ended": "{name}, Concentration",
+        "cleared": "{name}, Concentration"
       },
       "Expected": "expected {value}",
       "Actual": "actually {value}",
@@ -436,6 +441,20 @@
       "Roll": {
         "hit": "{total} against AC {against}",
         "save": "{total} against DC {against}"
+      },
+      "Concentration": {
+        "Save": "a save against DC {dc}",
+        "After": "{save} after {amount} damage",
+        "NoSave": "no save asked for",
+        "Because": {
+          "failed": "its end after a failed save",
+          "dropped": "its end at 0 Hit Points"
+        },
+        "Ended": "it ended",
+        "GoesOn": "it goes on",
+        "Cleared": "its effects to end with it",
+        "Nothing": "nothing left",
+        "On": "still {effect} on {name}"
       },
       "OtherDc": "rolled against DC {dc}",
       "Trait": {
@@ -456,6 +475,7 @@
         "traits": "the target has traits that are only described in words",
         "modifier": "the target's modifier is not a fixed number",
         "autoHit": "a critical hit can hit whatever the Armor Class",
+        "waived": "the save was left out on purpose, such as by a setting",
         "choice": "a condition, a choice or a macro decides over it"
       }
     },

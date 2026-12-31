@@ -63,6 +63,10 @@ export type DomainEvent =
   | 'healing.received'
   | 'status.gained'
   | 'concentration.start'
+  /** Whoever concentrates lost Hit Points. */
+  | 'concentration.damaged'
+  /** Somebody is asked for a save to keep Concentration. */
+  | 'save.requested'
   | 'effect.applied'
   | 'effect.removed'
   | 'machine.ended'
