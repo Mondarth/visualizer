@@ -39,7 +39,7 @@ export interface Observation {
 export interface Configuration {
   /** The IDs of the active nodes, with all that enclose them, in the order of the definition. */
   active: string[];
-  /** What the machine keeps count of by itself, such as `self.turn.attacks`. `null`, if that is not known. */
+  /** What the machine keeps count of by itself, such as `self/turn/attacks`. `null`, if that is not known. */
   values: Record<string, unknown>;
 }
 
