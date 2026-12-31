@@ -195,6 +195,13 @@ describe('dnd5e', () => {
     ]);
   });
 
+  test('keeps to the card of an activity that another one led to', () => {
+    // CPR uses an activity for each dart of Magic Missile, and each names the card before it.
+    say({ id: 'dart' }, { origin: { id: 'card' } });
+
+    expect(world.heard[0]).toMatchObject({ event: 'activity.use', card: 'dart' });
+  });
+
   test('says nothing of the turn outside combat', () => {
     world = watch({ started: false });
     say({});
