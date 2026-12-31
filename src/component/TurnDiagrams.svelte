@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
 
   import { createDescriber } from '@module/diagram/describe';
-  import { activityStanding, runStanding } from '@module/dnd5e/activity-standing';
+  import { activityStanding, runStanding, waysNotTaken, withoutWays } from '@module/dnd5e/activity-standing';
   import type { Info } from '@module/dnd5e/read-fact';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
@@ -105,11 +105,13 @@
   });
 
   // Taken apart, so that a diagram is laid out again only if what it consists of changes.
-  const machines = $derived(doing?.machines);
+  const all = $derived(doing?.machines ?? []);
+  const notTaken = $derived(waysNotTaken(all, doing?.run));
+  const machines = $derived(withoutWays(all, notTaken));
   const label = $derived(doing?.label ?? '');
   const host = $derived(doing && hostWithin(machine, doing.host));
   const place = $derived(doing?.machine);
-  const describer = $derived(createDescriber([machine, reactionChart, ...(machines ?? [])], text));
+  const describer = $derived(createDescriber([machine, reactionChart, ...all], text));
   const { doNotFollow, show } = $derived(preferences);
   const focused = $derived(show === 'part');
 
@@ -128,7 +130,7 @@
     }
     // What was being used can outlast the state it was in.
     if (!definition.nodes.some(({ id }) => id === host)) return definition;
-    const nested = nestMachines(definition, { host, label, machines: machines ?? [] });
+    const nested = nestMachines(definition, { host, label, machines });
     const region = focused ? regionOf(definition, host) : undefined;
     return region ? onlyRegion(nested, region) : nested;
   }

@@ -88,6 +88,31 @@ Waiting for an event that comes by itself, such as the end of a turn, is an ordi
 Another module can also stop an activity to ask something its definition knows nothing of, such as whether to use Savage
 Attacker. A running `MachineInstance` therefore lists everybody it is `waiting` for apart from its active states.
 
+## Actions of several turns
+
+Casting for a minute takes the Magic action on each of the caster's turns, and Concentration throughout. The machine `long-action`
+(`definitions/long-action.ts`) stands for that and for anything else whose activation has `paysEachTurn` in the vocabulary. The activity's
+own machine starts it.
+
+- **Length**: the activation's time divided by the game's round, both read from the configuration of dnd5e and Foundry. With a round of
+  6 seconds a minute is 10 turns.
+- **Rituals**: 10 minutes longer, and no spell slot. A spell with the Ritual tag that would take a slot begins in the state *Offer ritual
+  casting*, which waits for the caster's choice, and has a chart for each way. While the module only watches, what the caster did answers it:
+  dnd5e does not ask, so a use that cost nothing was a ritual (`dnd5e/ritual.ts`). Once the module acts, it can put the question itself.
+- **Turns**: each `turn.start` of the actor counts as going on with it, as nobody has to say so. It is complete as the Action of the last
+  turn is taken. Anything else that takes the Action in one of those turns ends it.
+- **Concentration**: a spell that needs none by itself still does while it is cast. It gets a Concentration that ends with the casting.
+  Losing it ends the casting.
+
+This only shows what the rules say. dnd5e spends the spell slot and applies everything at the first use, and does not begin Concentration for
+the casting itself, so it asks for no saves to keep it.
+
+Not covered:
+
+- With Action Surge, another action in the same turn is taken for giving up the casting.
+- Going back to an earlier turn does not undo a turn that was counted.
+- Outside combat there are no turns to count, so nothing is counted there. Casting that is under way as a combat ends is left behind.
+
 ## Attacks
 
 Taking the Attack action and making an attack are different things: with a weapon in each hand, or with one two-handed

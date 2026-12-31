@@ -42,6 +42,10 @@ the combat as people play. For each combatant it shows:
 - The **attacks left** in an Attack action that has begun, and the **extra attacks** that can be made, or were, such as
   those of Cleave or Polearm Master.
 - What was used since the combatant's turn began, what each attack can have been made with, and who a use is waiting for.
+- For casting that takes a minute or longer, and other actions like it, which turn of how many it is. It takes the Action of
+  every turn, and goes on by itself until the combatant uses its Action for something else or loses Concentration. A
+  spell with the Ritual tag that is cast without spending a slot counts as a ritual, which takes 10 minutes longer. dnd5e does
+  not wait: it spends the spell slot and applies the effects at the start.
 - The state diagrams of the turn and of the Reaction, with the current states coloured.
 
 ### What is being used

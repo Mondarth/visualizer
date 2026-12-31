@@ -244,7 +244,7 @@ describe('a turn', () => {
 
     const once = follow(acting, all, attack);
     expect(only(once, 'action')).toEqual(['action.attacking']);
-    expect(once.instances[0]?.possible[0]?.values).toMatchObject({ 'self.turn.actions': 0, 'self.turn.attacks': 1 });
+    expect(once.instances[0]?.possible[0]?.values).toMatchObject({ 'self/turn/actions': 0, 'self/turn/attacks': 1 });
 
     const twice = follow(once, all, attack);
     expect(only(twice, 'action')).toEqual(['action.spent']);
@@ -366,10 +366,10 @@ describe('any machine', () => {
       ),
     );
     const values = (now: Run): unknown => now.instances[0]?.possible[0]?.values;
-    expect(values(run)).toEqual({ 'self.turn.count': 2 });
+    expect(values(run)).toEqual({ 'self/turn/count': 2 });
     const after = follow(run, all, happens('activity.use', MERRIC));
-    expect(values(after)).toEqual({ 'self.turn.count': 11 });
-    expect(values(follow(after, all, happens('activity.use', MERRIC)))).toEqual({ 'self.turn.count': null });
+    expect(values(after)).toEqual({ 'self/turn/count': 11 });
+    expect(values(follow(after, all, happens('activity.use', MERRIC)))).toEqual({ 'self/turn/count': null });
   });
 
   test('reads its actor, but not several at once', () => {

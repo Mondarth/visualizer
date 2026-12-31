@@ -1,5 +1,6 @@
 import { localize } from '@module/lib/localize';
 import type { MachineDefinition } from '@module/model/definition';
+import { longActionsOf } from './long-action';
 import { translateActivity } from './translate-activity';
 import type { Dnd5eItem } from './types';
 
@@ -8,11 +9,19 @@ import type { Dnd5eItem } from './types';
  * @param activity - Where to find it
  * @param activity.item - The UUID of its item
  * @param activity.id - Its own ID
+ * @param inTurns - Whether it is used in combat. Without turns nothing counts those that it takes
  * @returns The machines, the source's own first. None, if it is no longer there
  */
-export async function findMachines({ item, id }: { item: string; id: string }): Promise<MachineDefinition[]> {
+export async function findMachines(
+  { item, id }: { item: string; id: string },
+  inTurns = true,
+): Promise<MachineDefinition[]> {
   const system = (fromUuidSync(item) as unknown as Dnd5eItem | null)?.system;
   const activity = [...(system?.activities ?? [])].find(known => known.id === id);
   if (!activity) return [];
-  return translateActivity(activity, { ruleset: system?.source?.rules === '2014' ? '2014' : '2024', text: localize });
+  return translateActivity(activity, {
+    ruleset: system?.source?.rules === '2014' ? '2014' : '2024',
+    text: localize,
+    long: inTurns ? longActionsOf(activity) : {},
+  });
 }

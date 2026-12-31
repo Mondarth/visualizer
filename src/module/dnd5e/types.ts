@@ -21,7 +21,8 @@ export interface Dnd5eActivity {
   uuid: string;
   type: string;
   name: string;
-  consumption: { targets: { type: string; target: string; value: string }[] };
+  /** `spellSlot`: whether it takes one, where a spell of its kind does. */
+  consumption: { targets: { type: string; target: string; value: string }[]; spellSlot?: boolean };
   requiresSpellSlot: boolean;
   requiresConcentration: boolean;
   /** The type of the area is empty or missing, if there is none. */
@@ -34,7 +35,12 @@ export interface Dnd5eActivity {
     level?: { min?: number | null; max?: number | null };
   }[];
   labels: { damages?: { formula?: string; damageType: string | null }[] };
-  activation?: { type: string | null };
+  /** What it belongs to. */
+  item?: Dnd5eItem;
+  /** Whether it belongs to a spell. */
+  isSpell?: boolean;
+  /** `value` is how many of a unit of time it takes. */
+  activation?: { type: string | null; value?: number | null };
   /** On `attack` activities. */
   attack?: { type: { value: string } };
   /** On `save` activities. */
@@ -47,7 +53,12 @@ export interface Dnd5eItem {
   uuid: string;
   type?: string;
   name: string;
+  /** `cachedFor` is on a spell that another item's activity casts. */
+  flags?: { dnd5e?: { cachedFor?: string } };
   system: {
+    properties?: ReadonlySet<string>;
+    /** On spells: how it is cast, such as `spell` or `ritual`. */
+    method?: string;
     activities?: Iterable<Dnd5eActivity> & { size: number };
     source?: { rules?: string };
     identifier?: string;
@@ -108,7 +119,8 @@ export interface Dnd5eMessage {
     concentration?: string | null;
     /** On `prompt`: what is asked for. */
     buttons?: { type: string; dc?: number | null }[];
-    deltas?: { actor?: { keyPath: string }[] } | null;
+    /** What using it cost. That of items is by their ID. */
+    deltas?: { actor?: { keyPath: string }[]; item?: Record<string, unknown> } | null;
     effects?: string[];
     mastery?: string | null;
     mode?: string | null;

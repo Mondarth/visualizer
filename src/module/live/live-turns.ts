@@ -16,6 +16,8 @@ import { nameOfDocument } from '@module/lib/names';
 import { log } from '@module/lib/logger';
 import type { MachineDefinition } from '@module/model/definition';
 import { reaction2024, reactionIncapacitated2024, turn2024 } from '@module/model/definitions/turn-2024';
+import type { Progress } from '@module/model/definitions/long-action';
+import { progressOf } from '@module/model/definitions/long-action';
 import type { Fact } from '@module/model/facts';
 import type { Budget } from '@module/model/definitions/vocabulary-5e';
 import { eachBudget } from '@module/model/definitions/vocabulary-5e';
@@ -30,7 +32,7 @@ import { marksOf } from '@module/compare/marks';
 import { damageTypeName } from '@module/dnd5e/defences';
 import type { RecordStore } from './ports';
 import type { CombatRecord, RecordedSpending, RecordedUse } from './record';
-import { emptyRecord, OUTSIDE, sinceLatestTurn } from './record';
+import { emptyRecord, NO_TURN, OUTSIDE, sinceLatestTurn } from './record';
 import type { LatestUse, TurnState } from './turn-state';
 import { computeTurnState } from './turn-state';
 
@@ -53,6 +55,8 @@ export interface CombatantView {
     /** Where they stand, if somebody is there to run them. */
     run?: Run;
   };
+  /** The action that it is taking several turns for. Without a name, if this user may not know it. */
+  longAction?: Progress & { name?: string };
   /** The machine of its turn, with only what it can use. The same object for as long as that stays the same. */
   machine: MachineDefinition;
   /** That with what it cannot use, too. */
@@ -97,6 +101,8 @@ export interface LastingView {
   machines: Promise<readonly MachineDefinition[]>;
   /** Where they stand. */
   run: Run;
+  /** How far it has got, if it takes several turns. */
+  longAction?: Progress;
   /** Whether all of it has ended. */
   over: boolean;
   /** Finds what was unexpected about it. Nothing for a player. */
@@ -171,6 +177,34 @@ function highest(spending: RecordedSpending[]): Partial<Record<Budget, number>> 
 const namesOf = (uuids: readonly string[]): string[] =>
   game.user?.isGM ? uuids.flatMap(uuid => (fromUuidSync(uuid) as { name?: string } | null)?.name ?? []) : [];
 
+/**
+ * Find the action that a combatant is taking several turns for.
+ * @param record - The record of the combat
+ * @param combatant - The ID of the combatant
+ * @param actor - The UUID of its actor
+ * @returns What to show of it, and whether it took the Action of the latest turn after having begun in an earlier one. Nothing,
+ * if there is none, or it was over before that turn
+ */
+function longActionIn(
+  record: CombatRecord,
+  combatant: string,
+  actor: string | null,
+): { view: Progress & { name?: string }; continued: boolean } | undefined {
+  const latest = record.turns.findLast(turn => turn.combatant === combatant)?.round;
+  for (const { actor: owner, round, run, activity } of record.runs.toReversed()) {
+    const progress = owner === actor ? progressOf(run) : undefined;
+    if (!progress) continue;
+    const { taken, underway, abandoned } = progress;
+    // It takes the Action of one turn each round.
+    const paid = round + taken - 1 === latest && !abandoned;
+    if (!underway && !paid) continue;
+    const item = fromUuidSync(activity.item) as { name?: string } | null;
+    const name = canView(item) ? item?.name : undefined;
+    return { view: { ...progress, ...(name !== undefined && { name }) }, continued: paid && taken > 1 };
+  }
+  return undefined;
+}
+
 const WORDS: Words = { text: localize, nameOf: nameOfDocument, typeOf: damageTypeName };
 
 /** Shows the turns of the combat being viewed and what is done outside it, from their records and nothing else. */
@@ -226,8 +260,10 @@ export class LiveTurns {
       const plan = multiattackOf(actor as unknown as Dnd5eActor);
       const incapacitated = incapacityOf(actor as unknown as Dnd5eActor) !== undefined;
       const current = combat.combatant?.id === id;
+      const longAction = longActionIn(record, id, actor.uuid);
       const state = computeTurnState({
         uses: since.uses,
+        continued: longAction?.continued ? 'action' : undefined,
         features,
         recorded: highest(record.spending.filter(spending => spending.combatant === id)),
         capabilities,
@@ -271,6 +307,7 @@ export class LiveTurns {
           reactionMachine: incapacitated ? reactionIncapacitated2024 : reaction2024,
           inform: fact => readFact(fact, context),
           marksOn: this.#marksOn,
+          ...(longAction && { longAction: longAction.view }),
           ...(latest && {
             latest: { ...latest, machines: this.#machinesOf(latest.use.combatant, latest.use), ...(run && { run }) },
           }),
@@ -318,7 +355,7 @@ export class LiveTurns {
           name: actor?.name ?? '',
           use,
           targets: namesOf(targets),
-          machines: this.#machinesOf(use.combatant, use),
+          machines: this.#machinesOf(use.combatant, use, false),
           marksOn: this.#marksOn,
           ...(run && { run }),
         },
@@ -359,7 +396,7 @@ export class LiveTurns {
     const going = [...combat.uses, ...outside.uses].filter(({ waitsFor }) => waitsFor).map(({ card }) => card);
     const refused = outside.uses.filter(use => use.refused).map(({ card }) => card);
     return [...outside.runs, ...combat.runs].reverse().flatMap((recorded): LastingView[] => {
-      const { actor: uuid, card, activity, run, lasting } = recorded;
+      const { actor: uuid, card, activity, round, run, lasting } = recorded;
       if (!lasting || going.includes(card) || refused.includes(card)) return [];
       const actor = fromUuidSync(uuid) as { name?: string } | null;
       const item = fromUuidSync(activity.item) as { name?: string } | null;
@@ -371,14 +408,16 @@ export class LiveTurns {
         .filter(({ definition }) => !own.includes(definition))
         .flatMap(({ participants }) => participants['target'] ?? []);
       const id = `${uuid} ${card}`;
+      const longAction = round === NO_TURN.round ? undefined : progressOf(run);
       return [
         {
           id,
           name: actor?.name ?? '',
           title: item?.name ?? '',
           targets: namesOf([...new Set(affected)]),
-          machines: this.#machinesOf(`lasting ${id}`, { id: card, activity }),
+          machines: this.#machinesOf(`lasting ${id}`, { id: card, activity }, round !== NO_TURN.round),
           run,
+          ...(longAction && { longAction }),
           over: lasting === 'over',
           marks: machines => this.#marksOn(card, machines),
         },
@@ -404,18 +443,20 @@ export class LiveTurns {
    * @param use - The use
    * @param use.id - Its ID
    * @param use.activity - What was used
+   * @param inTurns - Whether it was used in combat
    * @returns The machines, none if the user may not see them or they cannot be found
    */
   #machinesOf(
     place: string,
     { id: used, activity }: Pick<RecordedUse, 'id' | 'activity'>,
+    inTurns = true,
   ): Promise<readonly MachineDefinition[]> {
     const item = activity && fromUuidSync(activity.item);
     if (!activity || !canView(item)) return NOTHING;
     const known = this.#activities.get(place);
     if (known?.used === used) return known.machines;
 
-    const machines = findMachines(activity).catch((error: unknown) => {
+    const machines = findMachines(activity, inTurns).catch((error: unknown) => {
       log.warn('An activity could not be shown.', error);
       return [];
     });

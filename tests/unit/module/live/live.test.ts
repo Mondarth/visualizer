@@ -27,7 +27,7 @@ import { startLive } from '@module/live/start';
 import { careOf } from '@module/midi-qol/concentration';
 import { midiJudgement } from '@module/midi-qol/judgement';
 import { registerOutsideRules } from '@module/outside/settings';
-import { bless, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
+import { bless, identify, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { BEAR, createBlessCard, createMessage, createUse, FakeDamageRoll } from '../../mocks/live';
 
@@ -913,6 +913,54 @@ describe('tracking activity', () => {
       { timeout: 3000 },
     );
     expect(screen.getByRole('region', { name: 'Black Bear' })).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('counts the turns of an action of several turns', async () => {
+    const IDENTIFY = 'Actor.merric.Item.identify';
+    const spell = { ...identify, id: 'cast' };
+    const { combat } = createWorld({ items: { ...items(), [IDENTIFY]: guarded(spell, 'Identify') } });
+    const app = await open();
+    const activity = { item: IDENTIFY, id: 'cast' };
+    const definitions = await findMachines(activity);
+    const cast = happens('activity.use', 'Actor.merric', { ritual: false });
+    const begun = advance(
+      startRun(definitions[0]?.id ?? '', { source: ['Actor.merric'], target: [] }, { definitions }),
+      cast,
+      { definitions },
+    );
+    const tell = async (round: number, ...events: Observation[]): Promise<void> => {
+      const run = events.reduce(
+        (before, event) => advance(before, event, { definitions, hasStatus: () => false }),
+        begun,
+      );
+      const lasting = lastingOf(run, definitions);
+      const recorded = {
+        actor: 'Actor.merric',
+        card: 'identify',
+        round: 1,
+        activity,
+        run,
+        ...(lasting && { lasting }),
+      };
+      const turns = [{ round, combatant: 'merric' }];
+      await combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), turns, runs: [recorded] });
+    };
+    const next = [happens('turn.end', 'Actor.merric', {}), happens('turn.start', 'Actor.merric', {})];
+    await tell(2, ...next);
+    expect(await screen.findByText('Identify: turn 2 of 10')).toBeInTheDocument();
+    expect(screen.getByText('Action: spent')).toBeInTheDocument();
+
+    // Something else took the Action, so it is not taken twice.
+    await tell(2, ...next, happens('activity.use', 'Actor.merric', { cost: 'action' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Identify: turn 2 of 10')).toBeNull();
+    });
+    expect(screen.queryByText('Action: spent')).toBeNull();
+
+    await tell(2, ...next);
+    await track();
+    expect(await screen.findByText(/^Identify: turn 2 of 10\. dnd5e does not wait/)).toBeInTheDocument();
     await app.close();
   });
 

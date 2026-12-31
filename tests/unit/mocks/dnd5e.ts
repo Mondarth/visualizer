@@ -78,6 +78,20 @@ export const bless = createActivity({
   ],
 });
 
+/** Identify, as in dnd5e's 2024 spells: cast for a minute, without lasting. */
+export const identify = createActivity({
+  uuid: 'Item.identify.Activity.cast',
+  name: 'Cast',
+  isSpell: true,
+  requiresSpellSlot: true,
+  activation: { type: 'minute', value: 1 },
+  item: {
+    uuid: 'Item.identify',
+    name: 'Identify',
+    system: { properties: new Set(['ritual']), method: 'spell' },
+  },
+});
+
 /** The first save of a basilisk's Petrifying Gaze. */
 export const petrifyingGaze = createActivity({
   uuid: 'Item.gaze.Activity.first',

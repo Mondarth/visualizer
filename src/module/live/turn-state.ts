@@ -6,7 +6,7 @@ import { evaluate } from '@module/model/evaluate';
 import type { Activity } from '@module/model/compose';
 import type { Capability, Casting } from '@module/model/grants';
 import type { Budget } from '@module/model/definitions/vocabulary-5e';
-import { budgetFor, eachBudget } from '@module/model/definitions/vocabulary-5e';
+import { budgetEachTurn, budgetFor, eachBudget } from '@module/model/definitions/vocabulary-5e';
 import { grantOptions } from '@module/model/grants';
 import { multiattackStates } from '@module/model/definitions/multiattack';
 import type { MultiattackPlan } from '@module/model/multiattack';
@@ -70,6 +70,8 @@ export interface TurnInput {
   incapacitated?: boolean;
   /** What the spells it can spend a slot on cost, and whether it has a slot left. */
   casting?: Casting;
+  /** What an action begun in an earlier turn took in the latest one, such as casting for a minute. */
+  continued?: Budget | undefined;
   /** What another module recorded as spent. */
   recorded: Partial<Record<Budget, number>>;
   /** Whether it is the combatant's turn now. */
@@ -87,7 +89,8 @@ const ANY_CASTING: Casting = { costs: new Set(['action']), slotsLeft: true };
 const inOwnTurn = ({ combatant, turn }: RecordedUse): boolean => combatant === turn.combatant;
 
 // What using something costs, going by its activation.
-const costOf = (use: RecordedUse): Budget | undefined => budgetFor(use.activation, inOwnTurn(use));
+const costOf = (use: RecordedUse): Budget | undefined =>
+  budgetFor(use.activation, inOwnTurn(use)) ?? (inOwnTurn(use) ? budgetEachTurn(use.activation) : undefined);
 
 /**
  * Work out where a combatant's turn stands from what it was seen to do.
@@ -103,6 +106,7 @@ export function computeTurnState(input: TurnInput): TurnState {
     recorded,
     current,
     now,
+    continued,
     incapacitated = false,
     casting = ANY_CASTING,
   } = input;
@@ -118,6 +122,7 @@ export function computeTurnState(input: TurnInput): TurnState {
     const cost = use.kind === 'use' ? costOf(use) : undefined;
     if (cost) direct[cost] += 1;
   }
+  if (continued) direct[continued] += 1;
   const left = (budget: Budget): number => Math.max(0, total[budget] - direct[budget]);
 
   // Legendary actions, lair actions and the like have a budget of their own.

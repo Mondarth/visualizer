@@ -95,6 +95,13 @@
   const describeWait = ({ role, for: what }: Wait): string =>
     text(`${LANG}.Wait.${what}`, { role: role === 'source' ? name : text(`${LANG}.Role.target`) });
 
+  const describeLongAction = ({ name: used, taken, of }: NonNullable<CombatantView['longAction']>): string =>
+    text(`${LANG}.LongAction.Turn`, {
+      name: used ?? text(`${LANG}.Live.Private`),
+      turn: `${taken}`,
+      of: `${of}`,
+    });
+
   const left = $derived.by(() => {
     if (!turn.attacksLeft) return undefined;
     const { min, max } = turn.attacksLeft;
@@ -136,6 +143,10 @@
         {/each}
       </ul>
     </details>
+  {/if}
+
+  {#if combatant.longAction}
+    <p class="long-action">{describeLongAction(combatant.longAction)}</p>
   {/if}
 
   {#if current && left}<p>{left}</p>{/if}

@@ -2,6 +2,7 @@ import type { Expression, MachineNode, Operation, Transition } from '@module/mod
 import type { EvaluationContext, Truth } from '@module/model/evaluate';
 import { evaluate, readOperand } from '@module/model/evaluate';
 import type { Configuration } from '@module/model/runtime';
+import { valueKey } from '@module/model/values';
 import type { Chart } from './chart';
 
 /*
@@ -41,7 +42,7 @@ function withValues(context: EvaluationContext, values: Record<string, unknown>)
   return {
     ...context,
     read: (role, path) =>
-      path.startsWith(OWN) ? (values[`${role}.${path}`] ?? undefined) : context.read?.(role, path),
+      path.startsWith(OWN) ? (values[valueKey(role, path)] ?? undefined) : context.read?.(role, path),
   };
 }
 
@@ -61,7 +62,7 @@ function perform(operation: Operation, outcome: Outcome, context: EvaluationCont
   if (!path.startsWith(OWN)) return;
 
   const operand = operation.do === 'spend' ? operation.amount : operation.value;
-  const key = `${operation.role}.${path}`;
+  const key = valueKey(operation.role, path);
   const before = outcome.values[key];
   const amount = readOperand(operand, withValues(context, outcome.values));
   const mode = operation.do === 'spend' ? 'spend' : operation.mode;

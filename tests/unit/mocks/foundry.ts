@@ -118,7 +118,13 @@ export function installFoundryMocks(options: FoundryMockOptions = {}) {
   const ui: { notifications: Record<'info' | 'warn' | 'error', Mock> } = {
     notifications: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
-  const config = { debug: { hooks: debugHooks }, queries: {} as Record<string, (data: unknown) => unknown> };
+  const config = {
+    debug: { hooks: debugHooks },
+    queries: {} as Record<string, (data: unknown) => unknown>,
+    // As dnd5e sets them: the seconds in a round, and the minutes in a unit of time.
+    time: { roundTime: 6 },
+    DND5E: { timeUnits: { minute: { conversion: 1 }, hour: { conversion: 60 }, day: { conversion: 1440 } } },
+  };
 
   vi.stubGlobal('Hooks', hooks);
   vi.stubGlobal('game', game);

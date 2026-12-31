@@ -12,9 +12,18 @@
       "Source": "Source",
       "Target": "Each target",
       "Effect": "Effect: {name}",
-      "Concentration": "Source: Concentration"
+      "Concentration": "Source: Concentration",
+      "LongAction": "Source: action of several turns",
+      "LongRitual": "Source: ritual of several turns"
     },
     "Node": {
+      "OfferRitual": "Offer ritual casting",
+      "CastRitual": "Cast as a ritual",
+      "LongAction": "Under way",
+      "LongActionTurn": "Taking the turn's Action",
+      "LongActionBetween": "Until the next turn",
+      "Complete": "Complete",
+      "Failed": "Failed",
       "Use": "Use",
       "Placing": "Place the area",
       "Targeting": "Choosing targets",
@@ -97,6 +106,7 @@
       "Earlier": "earlier attack's {property}",
       "hit": "hit",
       "success": "saved",
+      "ritual": "as a ritual",
       "grant": "made with",
       "cost": "cost",
       "activation": "activation",
@@ -136,7 +146,8 @@
       "material": "material",
       "hitDice": "Hit Die",
       "turn": {
-        "attacks": "attack of the Attack action"
+        "attacks": "attack of the Attack action",
+        "longAction": "turn still needed"
       },
       "action": "Action",
       "bonusAction": "Bonus Action",
@@ -214,7 +225,8 @@
       },
       "turn": {
         "actions": "Actions",
-        "attacks": "attacks left"
+        "attacks": "attacks left",
+        "longAction": "turns still needed"
       },
       "castingTime": "casting time available",
       "spellSlots": "spell slots left"
@@ -405,6 +417,10 @@
       "ByRule": "By the general rule",
       "Always": "Always allowed",
       "Never": "Never allowed"
+    },
+    "LongAction": {
+      "Turn": "{name}: turn {turn} of {of}",
+      "Early": "dnd5e does not wait for the last turn: what it costs and does came with the first."
     },
     "Track": {
       "Nothing": "Nothing is being used.",
