@@ -4,7 +4,9 @@ import { attackGrants2024, grantModifiers2024 } from '@module/model/definitions/
 import { accessibleRegions, conditionalRegions2024 } from '@module/model/definitions/turn-2024';
 import { evaluate } from '@module/model/evaluate';
 import type { Activity } from '@module/model/compose';
-import type { Budget, Capability, Casting } from '@module/model/grants';
+import type { Capability, Casting } from '@module/model/grants';
+import type { Budget } from '@module/model/definitions/vocabulary-5e';
+import { budgetFor, eachBudget } from '@module/model/definitions/vocabulary-5e';
 import { grantOptions } from '@module/model/grants';
 import { multiattackStates } from '@module/model/definitions/multiattack';
 import type { MultiattackPlan } from '@module/model/multiattack';
@@ -82,20 +84,10 @@ const MULTIATTACK_WAY: AttackWay = { grant: 'multiattack', cost: 'none', ability
 /** What to go by where nothing is known of its spells. */
 const ANY_CASTING: Casting = { costs: new Set(['action']), slotsLeft: true };
 
-const COSTS: Partial<Record<string, Budget>> = { action: 'action', bonus: 'bonusAction', reaction: 'reaction' };
-
 const inOwnTurn = ({ combatant, turn }: RecordedUse): boolean => combatant === turn.combatant;
 
-/**
- * What using something costs, going by its activation.
- * @param use - The use
- * @returns The budget, or `undefined` if it costs none of them
- */
-function costOf(use: RecordedUse): Budget | undefined {
-  const cost = COSTS[use.activation ?? ''];
-  // Nobody has an action in somebody else's turn: it was readied, or allowed as a Reaction by a feature.
-  return cost === 'action' && !inOwnTurn(use) ? 'reaction' : cost;
-}
+// What using something costs, going by its activation.
+const costOf = (use: RecordedUse): Budget | undefined => budgetFor(use.activation, inOwnTurn(use));
 
 /**
  * Work out where a combatant's turn stands from what it was seen to do.
@@ -116,8 +108,8 @@ export function computeTurnState(input: TurnInput): TurnState {
   } = input;
   const accessible = accessibleRegions({ features, capabilities });
   const surged = uses.some(use => use.identifier === 'action-surge' && inOwnTurn(use));
-  const total: Record<Budget, number> = { action: surged ? 2 : 1, bonusAction: 1, reaction: 1 };
-  const direct: Record<Budget, number> = { action: 0, bonusAction: 0, reaction: 0 };
+  const total = eachBudget((budget, amount) => (budget === 'action' && surged ? amount + 1 : amount));
+  const direct = eachBudget(() => 0);
   const run = plan && followMultiattack(plan, uses.filter(inOwnTurn));
   // The Action pays for all of a Multiattack at once.
   if (run && !run.declared) direct.action += 1;
@@ -131,16 +123,11 @@ export function computeTurnState(input: TurnInput): TurnState {
   // Legendary actions, lair actions and the like have a budget of their own.
   const asAttack = (use: RecordedUse): ObservedAttack[] => {
     const { id, turn, activation, attack } = use;
-    if (!attack || (activation !== null && !(activation in COSTS))) return [];
+    if (!attack || (activation !== null && !budgetFor(activation))) return [];
     return [{ id, turn: `${turn.round}.${turn.combatant}`, ownTurn: inOwnTurn(use), ...attack }];
   };
   const attribute = (observed: ObservedAttack[]): Attribution =>
-    attributeAttacks(
-      observed,
-      { features, budgets: { action: left('action'), bonusAction: left('bonusAction'), reaction: left('reaction') } },
-      attackGrants2024,
-      grantModifiers2024,
-    );
+    attributeAttacks(observed, { features, budgets: eachBudget(left) }, attackGrants2024, grantModifiers2024);
   const attacks = uses.filter(({ id, kind }) => kind === 'attack' && !run?.hosts.has(id)).flatMap(asAttack);
   const attribution = attribute(attacks);
   const waysOf = new Map(attribution.attacks.map(({ id, ways }) => [id, ways]));
@@ -150,7 +137,7 @@ export function computeTurnState(input: TurnInput): TurnState {
     const min = Math.max(direct[budget] + attribution.spent[budget].min, recorded[budget] ?? 0);
     return { min, max: Math.max(min, direct[budget] + attribution.spent[budget].max), of: total[budget] };
   };
-  const budgets = { action: spent('action'), bonusAction: spent('bonusAction'), reaction: spent('reaction') };
+  const budgets = eachBudget(spent);
 
   const options = grantOptions(attackGrants2024, grantModifiers2024, features);
   const allowed = options.find(({ grant }) => grant.id === 'attack-action')?.grant.attacks ?? 1;

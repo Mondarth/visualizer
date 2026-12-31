@@ -1,7 +1,8 @@
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { CombatMoment, Observation } from '@module/model/runtime';
 
 /** What a source announces. The catalogue adds when it happened, unless the source knows better. */
-export type Announcement = Omit<Observation, 'provenance'> & { ref: string };
+export type Announcement = Omit<Observation, 'provenance' | 'event'> & { event: DomainEvent; ref: string };
 
 /** Passes on that something happened. */
 export type Announce = (announcement: Announcement) => void;

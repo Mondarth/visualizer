@@ -1,7 +1,9 @@
 import { LANG } from '@module/lib/localize';
 import type { Localize } from '@module/lib/localize';
 import type { Spent, TurnState } from '@module/live/turn-state';
+import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
 import type { Fact } from '@module/model/facts';
+import { budgetIn } from '@module/model/vocabulary';
 import { castingOf } from './casting';
 import { incapacityOf } from './incapacity';
 import type { Dnd5eActor } from './types';
@@ -32,25 +34,17 @@ const range = (min: number, max: number): string => (min === max ? `${min}` : `$
 function readBudget(path: string, context: FactContext): Info[] | undefined {
   const { actor, state, text } = context;
   const { budgets, attacksLeft } = state;
-  const left = (name: string, spent: Spent): Info[] => {
-    const { min, max, of } = spent;
+  const left = ({ min, max, of }: Spent, label: string): Info => {
     const count = range(Math.max(0, of - max), Math.max(0, of - min));
-    return [{ label: text(`${LANG}.Fact.${name}`), value: text(`${LANG}.Fact.Of`, { left: count, of: `${of}` }) }];
+    return { label: text(label), value: text(`${LANG}.Fact.Of`, { left: count, of: `${of}` }) };
   };
-  const ofBudget = {
-    action: () => left('Actions', budgets.action),
-    bonusAction: () => left('BonusActions', budgets.bonusAction),
-    reaction: () => left('Reactions', budgets.reaction),
-  };
+  const budget = dnd5e2024.budgets.find(({ id }) => id === budgetIn(dnd5e2024, path)?.id);
+  if (budget) return [left(budgets[budget.id], budget.plural)];
   switch (path) {
-    case 'turn.actions':
-      return ofBudget.action();
-    case 'turn.bonusActions':
-      return ofBudget.bonusAction();
-    case 'turn.reactions':
-      return ofBudget.reaction();
-    case 'castingTime':
-      return [...castingOf(actor).costs].flatMap(cost => ofBudget[cost]());
+    case 'castingTime': {
+      const { costs } = castingOf(actor);
+      return dnd5e2024.budgets.filter(({ id }) => costs.has(id)).map(({ id, plural }) => left(budgets[id], plural));
+    }
     case 'turn.attacks': {
       const none = state.attacksUncounted ? text(`${LANG}.Fact.Unknown`) : '0';
       return [

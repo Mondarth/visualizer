@@ -17,7 +17,8 @@ import { log } from '@module/lib/logger';
 import type { MachineDefinition } from '@module/model/definition';
 import { reaction2024, reactionIncapacitated2024, turn2024 } from '@module/model/definitions/turn-2024';
 import type { Fact } from '@module/model/facts';
-import type { Budget } from '@module/model/grants';
+import type { Budget } from '@module/model/definitions/vocabulary-5e';
+import { eachBudget } from '@module/model/definitions/vocabulary-5e';
 import type { Run } from '@module/model/runtime';
 import type { OutsideRules } from '@module/outside/rules';
 import { actionsSpent, spendingOf } from '@module/outside/rules';
@@ -159,13 +160,7 @@ const SHOWN_BY = [
  * @returns The most of each budget
  */
 function highest(spending: RecordedSpending[]): Partial<Record<Budget, number>> {
-  const most: Partial<Record<Budget, number>> = {};
-  for (const { budgets } of spending) {
-    for (const budget of ['action', 'bonusAction', 'reaction'] as const) {
-      most[budget] = Math.max(most[budget] ?? 0, budgets[budget] ?? 0);
-    }
-  }
-  return most;
+  return eachBudget(budget => Math.max(0, ...spending.map(({ budgets }) => budgets[budget] ?? 0)));
 }
 
 /**

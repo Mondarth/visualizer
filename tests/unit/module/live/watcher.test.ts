@@ -5,7 +5,7 @@ import { findMachines } from '@module/dnd5e/find-machines';
 import { emptyRecord } from '@module/live/record';
 import type { CombatRecord, RecordedRun } from '@module/live/record';
 import { Watcher } from '@module/live/watcher';
-import type { DomainEvent } from '@module/model/definition';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Observation } from '@module/model/runtime';
 import { bless, createActivity, createItem, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';

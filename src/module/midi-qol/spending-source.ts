@@ -1,5 +1,5 @@
 import type { Source } from '@module/live/ports';
-import type { Budget } from '@module/model/grants';
+import type { Budget } from '@module/model/definitions/vocabulary-5e';
 
 /** What midi-qol records of an actor's turn, as far as its settings have it do so. Read from its 14.7 source. */
 interface MidiActions {

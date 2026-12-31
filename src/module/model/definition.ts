@@ -4,7 +4,8 @@
  * and eventually run. Definitions are plain JSON values and know nothing of Foundry VTT: adapters translate.
  */
 
-export type Ruleset = '2014' | '2024';
+/** The ID of the vocabulary that a definition is written in, such as `2024`. */
+export type Ruleset = string;
 
 /** A participant in a machine, such as `source`, `target` or `self`. Bound to a real actor in each running instance. */
 export type Role = string;
@@ -43,50 +44,23 @@ export type Expression =
   | { op: 'hasStatus'; role: Role; status: string }
   | ({ op: 'opaque' } & Opaque);
 
-/** Something that happens in play, named in the terms of the game. Adapters map hooks and document changes to these. */
-export type DomainEvent =
-  | 'turn.start'
-  | 'turn.end'
-  | 'activity.use'
-  | 'movement'
-  | 'object.interact'
-  | 'area.placed'
-  /** Nobody is going to place it, whether that was decided beforehand or while placing it. */
-  | 'area.skipped'
-  | 'targets.chosen'
-  | 'roll.attack'
-  | 'roll.save'
-  | 'roll.damage'
-  /** From a chat message that is known. `damage.taken` tells of any loss of Hit Points. */
-  | 'damage.applied'
-  | 'damage.taken'
-  | 'healing.received'
-  | 'status.gained'
-  | 'concentration.start'
-  /** Whoever concentrates lost Hit Points. */
-  | 'concentration.damaged'
-  /** Somebody is asked for a save to keep Concentration. */
-  | 'save.requested'
-  | 'effect.applied'
-  | 'effect.removed'
-  | 'machine.ended'
-  | 'duration.expired';
-
 export interface Trigger {
-  event: DomainEvent;
+  /** The ID of an event in the vocabulary, named in the terms of the game. */
+  event: string;
   /** The participant the event must happen to. Any, if left out. */
   role?: Role;
   /** For `machine.ended`: the definition whose instance ended. */
   machine?: string;
 }
 
-export type RollKind = 'attack' | 'save' | 'check' | 'damage' | 'initiative';
+/** The ID of a roll in the vocabulary, such as `attack`. */
+export type RollKind = string;
 
 export type RollModifier =
   { kind: 'advantage' | 'disadvantage' | 'critical' | 'autoFail' | 'autoSucceed' } | { kind: 'bonus'; formula: string };
 
 export type Operation =
-  /** Use up part of a budget or resource. */
+  /** Use up part of a budget or resource of the vocabulary, or of a value found by its path. */
   | { do: 'spend'; role: Role; resource: string; amount: Operand }
   /** Ask a participant for a roll. Its result arrives as an event. */
   | { do: 'roll'; role: Role; roll: RollKind; ability?: string; dc?: Operand }

@@ -19,7 +19,7 @@ export const holdPerson2024: MachineDefinition = {
       type: 'action',
       label: 'Cast',
       entry: [
-        { do: 'spend', role: 'source', resource: 'spellSlot', amount: { value: 1 } },
+        { do: 'spend', role: 'source', resource: 'spellSlots', amount: { value: 1 } },
         { do: 'start', machine: 'concentration-2024', bind: { source: 'source' } },
       ],
     },

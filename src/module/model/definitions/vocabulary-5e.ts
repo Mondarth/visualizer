@@ -1,0 +1,150 @@
+import type { ActivationEntry, Vocabulary } from '../vocabulary';
+import { generalEvents } from './general-events';
+
+/*
+ * What D&D 5e has names for. What dnd5e defines, such as conditions and damage types, is read from dnd5e and not repeated
+ * here. Activations, resources and properties have dnd5e's IDs.
+ */
+
+// Localization keys.
+const event = (id: string): string => `MONDARTH-VISUALIZER.Event.${id}`;
+const fact = (id: string): string => `MONDARTH-VISUALIZER.Fact.${id}`;
+const resource = (id: string): { id: string; label: string } => ({ id, label: `MONDARTH-VISUALIZER.Resource.${id}` });
+const property = <Id extends string>(id: Id): { id: Id; label: string } => ({
+  id,
+  label: `MONDARTH-VISUALIZER.Property.${id}`,
+});
+const roll = (id: string): { id: string; label: string } => ({ id, label: `MONDARTH-VISUALIZER.Roll.${id}` });
+
+const HIT_POINTS = 'system.attributes.hp';
+
+/** The vocabulary of the 2024 rules. */
+export const dnd5e2024 = {
+  id: '2024',
+  budgets: [
+    {
+      ...resource('action'),
+      id: 'action',
+      plural: fact('Actions'),
+      amount: 1,
+      counter: 'turn.actions',
+      ownTurnOnly: true,
+    },
+    {
+      ...resource('bonusAction'),
+      id: 'bonusAction',
+      plural: fact('BonusActions'),
+      amount: 1,
+      counter: 'turn.bonusActions',
+      ownTurnOnly: true,
+    },
+    { ...resource('reaction'), id: 'reaction', plural: fact('Reactions'), amount: 1, counter: 'turn.reactions' },
+  ],
+  activations: [
+    // Nobody has an action in somebody else's turn: it was readied, or allowed as a Reaction by a feature.
+    { id: 'action', pays: 'action', paysElsewhere: 'reaction' },
+    { id: 'bonus', pays: 'bonusAction' },
+    { id: 'reaction', pays: 'reaction' },
+    // Casting for longer takes the Action on every turn of it.
+    { id: 'minute', paysEachTurn: 'action' },
+    { id: 'hour', paysEachTurn: 'action' },
+    { id: 'day', paysEachTurn: 'action' },
+  ],
+  resources: [
+    resource('turn.attacks'),
+    resource('movement'),
+    // Whichever budget the spell takes.
+    resource('castingTime'),
+    resource('spellSlots'),
+    resource('itemUses'),
+    resource('activityUses'),
+    resource('material'),
+    resource('hitDice'),
+  ],
+  events: [
+    ...generalEvents,
+    { id: 'roll.attack', label: event('roll-attack') },
+    { id: 'roll.save', label: event('roll-save') },
+    { id: 'roll.damage', label: event('roll-damage') },
+    // From a chat message that is known. `damage.taken` tells of any loss of Hit Points.
+    { id: 'damage.applied', label: event('damage-applied') },
+    { id: 'damage.taken', label: event('damage-taken'), changes: HIT_POINTS },
+    { id: 'healing.received', label: event('healing-received') },
+    { id: 'concentration.start', label: event('concentration-start') },
+    // Whoever concentrates lost Hit Points.
+    { id: 'concentration.damaged', label: event('concentration-damaged') },
+    // Somebody is asked for a save to keep Concentration.
+    { id: 'save.requested', label: event('save-requested') },
+  ],
+  properties: [
+    { ...property('hit'), dependsOn: { role: 'target', path: 'system.attributes.ac.value' } },
+    property('success'),
+    property('grant'),
+    property('cost'),
+    property('activation'),
+    property('identifier'),
+    { ...property('spellSlotUsed'), dependsOn: { path: 'spellSlots' } },
+    property('weapon'),
+    property('baseItem'),
+    { ...property('properties'), ofWeapon: 'property' },
+    { ...property('mastery'), ofWeapon: 'mastery' },
+    property('melee'),
+    property('critical'),
+    property('killed'),
+    property('ownTurn'),
+    property('target'),
+    property('ability'),
+    property('distance'),
+    property('item'),
+  ],
+  rolls: [
+    roll('attack'),
+    { ...roll('save'), bonus: 'system.abilities.{ability}.save.value' },
+    roll('check'),
+    roll('damage'),
+    roll('initiative'),
+  ],
+  health: HIT_POINTS,
+} as const satisfies Vocabulary;
+
+/** The vocabulary of the 2014 rules, which have the same names as far as they are used here. */
+export const dnd5e2014 = { ...dnd5e2024, id: '2014' } as const satisfies Vocabulary;
+
+/** What an actor has a limited number of each round. */
+export type Budget = (typeof dnd5e2024)['budgets'][number]['id'];
+
+/** Something that happens in play, in the terms of 5e. Adapters map hooks and document changes to these. */
+export type DomainEvent = (typeof dnd5e2024)['events'][number]['id'];
+
+/**
+ * Make something for each budget.
+ * @param make - Makes it
+ * @returns What was made, by the ID of the budget
+ */
+export const eachBudget = <T>(make: (budget: Budget, amount: number) => T): Record<Budget, T> =>
+  Object.fromEntries(dnd5e2024.budgets.map(({ id, amount }) => [id, make(id, amount)])) as Record<Budget, T>;
+
+const activations: readonly (ActivationEntry & { pays?: Budget; paysElsewhere?: Budget; paysEachTurn?: Budget })[] =
+  dnd5e2024.activations;
+
+/**
+ * Find the budget that an activation takes one of.
+ * @param activation - The ID of the activation
+ * @param ownTurn - Whether it is used in one's own turn
+ * @returns The budget, or `undefined` if it takes none, or takes one on every turn
+ */
+export function budgetFor(activation: string | null | undefined, ownTurn = true): Budget | undefined {
+  const entry = activations.find(({ id }) => id === activation);
+  return ownTurn ? entry?.pays : (entry?.paysElsewhere ?? entry?.pays);
+}
+
+/**
+ * Find the activations that take one of a budget.
+ * @param budget - The budget
+ * @param longer - Whether to include those that take one on every turn that they last
+ * @returns The IDs of the activations
+ */
+export const activationsFor = (budget: Budget, longer = false): string[] =>
+  activations
+    .filter(({ pays, paysEachTurn }) => pays === budget || (longer && paysEachTurn === budget))
+    .map(({ id }) => id);

@@ -21,7 +21,7 @@ import { registerPreferences } from '@module/live/preferences';
 import type { CombatRecord, RecordedRun } from '@module/live/record';
 import { emptyRecord } from '@module/live/record';
 import { availableSources } from '@module/live/sources';
-import type { DomainEvent } from '@module/model/definition';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Observation } from '@module/model/runtime';
 import { startLive } from '@module/live/start';
 import { careOf } from '@module/midi-qol/concentration';

@@ -1,4 +1,5 @@
 import type { Expression, MachineDefinition, Operand, Operation } from './definition';
+import { budgetIn, vocabularyOf } from './vocabulary';
 
 /**
  * Every role an operand reads from.
@@ -28,6 +29,31 @@ function expressionRoles(expression: Expression): string[] {
     case 'hasStatus':
       return [expression.role];
     case 'opaque':
+      return [];
+  }
+}
+
+/**
+ * Every property of an event that an expression reads.
+ * @param expression - The expression, with any nested in it
+ * @returns The IDs of the properties, possibly repeated
+ */
+function expressionProperties(expression: Expression): string[] {
+  const read = (operand: Operand): string[] => {
+    if ('event' in operand) return [operand.event];
+    return 'unlock' in operand ? [operand.unlock] : [];
+  };
+  switch (expression.op) {
+    case 'all':
+    case 'any':
+      return expression.of.flatMap(expressionProperties);
+    case 'not':
+      return expressionProperties(expression.of);
+    case 'compare':
+      return [...read(expression.left), ...read(expression.right)];
+    case 'includes':
+      return [...read(expression.list), ...read(expression.value)];
+    default:
       return [];
   }
 }
@@ -74,8 +100,13 @@ export function validateDefinitions(definitions: MachineDefinition[]): string[] 
   const problems = duplicates(definitions.map(({ id }) => id)).map(id => `${id}: duplicate machine`);
 
   for (const definition of definitions) {
-    const { id: machine, roles, nodes, transitions } = definition;
+    const { id: machine, roles, nodes, transitions, ruleset } = definition;
+    const terms = vocabularyOf(ruleset);
     const report = (problem: string): void => void problems.push(`${machine}: ${problem}`);
+    if (!terms) report(`unknown vocabulary ${ruleset}`);
+    const isKnown = (table: 'events' | 'properties' | 'rolls' | 'resources', id: string): boolean =>
+      !terms || terms[table].some(entry => entry.id === id);
+    const properties: string[] = [];
     const nodeIds = new Set(nodes.map(node => node.id));
 
     for (const id of duplicates([...nodes, ...transitions].map(node => node.id))) report(`duplicate id ${id}`);
@@ -109,13 +140,29 @@ export function validateDefinitions(definitions: MachineDefinition[]): string[] 
       if (trigger?.machine !== undefined && !machines.has(trigger.machine)) {
         report(`${id} waits for unknown machine ${trigger.machine}`);
       }
+      if (trigger && !isKnown('events', trigger.event)) report(`${id} waits for unknown event ${trigger.event}`);
       if (trigger?.role !== undefined) usedRoles.push(trigger.role);
-      if (guard) usedRoles.push(...expressionRoles(guard));
+      if (guard) {
+        usedRoles.push(...expressionRoles(guard));
+        properties.push(...expressionProperties(guard));
+      }
       operations.push(...taken);
     }
 
     for (const operation of operations) {
       usedRoles.push(...operationRoles(operation));
+      if (operation.do === 'modifyRoll' && operation.when) properties.push(...expressionProperties(operation.when));
+      if ((operation.do === 'roll' || operation.do === 'modifyRoll') && !isKnown('rolls', operation.roll)) {
+        report(`unknown roll ${operation.roll}`);
+      }
+      if (operation.do === 'spend') {
+        const { resource } = operation;
+        // Anything else that is counted is found by its path.
+        const isPath = resource.includes('.') && !resource.startsWith('turn.');
+        if (terms && !isPath && !budgetIn(terms, resource) && !isKnown('resources', resource)) {
+          report(`spends unknown resource ${resource}`);
+        }
+      }
       if (operation.do !== 'start') continue;
       const started = machines.get(operation.machine);
       if (!started) report(`starts unknown machine ${operation.machine}`);
@@ -123,6 +170,7 @@ export function validateDefinitions(definitions: MachineDefinition[]): string[] 
         if (!(role in operation.bind)) report(`starts ${operation.machine} without binding ${role}`);
       }
     }
+    for (const id of new Set(properties)) if (!isKnown('properties', id)) report(`reads unknown property ${id}`);
     for (const role of new Set(usedRoles)) if (!roles.includes(role)) report(`unknown role ${role}`);
   }
 

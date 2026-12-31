@@ -1,8 +1,13 @@
 import type { Expression } from './definition';
 import type { Truth } from './evaluate';
 import { evaluate } from './evaluate';
-import type { AttackGrant, Budget, GrantModifier, GrantOption } from './grants';
+import type { AttackGrant, GrantModifier, GrantOption } from './grants';
+import type { Budget } from './definitions/vocabulary-5e';
+import { dnd5e2024, eachBudget } from './definitions/vocabulary-5e';
 import { grantOptions } from './grants';
+
+/** The budgets that nothing can be paid with in somebody else's turn. */
+const OWN_TURN_ONLY = new Set<string>(dnd5e2024.budgets.flatMap(budget => ('ownTurnOnly' in budget ? budget.id : [])));
 
 /** An attack seen in play. */
 export interface ObservedAttack {
@@ -82,7 +87,7 @@ function candidate(
 ): Candidate | undefined {
   const { grant, modifier } = option;
   if (attack.recorded !== undefined && attack.recorded !== grant.id && attack.recorded !== modifier?.id) return;
-  if (!attack.ownTurn && (grant.cost === 'action' || grant.cost === 'bonusAction')) return;
+  if (!attack.ownTurn && OWN_TURN_ONLY.has(grant.cost)) return;
 
   const event = { ...attack.data, ownTurn: attack.ownTurn };
   const conditions = [grant.allows, modifier?.choice?.when].filter(
@@ -138,7 +143,7 @@ function usage(
 ): Attribution['spent'] | undefined {
   const perGrant = new Map<string, { grant: AttackGrant; count: number }>();
   const perTurn = new Map<string, number>();
-  const paid: Record<Budget, number> = { action: 0, bonusAction: 0, reaction: 0 };
+  const paid = eachBudget(() => 0);
 
   for (const [index, choice] of assignment.entries()) {
     if (!choice) continue;
@@ -195,7 +200,7 @@ export function attributeAttacks(
   grants: readonly AttackGrant[],
   modifiers: readonly GrantModifier[],
 ): Attribution {
-  const budgets = { action: 1, bonusAction: 1, reaction: 1, ...attacker.budgets };
+  const budgets = { ...eachBudget((_budget, amount) => amount), ...attacker.budgets };
   const options = grantOptions(grants, modifiers, attacker.features);
 
   const candidates = attacks.map((attack, index) =>
@@ -249,6 +254,6 @@ export function attributeAttacks(
       }
       return { id, ways: [...ways.values()] };
     }),
-    spent: { action: range('action'), bonusAction: range('bonusAction'), reaction: range('reaction') },
+    spent: eachBudget(range),
   };
 }

@@ -1,4 +1,5 @@
 import type { RecordedUse } from '@module/live/record';
+import { activationsFor } from '@module/model/definitions/vocabulary-5e';
 
 /*
  * What the GM allows outside combat. Nothing here depends on Foundry or dnd5e. For now these rules decide what is shown;
@@ -82,8 +83,8 @@ export const DEFAULT_RULES: OutsideRules = {
 /** How many Actions the GM can allow. */
 export const ACTIONS = { min: 1, max: 20 } as const;
 
-/** What costs an Action. Casting for longer takes one on every turn of it. */
-const ACTIVATIONS = new Set<string | null>(['action', 'minute', 'hour', 'day']);
+/** What costs an Action. */
+const ACTIVATIONS = new Set<string | null>(activationsFor('action', true));
 
 /**
  * Identify the grant that an actor's Actions come from.

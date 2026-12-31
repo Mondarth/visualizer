@@ -2,7 +2,7 @@ import type { Announce, PlaySource } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
 import type { DamagePart } from '@module/compare/evidence';
-import type { DomainEvent } from '@module/model/definition';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';
 import { watchConcentration } from './concentration';

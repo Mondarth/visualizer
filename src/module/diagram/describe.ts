@@ -8,11 +8,15 @@ import type {
   Operation,
   Transition,
 } from '@module/model/definition';
+import type { Vocabulary } from '@module/model/vocabulary';
+import { budgetIn, vocabularyOf } from '@module/model/vocabulary';
 
 /** What describing a definition needs: text, and the names of the machines it refers to. */
 export interface Describer {
   text: Localize;
   machines: ReadonlyMap<string, string>;
+  /** What the game system has names for. */
+  terms: Vocabulary | undefined;
 }
 
 /**
@@ -22,7 +26,8 @@ export interface Describer {
  * @returns The describer
  */
 export function createDescriber(definitions: readonly MachineDefinition[], text: Localize): Describer {
-  return { text, machines: new Map(definitions.map(({ id, label }) => [id, text(label)])) };
+  const machines = new Map(definitions.map(({ id, label }) => [id, text(label)]));
+  return { text, machines, terms: vocabularyOf(definitions[0]?.ruleset) };
 }
 
 /**
@@ -38,20 +43,47 @@ function named(group: string, value: string, text: Localize): string {
   return name === key ? value : name;
 }
 
+/** An entry of a vocabulary. */
+interface Named {
+  id: string;
+  label: string;
+}
+
+/**
+ * Text for something that the vocabulary has a name for. Falls back to its ID.
+ * @param entries - Where to look for it
+ * @param id - Its ID
+ * @param text - Provides localized text
+ * @param found - Its entry, if that is known already
+ * @param data - What the name mentions
+ * @returns The name
+ */
+function termIn(
+  entries: readonly Named[] | undefined,
+  id: string,
+  text: Localize,
+  found?: Named,
+  data?: Record<string, string>,
+): string {
+  const entry = found ?? entries?.find(known => known.id === id);
+  return entry ? text(entry.label, data) : id;
+}
+
 /**
  * Describe an operand.
  * @param operand - The operand
- * @param text - Provides localized text
+ * @param describer - Text and names
  * @returns The description
  */
-function describeOperand(operand: Operand, text: Localize): string {
+function describeOperand(operand: Operand, describer: Describer): string {
+  const { text, terms } = describer;
   if ('value' in operand) {
     return typeof operand.value === 'boolean' ? text(`${LANG}.Value.${operand.value}`) : `${operand.value}`;
   }
   if ('formula' in operand) return operand.formula;
-  if ('event' in operand) return named('Property', operand.event, text);
+  if ('event' in operand) return termIn(terms?.properties, operand.event, text);
   if ('unlock' in operand) {
-    return text(`${LANG}.Property.Earlier`, { property: named('Property', operand.unlock, text) });
+    return text(`${LANG}.Property.Earlier`, { property: termIn(terms?.properties, operand.unlock, text) });
   }
   return `${named('Role', operand.role, text)}: ${named('Path', operand.path, text)}`;
 }
@@ -59,34 +91,35 @@ function describeOperand(operand: Operand, text: Localize): string {
 /**
  * Describe a condition.
  * @param expression - The condition
- * @param text - Provides localized text
+ * @param describer - Text and names
  * @returns The description
  */
-export function describeExpression(expression: Expression, text: Localize): string {
+export function describeExpression(expression: Expression, describer: Describer): string {
+  const { text } = describer;
   switch (expression.op) {
     case 'all':
     case 'any': {
       const joint = ` ${text(`${LANG}.Expression.${expression.op}`)} `;
       return expression.of
         .map(part => {
-          const description = describeExpression(part, text);
+          const description = describeExpression(part, describer);
           return part.op === 'all' || part.op === 'any' ? `(${description})` : description;
         })
         .join(joint);
     }
     case 'not':
-      return text(`${LANG}.Expression.not`, { condition: describeExpression(expression.of, text) });
+      return text(`${LANG}.Expression.not`, { condition: describeExpression(expression.of, describer) });
     case 'compare': {
-      const left = describeOperand(expression.left, text);
+      const left = describeOperand(expression.left, describer);
       // "hit" and "not hit" read better than "hit = true".
       if ('value' in expression.right && typeof expression.right.value === 'boolean') {
         const holds = expression.right.value === (expression.is === '=');
         return holds ? left : text(`${LANG}.Expression.not`, { condition: left });
       }
-      return `${left} ${expression.is} ${describeOperand(expression.right, text)}`;
+      return `${left} ${expression.is} ${describeOperand(expression.right, describer)}`;
     }
     case 'includes':
-      return `${describeOperand(expression.list, text)} ∋ ${describeOperand(expression.value, text)}`;
+      return `${describeOperand(expression.list, describer)} ∋ ${describeOperand(expression.value, describer)}`;
     case 'hasStatus':
       return `${named('Role', expression.role, text)}: ${expression.status}`;
     case 'opaque':
@@ -101,34 +134,34 @@ export function describeExpression(expression: Expression, text: Localize): stri
  * @returns The description
  */
 export function describeOperation(operation: Operation, describer: Describer): string {
-  const { text, machines } = describer;
+  const { text, machines, terms } = describer;
   switch (operation.do) {
     case 'spend':
       return text(`${LANG}.Operation.spend`, {
-        amount: describeOperand(operation.amount, text),
-        resource: named('Resource', operation.resource, text),
+        amount: describeOperand(operation.amount, describer),
+        resource: termIn(terms?.resources, operation.resource, text, budgetIn(terms, operation.resource)),
       });
     case 'roll':
       return text(`${LANG}.Operation.${operation.dc ? 'rollAgainst' : 'roll'}`, {
-        roll: named('Roll', operation.roll, text),
+        roll: termIn(terms?.rolls, operation.roll, text),
         ability: (operation.ability ?? '').toUpperCase(),
-        dc: operation.dc ? describeOperand(operation.dc, text) : '',
+        dc: operation.dc ? describeOperand(operation.dc, describer) : '',
       }).trim();
     case 'modifyRoll': {
       const { modifier } = operation;
       const change = modifier.kind === 'bonus' ? modifier.formula : named('Modifier', modifier.kind, text);
-      const roll = text(`${LANG}.Operation.${operation.as}`, { roll: named('Roll', operation.roll, text) });
-      return `${roll}: ${change}${operation.when ? ` [${describeExpression(operation.when, text)}]` : ''}`;
+      const roll = text(`${LANG}.Operation.${operation.as}`, { roll: termIn(terms?.rolls, operation.roll, text) });
+      return `${roll}: ${change}${operation.when ? ` [${describeExpression(operation.when, describer)}]` : ''}`;
     }
     case 'change': {
-      const value = describeOperand(operation.value, text);
+      const value = describeOperand(operation.value, describer);
       if (operation.path === 'statuses') return text(`${LANG}.Operation.status`, { status: value });
       const symbol = { add: '+', multiply: '×', override: '=', upgrade: '≥', downgrade: '≤' }[operation.mode];
       return `${named('Path', operation.path, text)} ${symbol} ${value}`;
     }
     case 'damage':
       return text(`${LANG}.Operation.damage`, {
-        amount: describeOperand(operation.amount, text),
+        amount: describeOperand(operation.amount, describer),
         type: operation.type,
       }).trim();
     case 'start':
@@ -147,18 +180,18 @@ export function describeOperation(operation: Operation, describer: Describer): s
  * @returns The description, empty for a transition that is simply taken
  */
 export function describeTransition(transition: Transition, describer: Describer): string {
-  const { text, machines } = describer;
+  const { text, machines, terms } = describer;
   const { trigger, guard, operations = [] } = transition;
   const parts: string[] = [];
   if (trigger) {
     parts.push(
-      text(`${LANG}.Event.${trigger.event.replace('.', '-')}`, {
+      termIn(terms?.events, trigger.event, text, undefined, {
         role: named('Role', trigger.role ?? 'any', text),
         machine: machines.get(trigger.machine ?? '') ?? '',
       }),
     );
   }
-  if (guard) parts.push(`[${describeExpression(guard, text)}]`);
+  if (guard) parts.push(`[${describeExpression(guard, describer)}]`);
   if (operations.length > 0) {
     parts.push(`/ ${operations.map(operation => describeOperation(operation, describer)).join('; ')}`);
   }

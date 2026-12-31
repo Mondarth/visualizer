@@ -13,6 +13,8 @@ import type { Localize } from '@module/lib/localize';
 import type { MultiattackPlan } from '../multiattack';
 import { multiattackMachine } from './multiattack';
 import { attackGrants2024, grantModifiers2024 } from './attack-grants-2024';
+import type { Budget } from './vocabulary-5e';
+import { activationsFor, eachBudget } from './vocabulary-5e';
 
 type Region = Pick<MachineDefinition, 'nodes' | 'transitions'>;
 
@@ -62,6 +64,20 @@ const eventIs = (property: string, value: string): Expression => ({
   is: '=',
   right: { value },
 });
+/** How many of each budget there are at first. */
+const amounts = eachBudget((_budget, amount) => amount);
+
+/**
+ * Tell whether something takes one of a budget by its activation.
+ * @param id - The ID of the budget
+ * @returns The condition
+ */
+function usedWith(id: Budget): Expression {
+  const conditions = activationsFor(id).map(activation => eventIs('activation', activation));
+  const [only] = conditions;
+  return only && conditions.length === 1 ? only : { op: 'any', of: conditions };
+}
+
 const own = (path: string): Operand => ({ role: 'self', path });
 const spend = (resource: string): Operation => ({ do: 'spend', role: 'self', resource, amount: { value: 1 } });
 
@@ -110,7 +126,7 @@ function actionRegion(attacks: number, multiattack?: Region): Region {
         op: 'all',
         of: [
           canAct,
-          eventIs('activation', 'action'),
+          usedWith('action'),
           { op: 'not', of: attackWith('attack-action') },
           ...(multiattack ? [{ op: 'not', of: isMultiattack } as const] : []),
         ],
@@ -242,7 +258,7 @@ const bonusAction = budget(
     trigger: { event: 'activity.use', role: 'self' },
     guard: {
       op: 'all',
-      of: [canAct, { op: 'any', of: [eventIs('activation', 'bonus'), eventIs('cost', 'bonusAction')] }],
+      of: [canAct, { op: 'any', of: [usedWith('bonusAction'), eventIs('cost', 'bonusAction')] }],
     },
     operations: [spend('bonusAction')],
     provenance: rules('XPHB p15, Bonus Actions'),
@@ -410,7 +426,9 @@ export function turn2024(
         from: 'waiting',
         to: 'acting',
         trigger: { event: 'turn.start', role: 'self' },
-        operations: [{ do: 'change', role: 'self', path: 'turn.actions', mode: 'override', value: { value: 1 } }],
+        operations: [
+          { do: 'change', role: 'self', path: 'turn.actions', mode: 'override', value: { value: amounts.action } },
+        ],
       },
       { id: 'turn-end', from: 'acting', to: 'waiting', trigger: { event: 'turn.end', role: 'self' } },
       ...regions.flatMap(({ transitions }) => transitions),
@@ -450,7 +468,7 @@ export const reaction2024: MachineDefinition = {
       trigger: { event: 'activity.use', role: 'self' },
       guard: {
         op: 'all',
-        of: [canAct, { op: 'any', of: [eventIs('activation', 'reaction'), eventIs('cost', 'reaction')] }],
+        of: [canAct, { op: 'any', of: [usedWith('reaction'), eventIs('cost', 'reaction')] }],
       },
       operations: [spend('reaction')],
     },
