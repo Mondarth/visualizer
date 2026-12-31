@@ -17,6 +17,7 @@ project:
         - file: "developers/event-driven-design.md"
         - file: "developers/finding-faults.md"
         - file: "developers/building-blocks.md"
+        - file: "developers/schemas.md"
         - file: "developers/workflow.md"
         - file: "developers/github-setup.md"
         - file: "developers/documentation.md"

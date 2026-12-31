@@ -14,7 +14,8 @@ designed, but not built yet.
 
 ## Definitions
 
-A `MachineDefinition` is a statechart written as plain JSON values.
+A `MachineDefinition` is a statechart written as plain JSON values. Every field of it, and of the other data that this page mentions, is
+listed in [](schemas.md).
 
 | UML                   | In the model                                        | Example                                     |
 | --------------------- | --------------------------------------------------- | ------------------------------------------- |
