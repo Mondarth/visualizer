@@ -7,7 +7,9 @@
   import type { LiveView } from '@module/live/live-turns';
   import type { PreferenceStore, View } from '@module/live/preferences';
   import { HOLD_TIME, PREFERENCES, VIEWS } from '@module/live/preferences';
+  import type { Differences as DifferencesStore } from '@module/compare/differences';
   import CombatantTurn from './CombatantTurn.svelte';
+  import Differences from './Differences.svelte';
   import OutsideRules from './OutsideRules.svelte';
   import TrackedActivity from './TrackedActivity.svelte';
   import UsedActivity from './UsedActivity.svelte';
@@ -15,10 +17,11 @@
   interface Props {
     live: { read: () => LiveView };
     preferences: PreferenceStore;
+    differences: Pick<DifferencesStore, keyof DifferencesStore>;
     text: Localize;
   }
 
-  const { live, preferences, text }: Props = $props();
+  const { live, preferences, differences, text }: Props = $props();
 
   const view = $derived(live.read());
   const chosen = $derived(preferences.read());
@@ -80,6 +83,7 @@
   {#if view.round === 0 || view.outsideRules.control}
     <OutsideRules view={view.outsideRules} {text} />
   {/if}
+  {#if view.comparing && chosen.markDifferences}<Differences {differences} {text} />{/if}
   <div class="combatants" data-scrolls>
     {#if chosen.show === 'activity'}
       <TrackedActivity {view} preferences={chosen} {text} />

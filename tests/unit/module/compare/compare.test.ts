@@ -22,13 +22,18 @@ const FIREBALL: DamageRule = { kind: 'save', dc: 15, onSave: 'half' };
 const OTHER: DamageRule = { kind: 'other', onSave: 'none' };
 
 const evidence = (rule: DamageRule, target: TargetEvidence, more: Partial<Evidence> = {}): Evidence => ({
+  id: 1,
   card: 'card',
   rule,
   damage: { 'ChatMessage.damage': [part(28)] },
   targets: { [BEAR]: { defences: defences(), ...target } },
   ...more,
 });
-const judged = (target: JudgedTarget, applied = true): Judgement => ({ applied, targets: { [BEAR]: target } });
+const judged = (target: JudgedTarget, applied = true): Judgement => ({
+  applied,
+  finished: applied,
+  targets: { [BEAR]: target },
+});
 const damageIn = (findings: Finding[]): DamageFinding | undefined =>
   findings.find(({ step }) => step === 'damage') as DamageFinding | undefined;
 
@@ -235,7 +240,7 @@ describe('what cannot be told', () => {
     expect(damageIn(compare(evidence(FIREBALL, { save, applied: 0 }), judged({})))).toBeUndefined();
     // It is missing only once the module is done, for whoever it was meant for.
     expect(damageIn(compare(evidence(FIREBALL, { save }), judged({})))).toMatchObject({ actual: 0, result: 'differs' });
-    expect(compare(evidence(OTHER, {}), { applied: true, targets: {} })).toEqual([]);
+    expect(compare(evidence(OTHER, {}), { applied: true, finished: true, targets: {} })).toEqual([]);
   });
 
   test('is a use without damage, a target nothing is known of, or an activity that is gone', () => {

@@ -1,4 +1,6 @@
 import { Comparisons } from '@module/compare/comparisons';
+import { Differences, registerKeptCases } from '@module/compare/differences';
+import { nameOfDocument } from '@module/lib/names';
 import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entries';
 import { defencesOf, ruleOf } from '@module/dnd5e/defences';
 import { availablePlaySources } from '@module/events/sources';
@@ -11,14 +13,16 @@ import { startLive } from '@module/live/start';
 import { midiJudgement } from '@module/midi-qol/judgement';
 import { registerOutsideRules } from '@module/outside/settings';
 
-const comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement);
+const comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument);
+const differences = new Differences(comparisons);
 
 Hooks.once('init', () => {
   log.info('Initializing');
   registerRecords();
   registerOutsideRules();
+  registerKeptCases();
   registerMenuEntries();
-  registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences());
+  registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences(), differences);
 });
 
 Hooks.once('ready', () => {

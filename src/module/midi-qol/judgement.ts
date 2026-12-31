@@ -44,6 +44,7 @@ export function midiJudgement(card: string): Judgement | undefined {
   }
   const total = attackRollCount ? message.rolls[0]?.total : undefined;
   return {
+    finished: progress.finished === true,
     applied: progress.finished === true && settings.autoApplyDamage?.includes('yes') === true,
     ...(total !== undefined && { attackTotal: total }),
     targets,

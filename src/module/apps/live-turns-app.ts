@@ -3,6 +3,7 @@ import { mount } from 'svelte';
 import LiveTurnsView from '@component/LiveTurns.svelte';
 import { MODULE_ID } from '@module/lib/constants';
 import { LANG, localize } from '@module/lib/localize';
+import type { Differences } from '@module/compare/differences';
 import type { LiveTurns } from '@module/live/live-turns';
 import type { PreferenceStore } from '@module/live/preferences';
 import type { Mount } from './svelte-app';
@@ -24,16 +25,19 @@ export class LiveTurnsApp extends SvelteApp {
 
   readonly #live: LiveTurns;
   readonly #preferences: PreferenceStore;
+  readonly #differences: Differences;
 
   /**
    * Create the window. There is one: rendering a second replaces the first.
    * @param live - What to show
    * @param preferences - How the user wants it shown
+   * @param differences - What was unexpected, for a GM
    */
-  constructor(live: LiveTurns, preferences: PreferenceStore) {
+  constructor(live: LiveTurns, preferences: PreferenceStore, differences: Differences) {
     super();
     this.#live = live;
     this.#preferences = preferences;
+    this.#differences = differences;
   }
 
   protected override async _onFirstRender(...rendered: Parameters<SvelteApp['_onFirstRender']>): Promise<void> {
@@ -57,6 +61,9 @@ export class LiveTurnsApp extends SvelteApp {
 
   protected override prepareContent(): Mount {
     return target =>
-      mount(LiveTurnsView, { target, props: { live: this.#live, preferences: this.#preferences, text: localize } });
+      mount(LiveTurnsView, {
+        target,
+        props: { live: this.#live, preferences: this.#preferences, differences: this.#differences, text: localize },
+      });
   }
 }

@@ -19,6 +19,8 @@ export interface JudgedTarget {
 export interface Judgement {
   /** Whether it has done all that it does by itself, and that includes applying damage. */
   applied: boolean;
+  /** Whether it is done with the activity, whoever applies the damage. */
+  finished: boolean;
   /** The attack roll, with what was added to it later. */
   attackTotal?: number;
   /** By the UUID of the actor. */

@@ -5,6 +5,7 @@
  * `fvtt-types/configuration` (`SettingConfig`, `FlagConfig`, `ModuleConfig`, `Hooks.HookConfig`).
  * @see https://github.com/League-of-Foundry-Developers/foundry-vtt-types
  */
+import type { KeptCase } from '@module/compare/differences';
 import type { View } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
 import type { OutsideRules, Ruling } from '@module/outside/rules';
@@ -72,6 +73,7 @@ declare module 'fvtt-types/configuration' {
     'mondarth-visualizer.holdTime': number;
     'mondarth-visualizer.hideInaccessible': boolean;
     'mondarth-visualizer.markDifferences': boolean;
+    'mondarth-visualizer.keptCases': KeptCase[];
     'mondarth-visualizer.hiddenCharts': Record<string, string[]>;
   }
 }

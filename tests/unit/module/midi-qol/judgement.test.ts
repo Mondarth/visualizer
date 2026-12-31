@@ -32,6 +32,7 @@ describe('what midi-qol decided', () => {
   test('is read for each target', () => {
     expect(judge({ hit: true, acDisplay: '11', uncannyDodge: true }, ATTACKED)).toEqual({
       applied: true,
+      finished: true,
       attackTotal: 21,
       targets: { 'Actor.bear': { hit: true, ac: 11, uncannyDodge: true } },
     });

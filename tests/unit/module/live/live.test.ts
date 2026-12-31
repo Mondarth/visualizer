@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LiveTurnsApp } from '@module/apps/live-turns-app';
+import type { KeptCase } from '@module/compare/differences';
+import { Differences, registerKeptCases } from '@module/compare/differences';
+import { nameOfDocument } from '@module/lib/names';
 import { registerTurnsButton } from '@module/apps/menu-entries';
 import type { Judgement } from '@module/compare/compare';
 import { Comparisons } from '@module/compare/comparisons';
@@ -66,6 +69,7 @@ function createWorld(world: World = {}) {
   });
   registerRecords();
   registerOutsideRules();
+  registerKeptCases();
   const { set } = mocks.game.settings;
   const store = set.getMockImplementation();
   set.mockImplementation(async (...setting) => {
@@ -168,7 +172,7 @@ const recordOf = (use: ReturnType<typeof createUse>): CombatRecord => ({
   runs: [],
 });
 
-let comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement);
+let comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument);
 
 const start = (): void => {
   startLive({
@@ -186,14 +190,18 @@ const attack = (id: string): Dnd5eMessage => createMessage({ id, type: 'attack',
  * @returns The window
  */
 async function open(): Promise<LiveTurnsApp> {
-  const app = new LiveTurnsApp(new LiveTurns(foundryStore, comparisons), registerPreferences());
+  const app = new LiveTurnsApp(
+    new LiveTurns(foundryStore, comparisons),
+    registerPreferences(),
+    new Differences(comparisons),
+  );
   document.body.append(app.element);
   await app.render({ force: true });
   return app;
 }
 
 beforeEach(() => {
-  comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement);
+  comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument);
   document.body.replaceChildren();
 });
 
@@ -474,7 +482,7 @@ describe('the window', () => {
   test('is opened from the combat tracker, once however often that is rendered', async () => {
     const { hooks } = createWorld();
     const render = vi.spyOn(LiveTurnsApp.prototype, 'render').mockResolvedValue(undefined as never);
-    registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences());
+    registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences(), new Differences(comparisons));
     const tracker = vi.fn();
     document.body.addEventListener('click', tracker);
     const right = '<div class="control-buttons right"><div class="spacer"></div></div>';
@@ -1240,6 +1248,76 @@ describe('comparing with what was expected', () => {
     await app.close();
   });
 
+  test('lists what differs until the GM dismisses it, and keeps what the GM wants to', async () => {
+    const { fight, applyDamage, game, messages } = played({ started: false });
+    const copyPlainText = vi.fn(() => Promise.resolve());
+    const saveDataToFile = vi.fn();
+    Object.assign(game, { version: '14.371', clipboard: { copyPlainText } });
+    Object.assign(game.system, { title: 'D&D', version: '6.1.2' });
+    game.modules.set('midi-qol', { active: true, title: 'Midi QOL', version: '14.7.5' } as never);
+    game.modules.set('cat', { active: false, title: 'CAT' });
+    vi.stubGlobal('foundry', { ...foundry, utils: { ...foundry.utils, saveDataToFile } });
+    const app = await open();
+    fight();
+    applyDamage(18);
+    expect(await screen.findByText('Differences (1)')).toBeInTheDocument();
+    // It stays, also without its card, and another attack from the same card is one of its own.
+    messages.splice(0);
+    fight();
+    applyDamage(4);
+    expect(await screen.findByText('Differences (2)')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/^Black Bear, damage: /, { selector: 'p' }).map(({ textContent }) => textContent),
+    ).toEqual(['Black Bear, damage: expected 9 · applied 4 · no reason known', TWICE]);
+    expect(screen.getAllByText('Halberd, Merric')).toHaveLength(2);
+
+    const [, older] = screen.getAllByRole('button', { name: 'Keep: Halberd, Merric' });
+    await userEvent.click(older ?? document.body);
+    expect(await screen.findByText('Differences (1)')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Kept (1)'));
+    expect(screen.getAllByText(TWICE, { selector: 'p' })).toHaveLength(1);
+    const kept = game.settings.get('mondarth-visualizer', 'keptCases') as KeptCase[];
+    expect(kept).toMatchObject([
+      { item: 'Halberd', source: 'Merric', versions: { Foundry: '14.371', 'D&D': '6.1.2', 'Midi QOL': '14.7.5' } },
+    ]);
+    expect(kept[0]?.events.map(({ event }) => event)).toContain('activity.use');
+    expect(kept[0]?.versions).not.toHaveProperty('CAT');
+
+    const [current, saved] = screen.getAllByRole('button', { name: 'Copy report: Halberd, Merric' });
+    await userEvent.click(current ?? document.body);
+    await userEvent.click(saved ?? document.body);
+    expect(copyPlainText.mock.calls).toEqual([
+      [expect.stringContaining('Target 1, damage: expected 9 · applied 4')],
+      [expect.stringContaining('Target 1, damage: expected 9 · applied 18')],
+    ]);
+    expect(copyPlainText).not.toHaveBeenCalledWith(expect.stringMatching(/Merric|Bear/));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Export kept' }));
+    expect(saveDataToFile).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('"format": 1'),
+      'application/json',
+      'mondarth-visualizer-cases.json',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Delete: Halberd, Merric' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss: Halberd, Merric' }));
+    await waitFor(() => {
+      expect(screen.queryByText(/^(Differences|Kept) \(/)).toBeNull();
+    });
+    // What was dismissed does not come back.
+    applyDamage(1);
+    await new Promise(resolve => setTimeout(resolve, 80));
+    expect(screen.queryByText(/^Differences \(/)).toBeNull();
+    fight();
+    applyDamage(18);
+    fight();
+    applyDamage(18);
+    await userEvent.click(await screen.findByRole('button', { name: 'Dismiss all' }));
+    await waitFor(() => {
+      expect(screen.queryByText(/^Differences \(/)).toBeNull();
+    });
+    await app.close();
+  });
+
   test('is for a GM only', async () => {
     const { fight, applyDamage } = played({ isGM: false, started: false });
     const app = await open();
@@ -1248,14 +1326,16 @@ describe('comparing with what was expected', () => {
     await new Promise(resolve => setTimeout(resolve, 80));
     expect(marks()).toEqual([]);
     expect(comparisons.of('card')).toEqual([]);
+    expect(comparisons.differing()).toEqual([]);
+    expect(screen.queryByText(/^Differences/)).toBeNull();
     expect(screen.queryByRole('checkbox', { name: 'Mark unexpected results' })).toBeNull();
     await app.close();
   });
 
   test('keeps only what belongs to the latest cards', () => {
     const { hooks } = createWorld({ items });
-    const judge = vi.fn((_card: string): Judgement => ({ applied: true, targets: {} }));
-    comparisons = new Comparisons({ defencesOf, ruleOf }, judge);
+    const judge = vi.fn((_card: string): Judgement => ({ applied: true, finished: true, targets: {} }));
+    comparisons = new Comparisons({ defencesOf, ruleOf }, judge, nameOfDocument);
     start();
     for (let card = 0; card <= 51; card++) {
       const note = { message: 'ChatMessage.damage', card: `card${String(card)}`, amount: 1 };

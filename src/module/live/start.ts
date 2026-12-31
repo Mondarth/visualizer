@@ -59,10 +59,10 @@ export function startLive(options: {
   Hooks.on('deleteCombat', combat => {
     if (combat.id) watcher.leave(combat.id, combat.getFlag(MODULE_ID, 'record')?.runs ?? []);
   });
-  comparisons.start();
   startCatalogue(events, observation => {
     log.debug(observation.event, observation);
     watcher.hear(observation);
     comparisons.hear(observation);
   });
+  comparisons.start();
 }

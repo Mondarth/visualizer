@@ -328,7 +328,7 @@
       },
       "markDifferences": {
         "Name": "Mark unexpected results",
-        "Hint": "In the Turns window, mark the step where an attack, a save or damage did not turn out as the rules lead to expect. Only GMs see the marks."
+        "Hint": "In the Turns window, mark the step where an attack, a save or damage did not turn out as the rules lead to expect, and list such differences above. Only GMs see this."
       }
     },
     "Status": {
@@ -454,6 +454,29 @@
         "traits": "the target has traits that are only described in words",
         "modifier": "the target's modifier is not a fixed number",
         "autoHit": "a critical hit can hit whatever the Armor Class"
+      }
+    },
+    "Differences": {
+      "Title": "Differences ({count})",
+      "Kept": "Kept ({count})",
+      "Use": "{item}, {source}",
+      "Unnamed": "Something",
+      "Dismiss": "Dismiss",
+      "DismissAll": "Dismiss all",
+      "Keep": "Keep",
+      "Copy": "Copy report",
+      "ExportAll": "Export kept",
+      "Delete": "Delete",
+      "Of": "{action}: {name}",
+      "KeepHint": "Save it in this browser, with all that was seen of it. Only the latest {count} are kept.",
+      "CopyHint": "Copy it as text for a bug report, without the names of players and characters. The name of what was used is included.",
+      "ExportHint": "Save what is kept as a file. It includes the names of characters.",
+      "Copied": "The report was copied.",
+      "CopyFailed": "The report could not be copied.",
+      "KeepFailed": "It could not be kept. The browser may not have room for more.",
+      "Report": {
+        "Title": "Unexpected result: {item}",
+        "Target": "Target {number}"
       }
     }
   }

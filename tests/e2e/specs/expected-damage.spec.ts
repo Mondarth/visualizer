@@ -88,6 +88,7 @@ test('the damage expected is what dnd5e works out, where no other module is acti
     };
     const save = { total: share === 1 ? 1 : 20, dc: 15, success: share !== 1 };
     const [, damage] = compare({
+      id: 1,
       card: 'card',
       rule: { kind: 'save', dc: 15, onSave: 'half' },
       damage: { roll: parts },

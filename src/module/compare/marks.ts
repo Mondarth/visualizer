@@ -85,6 +85,22 @@ function describeOutcome(finding: OutcomeFinding, words: Words): string[] {
 }
 
 /**
+ * Say what was found.
+ * @param finding - What was found
+ * @param words - Finds the words
+ * @returns Whom it is about, and both sides with the reasons
+ */
+export function describeFinding(finding: Finding, words: Words): Mark['lines'][number] {
+  const { text, nameOf } = words;
+  const { target, step, result, reasons } = finding;
+  const sides = finding.step === 'damage' ? describeDamage(finding, words) : describeOutcome(finding, words);
+  const why = reasons.filter(reason => !SPARED.includes(reason)).map(reason => text(`${PREFIX}.Reason.${reason}`));
+  if (result === 'differs') why.push(text(`${PREFIX}.NoReason`));
+  if (result === 'unknown') why.unshift(text(`${PREFIX}.Unknown`));
+  return { label: text(`${PREFIX}.Step.${step}`, { name: nameOf(target) }), value: [...sides, ...why].join(' · ') };
+}
+
+/**
  * Put what was found at the states of an activity's charts that it belongs to.
  * @param findings - What was found
  * @param machines - The machines of the activity, the source's own first
@@ -96,26 +112,16 @@ export function marksOf(
   machines: readonly MachineDefinition[],
   words: Words,
 ): Map<string, Mark> {
-  const { text, nameOf } = words;
   const chart = machines.find(({ id }) => id === `${machines[0]?.id ?? ''}.target`);
   const marks = new Map<string, Mark>();
   for (const finding of findings) {
     const node = finding.nodes.find(name => chart?.nodes.some(({ id }) => id === name));
     if (!chart || node === undefined) continue;
-    const { target, step, result, reasons } = finding;
-    const sides = finding.step === 'damage' ? describeDamage(finding, words) : describeOutcome(finding, words);
-    const why = reasons.filter(reason => !SPARED.includes(reason)).map(reason => text(`${PREFIX}.Reason.${reason}`));
-    if (result === 'differs') why.push(text(`${PREFIX}.NoReason`));
-    if (result === 'unknown') why.unshift(text(`${PREFIX}.Unknown`));
-
     const place = nestedId(chart.id, node);
     const mark = marks.get(place) ?? { differs: 0, lines: [] };
     marks.set(place, {
-      differs: mark.differs + (result === 'differs' ? 1 : 0),
-      lines: [
-        ...mark.lines,
-        { label: text(`${PREFIX}.Step.${step}`, { name: nameOf(target) }), value: [...sides, ...why].join(' · ') },
-      ],
+      differs: mark.differs + (finding.result === 'differs' ? 1 : 0),
+      lines: [...mark.lines, describeFinding(finding, words)],
     });
   }
   return marks;

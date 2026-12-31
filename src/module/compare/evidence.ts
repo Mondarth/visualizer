@@ -59,6 +59,8 @@ export interface TargetEvidence {
 
 /** What was seen of one attack, or of another use that does damage. */
 export interface Evidence {
+  /** Tells it from the others. Counts up. */
+  id: number;
   /** The ID of the chat card. An attack can be made several times from one. */
   card: string;
   rule?: DamageRule;
@@ -115,7 +117,7 @@ export function gather(
 
   const message = (data['message'] as string | undefined) ?? provenance.ref;
   const index = indexOf(all, card, event, message);
-  const before = all[index] ?? { card, damage: {}, targets: {} };
+  const before = all[index] ?? { id: (all.at(-1)?.id ?? 0) + 1, card, damage: {}, targets: {} };
   const now: Evidence = { ...before, targets: { ...before.targets } };
 
   if (event === 'damage.applied') {

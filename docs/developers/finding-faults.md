@@ -1,7 +1,7 @@
 # Proposal: expected beside actual
 
 :::{note}
-A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, the first two steps are built. It was checked against dnd5e 6.1.2,
+A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, the first three steps are built. It was checked against dnd5e 6.1.2,
 midi-qol 14.7.5 and CPR 2.2.1 on a test server: see [What was tried](#what-was-tried).
 :::
 
@@ -94,7 +94,7 @@ a save had advantage. CPR's features are added later, by name and by the point a
 
 - **In the chart**, a step that differs gets a mark and its own outline. Pointing at it shows both sides, as in the example.
 - **For several targets**, which share one chart, the mark says how many differ, and pointing at it lists them.
-- **Differences**, a list at the top of *Only what is being used*, keeps each one until the GM dismisses it. The diagram itself goes after a
+- **Differences**, a list above the turns in every view, keeps each one until the GM dismisses it. The diagram itself goes after a
   few seconds, which would be too soon to read it.
 - **Keep** on a difference saves the case: the events, the values on both sides, and the versions of dnd5e, midi-qol, CAT and CPR.
   *Replay* will use it, and **Copy report** turns it into text for a bug report, without the names of players and characters.
@@ -173,7 +173,8 @@ Each is a pull request of its own:
 1. *Damage rolled*, the noted values, and reading the actual damage. **Built**: `src/module/compare/evidence.ts` gathers them by card.
 2. The comparison for attacks, saves and damage, with marks in the chart. **Built**: `src/module/compare/compare.ts` compares, and
    `marks.ts` puts the result into words at the states it belongs to.
-3. The list of differences, with *Keep* and *Copy report*.
+3. The list of differences, with *Keep* and *Copy report*. **Built**: `src/module/compare/differences.ts`. A kept case holds the findings, the
+   evidence, what midi-qol decided, and the events, for *Replay*.
 4. Effects and Concentration.
 
 *Try it out* and *Replay* follow, using the kept cases.
