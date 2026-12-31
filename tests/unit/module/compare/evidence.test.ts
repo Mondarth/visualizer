@@ -15,6 +15,7 @@ const defences = (ac: number, resistance = NONE): Defences => ({
   modifierBypasses: [],
 });
 
+const NOTHING = { defencesOf: () => undefined, ruleOf: () => undefined };
 const seen = (event: DomainEvent, more: Partial<Observation> = {}, ref = 'ChatMessage.roll'): Observation => ({
   event,
   subject: 'Actor.merric',
@@ -36,7 +37,10 @@ const applied = (amount: number, message = 'ChatMessage.roll', subject = 'Actor.
  * @returns What was gathered
  */
 const gatherAll = (...events: [Observation, Defences?][]): readonly Evidence[] =>
-  events.reduce<readonly Evidence[]>((all, [event, known]) => gather(all, event, () => known), []);
+  events.reduce<readonly Evidence[]>(
+    (all, [event, known]) => gather(all, event, { defencesOf: () => known, ruleOf: () => undefined }),
+    [],
+  );
 
 describe('the evidence of damage', () => {
   test('puts together an attack, what the target had against it, and what was applied', () => {
@@ -110,13 +114,32 @@ describe('the evidence of damage', () => {
     const without = rolled(9);
     delete without.card;
 
-    expect(gather(all, seen('movement'), () => undefined)).toBe(all);
-    expect(gather(all, without, () => undefined)).toBe(all);
+    expect(gather(all, seen('movement'), NOTHING)).toBe(all);
+    expect(gather(all, without, NOTHING)).toBe(all);
   });
 
   test('is kept for the latest cards only', () => {
     const events = Array.from({ length: 60 }, (_, index): [Observation] => [{ ...rolled(1), card: String(index) }]);
 
     expect(gatherAll(...events).map(({ card }) => card)).toEqual(events.slice(10).map(([{ card }]) => card));
+  });
+
+  test('keeps what the activity said when it was first used, and whether the attacker changes what counts', () => {
+    const activity = { item: 'Item.fireball', activity: 'cast' };
+    const rules = [
+      undefined,
+      { kind: 'save', dc: 15, onSave: 'half' },
+      { kind: 'save', dc: 18, onSave: 'half' },
+    ] as const;
+    const events = [
+      seen('roll.save', { data: activity }),
+      seen('roll.save', { data: activity }),
+      seen('roll.damage', { data: { ...activity, parts: [], special: true } }),
+    ];
+    const [evidence] = events.reduce<readonly Evidence[]>(
+      (all, event, index) => gather(all, event, { defencesOf: () => undefined, ruleOf: () => rules[index] }),
+      [],
+    );
+    expect(evidence).toMatchObject({ rule: rules[1], special: true });
   });
 });

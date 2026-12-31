@@ -186,6 +186,9 @@
     return regionOf(machine, inside ? (host ?? '') : id)?.id;
   }
 
+  const marks = $derived(
+    preferences.markDifferences && doing ? combatant.marksOn(doing.use.card, doing.machines) : undefined,
+  );
   const inTurn = $derived(stand(machine, 'turn', turn.active));
   const inReaction = $derived(stand(reactionChart, 'reaction', turn.reaction));
 
@@ -203,6 +206,7 @@
   active={inTurn.active}
   follow={doNotFollow ? undefined : inTurn.follow}
   subject={combatant.name}
+  {marks}
   inform={(id: string) => informOn(turnMachine, id)}
   {chartOf}
   ondismiss={over && untilDismissed ? dismiss : undefined}
@@ -221,6 +225,7 @@
     active={inReaction.active}
     follow={doNotFollow ? undefined : inReaction.follow}
     subject={combatant.name}
+    {marks}
     inform={(id: string) => informOn(reactionMachine, id)}
     ondismiss={over && untilDismissed ? dismiss : undefined}
     bind:expanded={

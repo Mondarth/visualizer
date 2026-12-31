@@ -62,9 +62,19 @@ function rollData(message: Dnd5eMessage): Record<string, unknown> {
   const [roll] = message.rolls;
   const { type, system } = message;
   if (type === 'attack') {
-    return known({ total: roll?.total, critical: roll?.isCritical, hit: didHit(message) });
+    return known({
+      total: roll?.total,
+      critical: roll?.isCritical,
+      fumble: roll?.isFumble,
+      hit: didHit(message),
+      mastery: roll?.options?.mastery,
+    });
   }
-  if (type === 'damage') return known({ parts: damageParts(message.rolls), critical: roll?.isCritical });
+  if (type === 'damage') {
+    const { downgrade = [], ignore = {} } = system.applicationOptions ?? {};
+    const special = [downgrade, ...Object.values(ignore)].some(types => [...(types ?? [])].length > 0);
+    return known({ parts: damageParts(message.rolls), critical: roll?.isCritical, ...(special && { special }) });
+  }
   if (type !== 'save') return {};
   // Without a DC, dnd5e would call it a failure.
   const decided = typeof roll?.options?.target === 'number' ? roll.isSuccess : undefined;

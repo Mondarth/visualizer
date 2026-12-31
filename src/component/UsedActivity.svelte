@@ -44,6 +44,7 @@
   });
   const definition = $derived(standAlone(label, machines));
   const describer = $derived(createDescriber(machines, text));
+  const marks = $derived(preferences.markDifferences ? outside.marksOn(use.card, machines) : undefined);
   const standing = $derived((run && runStanding(machines, run)) ?? activityStanding(machines, use.waitsFor));
 
   let shown = $state(untrack(() => !old));
@@ -94,6 +95,7 @@
         active={standing.active}
         follow={preferences.doNotFollow ? undefined : standing.focus}
         subject={name}
+        {marks}
         bind:expanded />
     {:else}
       <p>{label}</p>

@@ -4,6 +4,7 @@
   import type { MachineDefinition } from '@module/model/definition';
   import type { ActiveNodes } from '@module/model/compose';
   import { NESTED } from '@module/model/compose';
+  import type { Mark } from '@module/compare/marks';
   import type { Describer } from '@module/diagram/describe';
   import type { Layout, Measure, PlacedNode } from '@module/diagram/layout';
   import { FONT_SIZE, layoutMachine, LINE_HEIGHT } from '@module/diagram/layout';
@@ -22,6 +23,8 @@
     subject?: string;
     /** What to show about them while the pointer is on an active node. */
     inform?: (node: string) => { label: string; value: string }[];
+    /** What was found at its nodes, compared with what was expected. */
+    marks?: ReadonlyMap<string, Mark> | undefined;
     /** The chart that this diagram is as a whole, for the menu that hides it. */
     chart?: string;
     /** Finds the chart that a node belongs to, where the diagram consists of several. */
@@ -38,6 +41,7 @@
     follow,
     subject,
     inform,
+    marks,
     chart,
     chartOf,
     ondismiss,
@@ -117,7 +121,15 @@
   let pointer = $state.raw<{ node: string; x: number; y: number }>();
   let box = $state<HTMLElement>();
   // Read again at every change, so that the box stays true while it is open.
-  const info = $derived(pointer && active?.has(pointer.node) ? (inform?.(pointer.node) ?? []) : []);
+  const info = $derived(
+    pointer
+      ? [
+          ...(active?.has(pointer.node) ? (inform?.(pointer.node) ?? []) : []),
+          ...(marks?.get(pointer.node)?.lines ?? []),
+        ]
+      : [],
+  );
+  const differing = $derived(layout?.nodes.filter(({ id }) => marks?.get(id)?.differs) ?? []);
 
   $effect(() => {
     if (!box || !pointer || info.length === 0) return;
@@ -187,7 +199,12 @@
               <g
                 data-node={id}
                 data-chart={chartOf?.(id)}
-                class={['node', type, { composite, waiting: wait.length > 0 }, active?.get(id)]}
+                class={[
+                  'node',
+                  type,
+                  { composite, waiting: wait.length > 0, differs: marks?.get(id)?.differs },
+                  active?.get(id),
+                ]}
                 aria-current={active?.get(id) === 'certain' ? 'step' : undefined}>
                 <rect {x} {y} width={w} height={h} rx={type === 'action' ? 16 : 6} />
                 {#each title as line, index (index)}
@@ -209,6 +226,13 @@
               <text class="edge" x={note?.x} y={(note?.y ?? 0) + baseline(index)}>{line}</text>
             {/each}
           {/each}
+          <!-- Last, so that nothing covers them. -->
+          {#each differing as { id, x, y, width: w } (id)}
+            <g class="mark" data-node={id}>
+              <circle cx={x + w} cy={y} r="10" />
+              <text x={x + w} y={y + 5}>{(marks?.get(id)?.differs ?? 0) > 1 ? marks?.get(id)?.differs : '≠'}</text>
+            </g>
+          {/each}
         </svg>
         {#if dismissible}
           <div
@@ -224,6 +248,16 @@
         {/if}
       </div>
     </div>
+    {#if differing.length > 0}
+      <!-- What a drawing shows is not read out. -->
+      <ul class="read-out" aria-label={text(`${LANG}.Compare.Title`)}>
+        {#each differing as { id } (id)}
+          {#each marks?.get(id)?.lines ?? [] as { label: name, value }, index (index)}
+            <li>{name}: {value}</li>
+          {/each}
+        {/each}
+      </ul>
+    {/if}
     {#if info.length > 0}
       <div class="info" role="tooltip" popover="manual" bind:this={box}>
         {#if subject}<strong>{subject}</strong>{/if}
@@ -396,5 +430,30 @@
   .waiting rect {
     stroke: var(--color-level-warning, currentcolor);
     stroke-width: 2;
+  }
+
+  .differs > rect {
+    stroke: var(--color-level-error, currentcolor);
+    stroke-width: 3;
+  }
+
+  .mark circle {
+    fill: var(--color-level-error, currentcolor);
+  }
+
+  .mark text {
+    fill: white;
+    font-weight: bold;
+    text-anchor: middle;
+  }
+
+  .read-out {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 </style>

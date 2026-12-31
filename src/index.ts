@@ -1,4 +1,6 @@
+import { Comparisons } from '@module/compare/comparisons';
 import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entries';
+import { defencesOf, ruleOf } from '@module/dnd5e/defences';
 import { availablePlaySources } from '@module/events/sources';
 import { log } from '@module/lib/logger';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
@@ -6,14 +8,17 @@ import { LiveTurns } from '@module/live/live-turns';
 import { carryOverPreferences, registerPreferences } from '@module/live/preferences';
 import { availableSources } from '@module/live/sources';
 import { startLive } from '@module/live/start';
+import { midiJudgement } from '@module/midi-qol/judgement';
 import { registerOutsideRules } from '@module/outside/settings';
+
+const comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement);
 
 Hooks.once('init', () => {
   log.info('Initializing');
   registerRecords();
   registerOutsideRules();
   registerMenuEntries();
-  registerTurnsButton(new LiveTurns(foundryStore), registerPreferences());
+  registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences());
 });
 
 Hooks.once('ready', () => {
@@ -26,5 +31,6 @@ Hooks.once('ready', () => {
     store: foundryStore,
     sources: availableSources(),
     events: availablePlaySources(),
+    comparisons,
   });
 });

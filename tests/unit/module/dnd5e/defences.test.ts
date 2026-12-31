@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { defencesOf } from '@module/dnd5e/defences';
+import { damageTypeName, defencesOf, ruleOf } from '@module/dnd5e/defences';
 
 const NONE = { types: [], bypasses: [] };
 
@@ -59,6 +59,14 @@ describe('what an actor has against damage', () => {
     expect(defencesOf('Actor.bear')?.modifiers).toEqual({ fire: null, cold: null, acid: null });
   });
 
+  test('says so if there is more than can be worked out', () => {
+    actor({ traits: { dr: { custom: 'Damage from doors' } }, resources: { legres: { max: 3 } } });
+    expect(defencesOf('Actor.bear')).toMatchObject({ special: true, legendaryResistance: true });
+    actor({ traits: { dm: { midi: { physical: '-3' } } }, resources: { legres: { max: 0 } } });
+    expect(defencesOf('Actor.bear')).toMatchObject({ special: true });
+    expect(defencesOf('Actor.bear')).not.toHaveProperty('legendaryResistance');
+  });
+
   test('is nothing for an actor without any, and unknown for one that is gone', () => {
     actor({});
     expect(defencesOf('Actor.bear')).toEqual({
@@ -70,5 +78,37 @@ describe('what an actor has against damage', () => {
     });
     vi.stubGlobal('fromUuidSync', () => null);
     expect(defencesOf('Actor.bear')).toBeUndefined();
+  });
+});
+
+describe('what an activity says of its damage', () => {
+  const FIREBALL = { item: 'Item.fireball', id: 'cast' };
+  const activity = (more: object): void => {
+    vi.stubGlobal('fromUuidSync', () => ({ system: { activities: [{ id: 'cast', ...more }] } }));
+  };
+
+  test('is what decides over it, and what a save leaves', () => {
+    activity({ type: 'save', save: { dc: { value: 15 } }, damage: { onSave: 'half' } });
+    expect(ruleOf(FIREBALL)).toEqual({ kind: 'save', dc: 15, onSave: 'half' });
+    activity({ type: 'save', save: { dc: { value: null } } });
+    expect(ruleOf(FIREBALL)).toEqual({ kind: 'save', onSave: 'none' });
+    activity({ type: 'attack' });
+    expect(ruleOf(FIREBALL)).toEqual({ kind: 'attack', onSave: 'none' });
+    activity({ type: 'damage' });
+    expect(ruleOf(FIREBALL)).toEqual({ kind: 'other', onSave: 'none' });
+  });
+
+  test('is unknown once the activity or its item is gone', () => {
+    activity({ id: 'other' });
+    expect(ruleOf(FIREBALL)).toBeUndefined();
+    vi.stubGlobal('fromUuidSync', () => null);
+    expect(ruleOf(FIREBALL)).toBeUndefined();
+  });
+
+  test('names its types as dnd5e does', () => {
+    vi.stubGlobal('CONFIG', { DND5E: { damageTypes: { fire: { label: 'Fire' } } } });
+    expect([damageTypeName('fire'), damageTypeName('homebrew')]).toEqual(['fire', 'homebrew']);
+    vi.stubGlobal('CONFIG', {});
+    expect(damageTypeName('fire')).toBe('fire');
   });
 });

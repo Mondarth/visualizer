@@ -5,9 +5,20 @@ import { MODULE_ID } from '@module/lib/constants';
 import type { Wait } from '@module/model/definition';
 
 interface MidiResult {
+  /** The UUID of the token. */
+  uuid?: string;
   targets?: boolean;
   hit?: boolean;
   saved?: boolean;
+  saveTotal?: number | null;
+  /** The Armor Class, as text. */
+  acDisplay?: string | null;
+  superSaver?: boolean;
+  semiSuperSaver?: boolean;
+  uncannyDodge?: boolean;
+  /** Whether the damage of an activity's extra effect, or of ammunition, is meant for it. */
+  otherDamage?: boolean;
+  ammunitionDamage?: boolean;
 }
 
 /** What midi-qol keeps on a card while it works through the activity. Read from its 14.7 source. */
@@ -16,7 +27,14 @@ export interface MidiCard {
   damageRollCount?: number;
   progress?: { savesResolved?: boolean; finished?: boolean };
   /** Absent until midi-qol knows the targets. */
-  state?: { isCritical?: boolean };
+  state?: {
+    isCritical?: boolean;
+    isFumble?: boolean;
+    otherDamageMatched?: boolean;
+    ammunitionDamageMatched?: boolean;
+    /** What of the target's traits the attacker ignores or weakens. */
+    damageRules?: { downgrade?: string[]; ignore?: Partial<Record<string, string[]>> } | null;
+  };
   /** By scene, then token. */
   records?: Record<string, Record<string, MidiResult>>;
 }

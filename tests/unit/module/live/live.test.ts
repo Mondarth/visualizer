@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { LiveTurnsApp } from '@module/apps/live-turns-app';
 import { registerTurnsButton } from '@module/apps/menu-entries';
+import type { Judgement } from '@module/compare/compare';
+import { Comparisons } from '@module/compare/comparisons';
+import { defencesOf, ruleOf } from '@module/dnd5e/defences';
 import { findMachines } from '@module/dnd5e/find-machines';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { advance, lastingOf, startRun } from '@module/engine/run';
@@ -17,10 +20,11 @@ import { availableSources } from '@module/live/sources';
 import type { DomainEvent } from '@module/model/definition';
 import type { Observation } from '@module/model/runtime';
 import { startLive } from '@module/live/start';
+import { midiJudgement } from '@module/midi-qol/judgement';
 import { registerOutsideRules } from '@module/outside/settings';
 import { bless, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
-import { BEAR, createBlessCard, createMessage, createUse } from '../../mocks/live';
+import { BEAR, createBlessCard, createMessage, createUse, FakeDamageRoll } from '../../mocks/live';
 
 const PLAYERS = [
   { id: 'gm', name: 'Gamemaster', isGM: true },
@@ -164,12 +168,15 @@ const recordOf = (use: ReturnType<typeof createUse>): CombatRecord => ({
   runs: [],
 });
 
+let comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement);
+
 const start = (): void => {
   startLive({
     channel: gmChannel,
     store: foundryStore,
     sources: availableSources(),
     events: availablePlaySources(),
+    comparisons,
   });
 };
 const attack = (id: string): Dnd5eMessage => createMessage({ id, type: 'attack', rolls: [{ total: 15 }] });
@@ -179,13 +186,14 @@ const attack = (id: string): Dnd5eMessage => createMessage({ id, type: 'attack',
  * @returns The window
  */
 async function open(): Promise<LiveTurnsApp> {
-  const app = new LiveTurnsApp(new LiveTurns(foundryStore), registerPreferences());
+  const app = new LiveTurnsApp(new LiveTurns(foundryStore, comparisons), registerPreferences());
   document.body.append(app.element);
   await app.render({ force: true });
   return app;
 }
 
 beforeEach(() => {
+  comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement);
   document.body.replaceChildren();
 });
 
@@ -365,7 +373,7 @@ describe('optional modules', () => {
         { source: 'midi-qol', combatant: 'merric', budgets: { action: 1, bonusAction: 0, reaction: 1 } },
       ]);
     });
-    const [merricsTurn] = new LiveTurns(foundryStore).read().combatants;
+    const [merricsTurn] = new LiveTurns(foundryStore, comparisons).read().combatants;
     expect(merricsTurn?.state.budgets.action).toEqual({ min: 1, max: 1, of: 1 });
   });
 });
@@ -466,7 +474,7 @@ describe('the window', () => {
   test('is opened from the combat tracker, once however often that is rendered', async () => {
     const { hooks } = createWorld();
     const render = vi.spyOn(LiveTurnsApp.prototype, 'render').mockResolvedValue(undefined as never);
-    registerTurnsButton(new LiveTurns(foundryStore), registerPreferences());
+    registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences());
     const tracker = vi.fn();
     document.body.addEventListener('click', tracker);
     const right = '<div class="control-buttons right"><div class="spacer"></div></div>';
@@ -684,7 +692,7 @@ describe('the diagram of what is being used', () => {
   test('is not there for what the user may not see, or cannot be translated', async () => {
     const items = { 'Actor.merric.Item.halberd': createItem([createActivity({ id: 'attack' })]) };
     const player = createWorld({ isGM: false, items, record: recordOf(createUse({ activity: ATTACK })) });
-    expect(await new LiveTurns(foundryStore).read().combatants[0]?.latest?.machines).toEqual([]);
+    expect(await new LiveTurns(foundryStore, comparisons).read().combatants[0]?.latest?.machines).toEqual([]);
     expect(player.gm.query).not.toHaveBeenCalled();
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -693,11 +701,11 @@ describe('the diagram of what is being used', () => {
       effects: [{ getEffect: () => Promise.reject(new Error('Gone')) }],
     });
     createWorld({ items: { [ATTACK.item]: createItem([broken]) }, record: recordOf(createUse({ activity: ATTACK })) });
-    expect(await new LiveTurns(foundryStore).read().combatants[0]?.latest?.machines).toEqual([]);
+    expect(await new LiveTurns(foundryStore, comparisons).read().combatants[0]?.latest?.machines).toEqual([]);
     expect(warn).toHaveBeenCalled();
 
     createWorld({ items: { [ATTACK.item]: createItem([]) }, record: recordOf(createUse({ activity: ATTACK })) });
-    expect(await new LiveTurns(foundryStore).read().combatants[0]?.latest?.machines).toEqual([]);
+    expect(await new LiveTurns(foundryStore, comparisons).read().combatants[0]?.latest?.machines).toEqual([]);
   });
 });
 
@@ -771,7 +779,7 @@ describe('outside combat', () => {
   test('is private if the roll is, and gone with its card or without access to the actor', async () => {
     const { say, hooks, messages, merric } = createWorld({ isGM: true, started: false });
     start();
-    const live = new LiveTurns(foundryStore);
+    const live = new LiveTurns(foundryStore, comparisons);
     say(createMessage({ whisper: ['gm'] }));
     await waitFor(() => {
       expect(live.read().outside).toHaveLength(1);
@@ -965,7 +973,7 @@ describe('tracking activity', () => {
   test('tells a player nothing of what they may not see, and does not list what is still being used', async () => {
     const world = createWorld({ items: items() });
     const run = await blessing();
-    const lasting = (): unknown[] => new LiveTurns(foundryStore).read().lasting;
+    const lasting = (): unknown[] => new LiveTurns(foundryStore, comparisons).read().lasting;
     const tell = (record: Partial<CombatRecord>): Promise<unknown> =>
       world.combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), ...record });
     await tell({ runs: [run] });
@@ -976,7 +984,7 @@ describe('tracking activity', () => {
     expect(lasting()).toHaveLength(1);
     world.merric.actor.testUserPermission = () => false;
     expect(lasting()).toEqual([]);
-    expect(new LiveTurns(foundryStore).read().tracked).toEqual([]);
+    expect(new LiveTurns(foundryStore, comparisons).read().tracked).toEqual([]);
   });
 
   test('what lasts beyond a combat is kept as that is deleted', async () => {
@@ -993,7 +1001,8 @@ describe('tracking activity', () => {
 
 describe('what the GM allows outside combat', () => {
   const roll = createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 15 }] }, { origin: { id: 'card' } });
-  const uses = (): (string | undefined)[] => new LiveTurns(foundryStore).read().outside.map(({ use }) => use.name);
+  const uses = (): (string | undefined)[] =>
+    new LiveTurns(foundryStore, comparisons).read().outside.map(({ use }) => use.name);
   const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 80));
   const choose = (basis: string): Promise<void> =>
     userEvent.selectOptions(screen.getByRole('combobox', { name: 'Allow' }), basis);
@@ -1156,6 +1165,110 @@ describe('a combatant at 0 Hit Points', () => {
   });
 });
 
+describe('comparing with what was expected', () => {
+  const ATTACK_ID = { id: 'attack', type: 'attack' };
+  const sword = createActivity({
+    ...ATTACK_ID,
+    uuid: `${ATTACK.item}.Activity.attack`,
+    labels: { damages: [{ formula: '1d10', damageType: 'slashing' }] },
+  });
+  const items = {
+    [ATTACK.item]: { ...createItem([sword]), name: 'Halberd', uuid: ATTACK.item },
+    [BEAR.actor]: { uuid: BEAR.actor, name: 'Black Bear', system: { attributes: { ac: { value: 11 } } } },
+  };
+  const played = (world: World = {}) => {
+    const play = createWorld({ ...world, items });
+    vi.stubGlobal('CONFIG', { ...CONFIG, Dice: { DamageRoll: FakeDamageRoll } });
+    const origin = { id: 'card' };
+    const applyDamage = (amount: number): void => {
+      const note = { message: 'ChatMessage.damage', card: 'card', amount };
+      play.hooks.run('updateActor', items[BEAR.actor], {}, { 'mondarth-visualizer': note }, 'gm');
+    };
+    start();
+    return {
+      ...play,
+      applyDamage,
+      fight: (): void => {
+        play.say(createMessage());
+        play.say(
+          createMessage(
+            { id: 'attack', uuid: 'ChatMessage.attack', type: 'attack', rolls: [{ total: 15 }] },
+            { origin },
+          ),
+        );
+        const rolls = [new FakeDamageRoll(9, { type: 'slashing' })];
+        play.say(createMessage({ id: 'damage', uuid: 'ChatMessage.damage', type: 'damage', rolls }, { origin }));
+      },
+    };
+  };
+  const marks = (): (string | null)[] =>
+    screen
+      .queryAllByRole('listitem', { hidden: true })
+      .flatMap(({ textContent, parentElement }) =>
+        parentElement?.classList.contains('read-out') ? [textContent] : [],
+      );
+  const TWICE = 'Black Bear, damage: expected 9 · applied 18 · no reason known';
+
+  test.each([
+    ['in a turn', true],
+    ['outside combat', false],
+  ])('marks the state where they differ, %s, until the GM hides the marks', async (_name, started) => {
+    const { fight, applyDamage, hooks } = played({ started });
+    const app = await open();
+    fight();
+    await screen.findByRole('img', { name: started ? 'Turn' : /^Halberd/ });
+    applyDamage(9);
+    await new Promise(resolve => setTimeout(resolve, 80));
+    expect(marks()).toEqual([]);
+    applyDamage(9);
+    await waitFor(() => {
+      expect(marks()).toEqual([TWICE]);
+    });
+    Object.assign(HTMLElement.prototype, { showPopover: vi.fn() });
+    const marked = document.querySelector('.differs');
+    expect(marked?.getAttribute('data-node')).toMatch(/hit\.apply$/);
+    await fireEvent.pointerMove(marked ?? document.body, { clientX: 9, clientY: 9 });
+    expect(await screen.findByRole('tooltip', { hidden: true })).toHaveTextContent('expected 9 · applied 18');
+    // Only what is noted on this card matters.
+    hooks.run('updateChatMessage', createMessage({ id: 'another' }), {});
+    hooks.run('updateChatMessage', createMessage(), {});
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Mark unexpected results' }));
+    await waitFor(() => {
+      expect(marks()).toEqual([]);
+    });
+    await app.close();
+  });
+
+  test('is for a GM only', async () => {
+    const { fight, applyDamage } = played({ isGM: false, started: false });
+    const app = await open();
+    fight();
+    applyDamage(18);
+    await new Promise(resolve => setTimeout(resolve, 80));
+    expect(marks()).toEqual([]);
+    expect(comparisons.of('card')).toEqual([]);
+    expect(screen.queryByRole('checkbox', { name: 'Mark unexpected results' })).toBeNull();
+    await app.close();
+  });
+
+  test('keeps only what belongs to the latest cards', () => {
+    const { hooks } = createWorld({ items });
+    const judge = vi.fn((_card: string): Judgement => ({ applied: true, targets: {} }));
+    comparisons = new Comparisons({ defencesOf, ruleOf }, judge);
+    start();
+    for (let card = 0; card <= 51; card++) {
+      const note = { message: 'ChatMessage.damage', card: `card${String(card)}`, amount: 1 };
+      hooks.run('updateActor', items[BEAR.actor], {}, { 'mondarth-visualizer': note }, 'gm');
+    }
+    judge.mockClear();
+    hooks.run('updateChatMessage', { id: 'card0' }, {});
+    expect(judge).not.toHaveBeenCalled();
+    hooks.run('updateChatMessage', { id: 'card51' }, {});
+    expect(judge).toHaveBeenCalledExactlyOnceWith('card51');
+  });
+});
+
 describe('hiding a state chart', () => {
   const chartWith = (node: string): Element => {
     const found = document.querySelector(`[data-node="${node}"]`);
@@ -1260,7 +1373,7 @@ describe('pointing at a current state', () => {
 });
 
 describe('access', () => {
-  const names = (): string[] => new LiveTurns(foundryStore).read().combatants.map(({ name }) => name);
+  const names = (): string[] => new LiveTurns(foundryStore, comparisons).read().combatants.map(({ name }) => name);
 
   test('a player sees an enemy only while the GM grants it', () => {
     const { bear } = createWorld({ isGM: false });
@@ -1269,7 +1382,7 @@ describe('access', () => {
     expect(names()).toEqual(['Merric']);
     bear.actor.viewers = ['player'];
     expect(names()).toEqual(['Merric', 'Black Bear']);
-    expect(new LiveTurns(foundryStore).read().combatants.some(({ access }) => access)).toBe(false);
+    expect(new LiveTurns(foundryStore, comparisons).read().combatants.some(({ access }) => access)).toBe(false);
   });
 
   test('the GM grants it, and takes it back, in the window', async () => {

@@ -75,6 +75,9 @@ Keep finished diagrams for (seconds)
 
 (track-activity)=
 
+Mark unexpected results
+: For GMs only: see [](#unexpected-results).
+
 ### Only what is being used
 
 With **Only what is being used** chosen, the window shows just what is being used now, in combat and outside it, each under the name
@@ -85,6 +88,22 @@ interrupts. Each goes some time after it is over, or when you dismiss it, as you
 Click one to open its diagram. It opens by itself when something happens to it, such as a save to keep Concentration, and closes
 again after a while. What has ended is shown for as long, and then leaves the list. Effects are listed only if a GM was connected
 when they began.
+
+(unexpected-results)=
+
+### Unexpected results
+
+For a GM, the module compares what becomes of each attack, save and damage roll with what the rules lead one to expect. That helps to
+find out why midi-qol, or another module that automates play, did something odd.
+
+A state where the two differ gets a red outline and a mark, with a number if more than one result differs. Point at it to see both sides for each
+target, such as *expected 14 = 28 fire × ½ · applied 28 · no reason known*. Where nothing differs, pointing at the state shows the same, without a mark.
+
+A mark is a question, not a verdict: a feature that the module does not know of can be the reason. If something is missing to be certain, such as
+a condition that only somebody at the table can judge, it says *cannot be told for certain* and marks nothing.
+
+It covers attacks, saves and damage applied from a chat card, not yet effects and Concentration, and not damage that should have been rolled but was not.
+Nothing is corrected, and players do not see any of it. The marks go together with the diagram, so to have time to read them, set *Keep finished diagrams for* to 0.
 
 ### Outside combat
 

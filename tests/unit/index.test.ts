@@ -69,7 +69,7 @@ describe('module entry point', () => {
     expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
   });
 
-  test('gathers the evidence of damage, for a GM only', async () => {
+  test('compares damage with what was expected, for a GM only', async () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
     vi.stubGlobal('fromUuidSync', () => null);
     vi.stubGlobal('foundry', { ...foundry, applications: { ...foundry.applications, instances: new Map() } });
@@ -83,7 +83,7 @@ describe('module entry point', () => {
     }
 
     const written = debug.mock.calls.map(([, what]) => what as unknown);
-    expect(written).toEqual(['damage.applied', 'evidence', 'damage.applied']);
+    expect(written).toEqual(['damage.applied', 'compared', 'damage.applied']);
   });
 
   test('writes what happens to the console while hooks are being debugged', async () => {

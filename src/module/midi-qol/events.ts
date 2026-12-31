@@ -29,7 +29,10 @@ export const midiEvents: PlaySource = {
       const parts = changed.rolls ? damageParts(message.rolls) : [];
       if (parts.length > 0) {
         const critical = midi.state?.isCritical === true;
-        announce({ ...common, event: 'roll.damage', data: { ...activityData(message), parts, critical } });
+        const { downgrade = [], ignore = {} } = midi.state?.damageRules ?? {};
+        const special = [downgrade, ...Object.values(ignore)].some(types => (types?.length ?? 0) > 0);
+        const data = { ...activityData(message), parts, critical, ...(special && { special }) };
+        announce({ ...common, event: 'roll.damage', data });
       }
       if (!news?.attackRollCount) return;
 
@@ -43,7 +46,9 @@ export const midiEvents: PlaySource = {
           ...activityData(message),
           total: message.rolls[0]?.total,
           critical: midi.state?.isCritical === true,
+          fumble: midi.state?.isFumble === true,
           hit,
+          mastery: message.rolls[0]?.options?.mastery,
         }),
       });
     });
