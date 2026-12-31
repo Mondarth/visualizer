@@ -52,6 +52,7 @@ describe('the evidence of damage', () => {
 
     expect(all).toEqual([
       {
+        id: 1,
         card: 'card',
         attack: { total: 21, hit: true },
         damage: { 'ChatMessage.roll': [{ amount: 9, type: 'fire', properties: [] }] },

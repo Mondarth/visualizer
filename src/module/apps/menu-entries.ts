@@ -3,6 +3,7 @@ import { asDnd5eItem } from '@module/dnd5e/types';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { MODULE_ID } from '@module/lib/constants';
 import { LANG, localize } from '@module/lib/localize';
+import type { Differences } from '@module/compare/differences';
 import type { LiveTurns } from '@module/live/live-turns';
 import type { PreferenceStore } from '@module/live/preferences';
 import { ActivityDiagramApp } from './activity-diagram-app';
@@ -74,8 +75,9 @@ export function registerMenuEntries(): void {
  * they may observe, or were granted access to. Foundry's scene controls would not do, as they need a scene.
  * @param live - What the window shows
  * @param preferences - How the user wants it shown
+ * @param differences - What was unexpected, for a GM
  */
-export function registerTurnsButton(live: LiveTurns, preferences: PreferenceStore): void {
+export function registerTurnsButton(live: LiveTurns, preferences: PreferenceStore, differences: Differences): void {
   Hooks.on('renderCombatTracker', (_app, element) => {
     const action = `${MODULE_ID}.showTurns`;
     const header = element.querySelector('.combat-tracker-header');
@@ -91,7 +93,7 @@ export function registerTurnsButton(live: LiveTurns, preferences: PreferenceStor
     button.addEventListener('click', event => {
       // The tracker would ask the current combat to do it, and fail if there is none.
       event.stopPropagation();
-      void new LiveTurnsApp(live, preferences).render({ force: true });
+      void new LiveTurnsApp(live, preferences, differences).render({ force: true });
     });
     // Foundry keeps a place free beside the menu of the encounter.
     const free = header.querySelector('.control-buttons.right .spacer');

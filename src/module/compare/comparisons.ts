@@ -7,6 +7,36 @@ import { compare } from './compare';
 import type { Evidence, Notes } from './evidence';
 import { gather } from './evidence';
 
+/** What was used, and what was found about it. Plain data, so it can be stored. */
+export interface Case {
+  id: string;
+  /** When it was first noticed, in ISO 8601. */
+  at: string;
+  /** The name of what was used, or nothing if that is not known. */
+  item: string;
+  /** The name of whoever used it, or nothing if that is not known. */
+  source: string;
+  /** The names of the targets, by the UUIDs of the actors. */
+  names: Record<string, string>;
+  findings: Finding[];
+  evidence: Evidence;
+  judgement?: Judgement;
+  /** All that was seen of the card. */
+  events: Observation[];
+}
+
+/** What is noted about evidence as it comes in, as documents can be deleted later. */
+interface Noted {
+  at: string;
+  judgement?: Judgement;
+  item: string;
+  source: string;
+  names: Record<string, string>;
+}
+
+/** How many events are kept in case they turn out to belong to something that does damage. */
+const RECENT = 200;
+
 /**
  * Compares the damage that is done with what the rules lead one to expect. It tells of Armor Class and hidden rolls, so it works for a GM
  * only, and nothing of it leaves the GM's client.
@@ -14,9 +44,11 @@ import { gather } from './evidence';
 export class Comparisons {
   readonly #notes: Notes;
   readonly #judge: (card: string) => Judgement | undefined;
+  readonly #nameOf: (uuid: string) => string;
   #evidence: readonly Evidence[] = [];
-  /** By card. Kept, as the card can be deleted. */
-  readonly #judgements = new Map<string, Judgement>();
+  /** By the ID of the evidence. */
+  readonly #noted = new Map<number, Noted>();
+  #events: Observation[] = [];
   readonly #listeners = new Set<() => void>();
   readonly #subscribe = createSubscriber(update => {
     this.#listeners.add(update);
@@ -27,13 +59,18 @@ export class Comparisons {
    * Create the comparisons.
    * @param notes - Reads how things are at the moment
    * @param judge - Reads what a module that automates play decided about a card
+   * @param nameOf - Names a document, by its UUID
    */
-  constructor(notes: Notes, judge: (card: string) => Judgement | undefined) {
+  constructor(notes: Notes, judge: (card: string) => Judgement | undefined, nameOf: (uuid: string) => string) {
     this.#notes = notes;
     this.#judge = judge;
+    this.#nameOf = nameOf;
   }
 
-  /** Begin to notice what is decided about a card later. To be called once, when the game is ready. */
+  /**
+   * Begin to notice what is decided about a card later. To be called once, when the game is ready, and after the events are
+   * listened to: an update that brings another attack has to be known as such first.
+   */
   start(): void {
     Hooks.on('updateChatMessage', ({ id }) => {
       if (id && this.#evidence.some(({ card }) => card === id)) this.#review(id);
@@ -45,14 +82,17 @@ export class Comparisons {
    * @param observation - What happened
    */
   hear(observation: Observation): void {
-    if (!game.user?.isGM) return;
+    const { card } = observation;
+    if (!game.user?.isGM || card === undefined) return;
+    this.#events.push(observation);
     const gathered = gather(this.#evidence, observation, this.#notes);
     if (gathered === this.#evidence) return;
     this.#evidence = gathered;
-    for (const card of this.#judgements.keys()) {
-      if (!gathered.some(known => known.card === card)) this.#judgements.delete(card);
-    }
-    this.#review(observation.card ?? '');
+    const cards = new Set(gathered.map(known => known.card));
+    const recent = this.#events.length - RECENT;
+    this.#events = this.#events.filter((event, index) => index >= recent || cards.has(event.card ?? ''));
+    for (const id of this.#noted.keys()) if (!gathered.some(known => known.id === id)) this.#noted.delete(id);
+    this.#review(card);
   }
 
   /**
@@ -63,13 +103,52 @@ export class Comparisons {
   of(card: string): Finding[] {
     this.#subscribe();
     const evidence = game.user?.isGM ? this.#evidence.findLast(known => known.card === card) : undefined;
-    return evidence ? compare(evidence, this.#judgements.get(card)) : [];
+    return evidence ? this.#compare(evidence) : [];
+  }
+
+  /**
+   * Find all that differs from what was expected. Whatever does so in a Svelte component or effect is told when it changes.
+   * @returns The cases, the most recent first. None for a player
+   */
+  differing(): Case[] {
+    this.#subscribe();
+    if (!game.user?.isGM) return [];
+    return this.#evidence
+      .flatMap((evidence): Case[] => {
+        const findings = this.#compare(evidence);
+        const noted = this.#noted.get(evidence.id);
+        if (!noted || !findings.some(({ result }) => result === 'differs')) return [];
+        const events = this.#events.filter(({ card }) => card === evidence.card);
+        return [{ ...noted, id: `${noted.at} ${evidence.card} ${evidence.id}`, findings, evidence, events }];
+      })
+      .reverse();
+  }
+
+  #compare(evidence: Evidence): Finding[] {
+    return compare(evidence, this.#noted.get(evidence.id)?.judgement);
   }
 
   #review(card: string): void {
+    const evidence = this.#evidence.findLast(known => known.card === card);
+    if (!evidence) return;
+    const before = this.#noted.get(evidence.id);
+    const events = this.#events.filter(event => event.card === card);
+    // A save or damage has the target as its subject.
+    const use = events.find(({ event }) => event !== 'roll.save' && event !== 'damage.applied');
+    const item = events.map(({ data }) => data['item']).find(uuid => typeof uuid === 'string');
+    const names = Object.fromEntries(Object.keys(evidence.targets).map(uuid => [uuid, this.#nameOf(uuid)]));
     const judgement = this.#judge(card);
-    if (judgement) this.#judgements.set(card, judgement);
-    log.debug('compared', this.of(card));
+    // The card is cleared before another attack is made from it, which says nothing of this one.
+    const isCleared = before?.judgement?.finished && !judgement?.finished;
+    const latest = isCleared ? before.judgement : (judgement ?? before?.judgement);
+    this.#noted.set(evidence.id, {
+      at: before?.at ?? new Date().toISOString(),
+      item: before?.item || (item === undefined ? '' : this.#nameOf(item)),
+      source: before?.source || (use ? this.#nameOf(use.subject) : ''),
+      names: { ...before?.names, ...names },
+      ...(latest && { judgement: latest }),
+    });
+    log.debug('compared', this.#compare(evidence));
     for (const listener of this.#listeners) listener();
   }
 }

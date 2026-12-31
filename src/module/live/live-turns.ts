@@ -12,6 +12,7 @@ import { findMachines } from '@module/dnd5e/find-machines';
 import type { Dnd5eActor } from '@module/dnd5e/types';
 import { featuresOf } from '@module/dnd5e/types';
 import { localize } from '@module/lib/localize';
+import { nameOfDocument } from '@module/lib/names';
 import { log } from '@module/lib/logger';
 import type { MachineDefinition } from '@module/model/definition';
 import { reaction2024, reactionIncapacitated2024, turn2024 } from '@module/model/definitions/turn-2024';
@@ -173,14 +174,7 @@ function highest(spending: RecordedSpending[]): Partial<Record<Budget, number>> 
 const namesOf = (uuids: readonly string[]): string[] =>
   game.user?.isGM ? uuids.flatMap(uuid => (fromUuidSync(uuid) as { name?: string } | null)?.name ?? []) : [];
 
-const WORDS: Words = {
-  text: localize,
-  nameOf: uuid => {
-    const actor = fromUuidSync(uuid) as { name?: string; token?: { name?: string } | null } | null;
-    return actor?.token?.name ?? actor?.name ?? '';
-  },
-  typeOf: damageTypeName,
-};
+const WORDS: Words = { text: localize, nameOf: nameOfDocument, typeOf: damageTypeName };
 
 /** Shows the turns of the combat being viewed and what is done outside it, from their records and nothing else. */
 export class LiveTurns {
