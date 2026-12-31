@@ -1,6 +1,4 @@
-import type { Evidence } from '@module/compare/evidence';
-import { gather } from '@module/compare/evidence';
-import { defencesOf } from '@module/dnd5e/defences';
+import type { Comparisons } from '@module/compare/comparisons';
 import { startCatalogue } from '@module/events/catalogue';
 import type { PlaySource } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
@@ -19,14 +17,16 @@ import { Watcher } from './watcher';
  * @param options.store - Holds the records
  * @param options.sources - Observe play on this client
  * @param options.events - Name what happens in play, for charts to follow
+ * @param options.comparisons - Compare what came of it with what was expected
  */
 export function startLive(options: {
   channel: ReportChannel;
   store: RecordStore;
   sources: Source[];
   events: PlaySource[];
+  comparisons: Comparisons;
 }): void {
-  const { channel, store, sources, events } = options;
+  const { channel, store, sources, events, comparisons } = options;
   const recorder = new Recorder(store, readOutsideRules);
   channel.receive((combat, report) => {
     recorder.add(combat, report);
@@ -59,18 +59,10 @@ export function startLive(options: {
   Hooks.on('deleteCombat', combat => {
     if (combat.id) watcher.leave(combat.id, combat.getFlag(MODULE_ID, 'record')?.runs ?? []);
   });
-  let evidence: readonly Evidence[] = [];
+  comparisons.start();
   startCatalogue(events, observation => {
     log.debug(observation.event, observation);
     watcher.hear(observation);
-    // It tells of Armor Class and hidden rolls, so it never leaves the GM's client.
-    if (!game.user?.isGM) return;
-    const gathered = gather(evidence, observation, defencesOf);
-    if (gathered !== evidence)
-      log.debug(
-        'evidence',
-        gathered.find(entry => !evidence.includes(entry)),
-      );
-    evidence = gathered;
+    comparisons.hear(observation);
   });
 }

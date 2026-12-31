@@ -95,6 +95,8 @@ export interface Dnd5eMessage {
     ability?: string;
     /** On saves: `ability`, `concentration` or `death`. */
     type?: string;
+    /** On damage: what of the target's traits the attacker ignores or weakens. */
+    applicationOptions?: { downgrade?: Iterable<string>; ignore?: Partial<Record<string, Iterable<string>>> };
     concentration?: string | null;
     deltas?: { actor?: { keyPath: string }[] } | null;
     effects?: string[];
@@ -113,6 +115,8 @@ export interface Dnd5eDamageTrait {
   value?: Iterable<string>;
   /** Properties of physical damage that it does not count for. */
   bypasses?: Iterable<string>;
+  /** What else somebody wrote about it. */
+  custom?: string;
 }
 
 export interface Dnd5eActor {
@@ -158,8 +162,11 @@ export interface Dnd5eActor {
       di?: Dnd5eDamageTrait;
       dr?: Dnd5eDamageTrait;
       dv?: Dnd5eDamageTrait;
-      dm?: { amount?: Record<string, string>; bypasses?: Iterable<string> };
+      /** midi-qol adds its own. */
+      dm?: { amount?: Record<string, string>; bypasses?: Iterable<string>; midi?: object };
     };
+    /** On NPCs. */
+    resources?: { legres?: { max?: number | null } };
     abilities?: Partial<Record<string, { save?: { value?: number } }>>;
     /** Slots by kind. An actor without any has them too, with a `max` of 0. */
     spells?: Record<string, { level?: number; value?: number; max?: number }>;

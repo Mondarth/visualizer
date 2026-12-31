@@ -28,6 +28,25 @@ export interface Defences {
   /** What is added to damage of a type. `null`, if that is not known. */
   modifiers: Record<string, number | null>;
   modifierBypasses: string[];
+  /** Whether it has something else against damage, which its data does not describe in a way that can be worked out. */
+  special?: true;
+  /** Whether it can turn a failed save into a success. */
+  legendaryResistance?: true;
+}
+
+/** What an activity says of its damage. */
+export interface DamageRule {
+  /** What decides over it. */
+  kind: 'attack' | 'save' | 'other';
+  dc?: number;
+  /** What a successful save leaves of it. */
+  onSave: 'none' | 'half' | 'full';
+}
+
+/** Reads how things are at the moment, which can be different later. */
+export interface Notes {
+  defencesOf: (actor: string) => Defences | undefined;
+  ruleOf: (activity: { item: string; id: string }) => DamageRule | undefined;
 }
 
 export interface TargetEvidence {
@@ -42,7 +61,10 @@ export interface TargetEvidence {
 export interface Evidence {
   /** The ID of the chat card. An attack can be made several times from one. */
   card: string;
-  attack?: { total?: number; critical?: boolean; hit?: boolean };
+  rule?: DamageRule;
+  /** Whether the attacker changes what counts against the damage, such as by ignoring resistance. */
+  special?: true;
+  attack?: { total?: number; critical?: boolean; fumble?: boolean; hit?: boolean; mastery?: string };
   /** By the UUID of the message with the roll. */
   damage: Record<string, DamagePart[]>;
   /** By the UUID of the actor. */
@@ -76,13 +98,15 @@ function indexOf(all: readonly Evidence[], card: string, event: Shown, message: 
  * Take in what an event shows of damage: how it came about, or that it was applied.
  * @param all - What was gathered so far, oldest first
  * @param observation - The event
- * @param defencesOf - Reads what an actor has against damage at the moment
+ * @param notes - Reads how things are at the moment
+ * @param notes.defencesOf - Reads what an actor has against damage
+ * @param notes.ruleOf - Reads what an activity says of its damage
  * @returns What is gathered now. The same array, if the event shows nothing of it
  */
 export function gather(
   all: readonly Evidence[],
   observation: Observation,
-  defencesOf: (actor: string) => Defences | undefined,
+  { defencesOf, ruleOf }: Notes,
 ): readonly Evidence[] {
   const { card, subject, targets, data, provenance } = observation;
   const event = EVENTS.find(shown => shown === observation.event);
@@ -109,9 +133,17 @@ export function gather(
         now.targets[target] = { ...known, defences: { ...defences, ...(ac !== undefined && { ac }) } };
       }
     }
+    const { item, activity: id } = data;
+    if (!now.rule && typeof item === 'string' && typeof id === 'string') {
+      const rule = ruleOf({ item, id });
+      if (rule) now.rule = rule;
+    }
     if (event === 'roll.attack') now.attack = data;
     if (event === 'roll.save') now.targets[subject] = { ...now.targets[subject], save: data };
-    if (event === 'roll.damage') now.damage = { ...before.damage, [message]: data['parts'] as DamagePart[] };
+    if (event === 'roll.damage') {
+      now.damage = { ...before.damage, [message]: data['parts'] as DamagePart[] };
+      if (data['special']) now.special = true;
+    }
   }
   return index === -1 ? [...all, now].slice(-KEPT) : all.with(index, now);
 }

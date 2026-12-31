@@ -441,6 +441,19 @@ describe('midi-qol', () => {
     expect(world.heard[0]?.data.hit).toBe(hit);
   });
 
+  test('says if the attacker changes what counts against the damage', () => {
+    const rolls = [new FakeDamageRoll(9, { type: 'fire' })];
+    for (const damageRules of [
+      { ignore: { dr: ['fire'] } },
+      { downgrade: ['fire'] },
+      { ignore: { dr: [], di: undefined } },
+    ]) {
+      const message = createMessage({ rolls }, { midi: { state: { damageRules } } });
+      world.hooks.run('updateChatMessage', message, { rolls: [] });
+    }
+    expect(world.heard.map(({ data }) => data['special'])).toEqual([true, true, undefined]);
+  });
+
   test('shows damage on the card, each time it changes, and what depends on something else', () => {
     const rolls = [
       { total: 21 },

@@ -1,5 +1,5 @@
-import type { DamageTrait, Defences } from '@module/compare/evidence';
-import type { Dnd5eActor, Dnd5eDamageTrait } from './types';
+import type { DamageRule, DamageTrait, Defences } from '@module/compare/evidence';
+import type { Dnd5eActor, Dnd5eDamageTrait, Dnd5eItem } from './types';
 
 const traitOf = (trait: Dnd5eDamageTrait | undefined): DamageTrait => ({
   types: [...(trait?.value ?? [])],
@@ -32,18 +32,54 @@ function amountOf(formula: string, actor: Dnd5eActor): number | null {
 export function defencesOf(uuid: string): Defences | undefined {
   const actor = fromUuidSync(uuid) as unknown as Dnd5eActor | null;
   if (!actor) return undefined;
-  const { attributes, traits } = actor.system;
+  const { attributes, traits, resources } = actor.system;
+  const { di, dr, dv, dm } = traits ?? {};
+  // What somebody wrote about it, and midi-qol's own kinds of damage reduction.
+  const special = [di, dr, dv].some(trait => trait?.custom) || Object.keys(dm?.midi ?? {}).length > 0;
   const ac = attributes?.ac?.value;
   const threshold = attributes?.hp?.dt;
   return {
     ...(typeof ac === 'number' && { ac }),
     ...(typeof threshold === 'number' && { threshold }),
-    immunity: traitOf(traits?.di),
-    resistance: traitOf(traits?.dr),
-    vulnerability: traitOf(traits?.dv),
+    immunity: traitOf(di),
+    resistance: traitOf(dr),
+    vulnerability: traitOf(dv),
     modifiers: Object.fromEntries(
-      Object.entries(traits?.dm?.amount ?? {}).map(([type, formula]) => [type, amountOf(formula, actor)]),
+      Object.entries(dm?.amount ?? {}).map(([type, formula]) => [type, amountOf(formula, actor)]),
     ),
-    modifierBypasses: [...(traits?.dm?.bypasses ?? [])],
+    modifierBypasses: [...(dm?.bypasses ?? [])],
+    ...(special && { special }),
+    ...((resources?.legres?.max ?? 0) > 0 && { legendaryResistance: true as const }),
   };
+}
+
+/**
+ * Read what an activity says of its damage at the moment.
+ * @param activity - Where to find it
+ * @param activity.item - The UUID of its item
+ * @param activity.id - Its own ID
+ * @returns The rule, or `undefined` if there is no such activity
+ */
+export function ruleOf({ item, id }: { item: string; id: string }): DamageRule | undefined {
+  const { system } = (fromUuidSync(item) as unknown as Dnd5eItem | null) ?? {};
+  const activity = [...(system?.activities ?? [])].find(known => known.id === id);
+  if (!activity) return undefined;
+  const { type, save, damage } = activity;
+  const dc = save?.dc.value;
+  const onSave = damage?.onSave;
+  return {
+    kind: type === 'attack' ? 'attack' : save ? 'save' : 'other',
+    ...(typeof dc === 'number' && { dc }),
+    onSave: onSave === 'half' || onSave === 'full' ? onSave : 'none',
+  };
+}
+
+/**
+ * Name a type of damage.
+ * @param type - Its key in dnd5e
+ * @returns Its name, or the key if dnd5e does not know it
+ */
+export function damageTypeName(type: string): string {
+  const { DND5E } = CONFIG as { DND5E?: { damageTypes?: Record<string, { label?: string }> } };
+  return (DND5E?.damageTypes?.[type]?.label ?? type).toLowerCase();
 }

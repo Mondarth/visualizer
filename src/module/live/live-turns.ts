@@ -22,6 +22,10 @@ import type { OutsideRules } from '@module/outside/rules';
 import { actionsSpent, spendingOf } from '@module/outside/rules';
 import type { RulesControl } from '@module/outside/settings';
 import { readOutsideRules, rulesControl } from '@module/outside/settings';
+import type { Comparisons } from '@module/compare/comparisons';
+import type { Mark, Words } from '@module/compare/marks';
+import { marksOf } from '@module/compare/marks';
+import { damageTypeName } from '@module/dnd5e/defences';
 import type { RecordStore } from './ports';
 import type { CombatRecord, RecordedSpending, RecordedUse } from './record';
 import { emptyRecord, OUTSIDE, sinceLatestTurn } from './record';
@@ -55,7 +59,12 @@ export interface CombatantView {
   reactionMachine: MachineDefinition;
   /** Say how something that matters to a state stands now. */
   inform: (fact: Fact) => Info[];
+  /** Find what was unexpected about a use, by its card. Nothing for a player. */
+  marksOn: MarksOn;
 }
+
+/** Finds the marks for the machines of something that was used, by its card. */
+export type MarksOn = (card: string, machines: readonly MachineDefinition[]) => ReadonlyMap<string, Mark>;
 
 /** Something that somebody used. */
 export interface UseView {
@@ -68,6 +77,8 @@ export interface UseView {
   machines: Promise<readonly MachineDefinition[]>;
   /** Where they stand, if somebody is there to run them. */
   run?: Run;
+  /** Find what was unexpected about it. Nothing for a player. */
+  marksOn: MarksOn;
 }
 
 /** What came of something that was used, and lasts beyond it, such as Concentration. */
@@ -102,6 +113,8 @@ export interface LiveView {
   round: number;
   /** Whether somebody is there to keep the record. */
   recording: boolean;
+  /** Whether what happens is compared with what was expected, for this user. */
+  comparing: boolean;
   /** Whether uses from before the record began may be missing. */
   partial: boolean;
   /** The combatants this user may see, in turn order. */
@@ -160,9 +173,19 @@ function highest(spending: RecordedSpending[]): Partial<Record<Budget, number>> 
 const namesOf = (uuids: readonly string[]): string[] =>
   game.user?.isGM ? uuids.flatMap(uuid => (fromUuidSync(uuid) as { name?: string } | null)?.name ?? []) : [];
 
+const WORDS: Words = {
+  text: localize,
+  nameOf: uuid => {
+    const actor = fromUuidSync(uuid) as { name?: string; token?: { name?: string } | null } | null;
+    return actor?.token?.name ?? actor?.name ?? '';
+  },
+  typeOf: damageTypeName,
+};
+
 /** Shows the turns of the combat being viewed and what is done outside it, from their records and nothing else. */
 export class LiveTurns {
   readonly #store: RecordStore;
+  readonly #marksOn: MarksOn;
   readonly #access = new WeakMap<object, AccessControl>();
   /** By where they are shown. */
   readonly #activities = new Map<string, { used: string; machines: Promise<readonly MachineDefinition[]> }>();
@@ -177,9 +200,11 @@ export class LiveTurns {
   /**
    * Create the view.
    * @param store - Holds the records
+   * @param comparisons - Compare what happens with what was expected
    */
-  constructor(store: RecordStore) {
+  constructor(store: RecordStore, comparisons: Pick<Comparisons, 'of'>) {
     this.#store = store;
+    this.#marksOn = (card, machines) => marksOf(comparisons.of(card), machines, WORDS);
   }
 
   /**
@@ -195,7 +220,7 @@ export class LiveTurns {
     const outsideRules = this.#readRules();
     const tracked = this.#readTracked(record, outside);
     const lasting = this.#readLasting(record);
-    const always = { recording, outside, outsideRules, tracked, lasting };
+    const always = { recording, comparing: game.user?.isGM === true, outside, outsideRules, tracked, lasting };
     if (!combat?.started) return { ...always, round: 0, partial: false, combatants: [] };
 
     let partial = false;
@@ -254,6 +279,7 @@ export class LiveTurns {
           ),
           reactionMachine: incapacitated ? reactionIncapacitated2024 : reaction2024,
           inform: fact => readFact(fact, context),
+          marksOn: this.#marksOn,
           ...(latest && {
             latest: { ...latest, machines: this.#machinesOf(latest.use.combatant, latest.use), ...(run && { run }) },
           }),
@@ -302,6 +328,7 @@ export class LiveTurns {
           use,
           targets: namesOf(targets),
           machines: this.#machinesOf(use.combatant, use),
+          marksOn: this.#marksOn,
           ...(run && { run }),
         },
       ];
@@ -321,7 +348,9 @@ export class LiveTurns {
       if (!use || !canView(actor)) return [];
       const run = combat.runs.find(({ card }) => card === use.card)?.run;
       const machines = this.#machinesOf(`tracked ${use.combatant}`, use);
-      return [{ name: name ?? '', use, targets: namesOf(use.targets), machines, ...(run && { run }) }];
+      return [
+        { name: name ?? '', use, targets: namesOf(use.targets), machines, marksOn: this.#marksOn, ...(run && { run }) },
+      ];
     });
     const made = ({ use }: UseView): number =>
       (game.messages?.get(use.id) as { timestamp?: number } | undefined)?.timestamp ?? 0;

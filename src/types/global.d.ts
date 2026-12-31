@@ -71,6 +71,7 @@ declare module 'fvtt-types/configuration' {
     'mondarth-visualizer.trackActivity': boolean;
     'mondarth-visualizer.holdTime': number;
     'mondarth-visualizer.hideInaccessible': boolean;
+    'mondarth-visualizer.markDifferences': boolean;
     'mondarth-visualizer.hiddenCharts': Record<string, string[]>;
   }
 }

@@ -1,0 +1,90 @@
+import { expect, test } from '../support/fixtures';
+import { joinAs, USERS } from '../support/foundry';
+
+const HERO = 'Compared Hero';
+const FOE = 'Compared Foe';
+
+test('damage that ignores a save is marked for the GM, until the marks are hidden', async ({ page }) => {
+  await joinAs(page, USERS.gm);
+  await page.evaluate(
+    async ([hero, foe]) => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      // This world is only for tests, so all that earlier runs left behind can go.
+      await Combat.deleteDocuments(game.combats.map(({ id }) => id));
+      await game.settings.set('mondarth-visualizer', 'outsideRules', {});
+      await game.settings.set('mondarth-visualizer', 'show', 'turns');
+      await game.settings.set('mondarth-visualizer', 'markDifferences', true);
+      await Actor.deleteDocuments(game.actors.filter(({ name }) => name === hero || name === foe).map(({ id }) => id));
+      const blast = {
+        name: 'Compared Blast',
+        type: 'feat',
+        system: {
+          activities: {
+            comparedblast000: {
+              type: 'save',
+              activation: { type: 'action' },
+              damage: { onSave: 'half', parts: [{ bonus: '20', types: ['fire'] }] },
+              save: { ability: ['dex'], dc: { calculation: '', formula: '1' } },
+            },
+          },
+        },
+      };
+      // `character` and `feat` are types that dnd5e adds.
+      await Actor.create({ name: hero, type: 'character' as 'base', items: [blast as never] });
+      await Actor.create({
+        name: foe,
+        type: 'character' as 'base',
+        system: { attributes: { hp: { value: 90, max: 90 } } } as never,
+      });
+    },
+    [HERO, FOE] as const,
+  );
+
+  await page.getByRole('tab', { name: 'Combat Encounters' }).click();
+  await page.getByRole('button', { name: 'Show Turns' }).click();
+  const shown = page.locator('#mondarth-visualizer-turns');
+  await expect(shown.getByRole('checkbox', { name: 'Mark unexpected results' })).toBeChecked();
+
+  await page.evaluate(
+    async ([hero, foe]) => {
+      interface Activity {
+        use: (...args: object[]) => Promise<{ message: { id: string } }>;
+        rollDamage: (...args: object[]) => Promise<{ total: number; options: { type: string } }[]>;
+      }
+      interface Target {
+        rollSavingThrow: (...args: object[]) => Promise<unknown>;
+        applyDamage: (damages: object[], options: object) => Promise<unknown>;
+      }
+      if (!game.ready) throw new Error('Foundry is not ready');
+      const target = game.actors.getName(foe) as unknown as Target;
+      const blast = game.actors.getName(hero)?.items.getName('Compared Blast');
+      const [activity] = (blast?.system as unknown as { activities: Iterable<Activity> }).activities;
+      const { message } = (await activity?.use({ subsequentActions: false }, { configure: false }, {})) ?? {};
+      const card = { data: { system: { origin: message?.id } } };
+      // Everybody makes a save against DC 1.
+      await target.rollSavingThrow({ ability: 'dex', target: 1 }, { configure: false }, card);
+      const rolls = (await activity?.rollDamage({}, { configure: false }, card)) ?? [];
+      const originatingMessage = game.messages.contents.at(-1);
+      await target.applyDamage(
+        rolls.map(({ total, options }) => ({ value: total, type: options.type })),
+        { originatingMessage },
+      );
+    },
+    [HERO, FOE] as const,
+  );
+  const mark = shown.getByRole('region', { name: HERO }).locator('.mark');
+  await expect(mark).toHaveCount(1);
+  await mark.hover();
+  await expect(shown.getByRole('tooltip')).toContainText('expected 10 = 20 fire × ½ · applied 20 · no reason known');
+  await shown.getByRole('checkbox', { name: 'Mark unexpected results' }).uncheck();
+  await expect(mark).toHaveCount(0);
+
+  await page.evaluate(
+    async names => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      await game.settings.set('mondarth-visualizer', 'markDifferences', true);
+      await Actor.deleteDocuments(game.actors.filter(({ name }) => names.includes(name)).map(({ id }) => id));
+    },
+    [HERO, FOE],
+  );
+});

@@ -325,6 +325,10 @@
       "holdTime": {
         "Name": "Keep finished diagrams for (seconds)",
         "Hint": "In the Turns window, how long the diagram of something that was used stays once it is over. At 0 it stays until you dismiss it with the X at its top right, or something else is used."
+      },
+      "markDifferences": {
+        "Name": "Mark unexpected results",
+        "Hint": "In the Turns window, mark the step where an attack, a save or damage did not turn out as the rules lead to expect. Only GMs see the marks."
       }
     },
     "Status": {
@@ -406,6 +410,51 @@
       "Lasting": "Lasting effects",
       "LastingOf": "{title} ({name})",
       "LastingOn": "{title} ({name}) on {targets}"
+    },
+    "Compare": {
+      "Title": "Unexpected results",
+      "Step": {
+        "hit": "{name}, attack",
+        "save": "{name}, save",
+        "damage": "{name}, damage"
+      },
+      "Expected": "expected {value}",
+      "Actual": "actually {value}",
+      "Applied": "applied {value}",
+      "Outcome": {
+        "hit": {
+          "yes": "a hit",
+          "no": "a miss"
+        },
+        "save": {
+          "yes": "a success",
+          "no": "a failure"
+        }
+      },
+      "Roll": {
+        "hit": "{total} against AC {against}",
+        "save": "{total} against DC {against}"
+      },
+      "OtherDc": "rolled against DC {dc}",
+      "Trait": {
+        "immunity": "immune",
+        "resistance": "resistant",
+        "vulnerability": "vulnerable",
+        "modifier": "changed by a modifier"
+      },
+      "NoReason": "no reason known",
+      "Unknown": "cannot be told for certain",
+      "Reason": {
+        "evasion": "Evasion",
+        "uncannyDodge": "Uncanny Dodge",
+        "legendaryResistance": "can have used Legendary Resistance",
+        "graze": "Graze does damage on a miss",
+        "apart": "some of the damage has a condition of its own",
+        "rules": "the attacker ignores or weakens traits",
+        "traits": "the target has traits that are only described in words",
+        "modifier": "the target's modifier is not a fixed number",
+        "autoHit": "a critical hit can hit whatever the Armor Class"
+      }
     }
   }
 }

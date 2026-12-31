@@ -45,7 +45,7 @@
         {/each}
       </select>
     </label>
-    {#each PREFERENCES as option (option)}
+    {#each PREFERENCES.filter(name => view.comparing || name !== 'markDifferences') as option (option)}
       <label data-tooltip={text(`${LANG}.Setting.${option}.Hint`)}>
         <input
           type="checkbox"

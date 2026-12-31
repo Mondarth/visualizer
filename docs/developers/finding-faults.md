@@ -1,7 +1,7 @@
 # Proposal: expected beside actual
 
 :::{note}
-A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, the first step is built. It was checked against dnd5e 6.1.2,
+A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, the first two steps are built. It was checked against dnd5e 6.1.2,
 midi-qol 14.7.5 and CPR 2.2.1 on a test server: see [What was tried](#what-was-tried).
 :::
 
@@ -148,14 +148,31 @@ What it changed in this design, or showed as a limit:
 - **Damage that was never rolled is not noticed.** Hunter's Mark added nothing to three hits on a marked target, for a cause not yet known.
   The comparison starts from what was rolled, so it saw nothing odd. Finding this needs the features that should add damage, which come with CPR's.
 
-Not tried: critical hits, cover, Uncanny Dodge, Concentration, damage the GM applies by hand, and play without midi-qol.
+### With the comparison built
+
+On 2026-12-31, on the same test server, looking at the marks themselves:
+
+- **Deliberate faults are marked**, and only they: the ignored saves, 14 damage added, and, without midi-qol, the damage applied twice over.
+- **As expected**: critical hits, a natural 1, Magic Missile, damage applied by a player, and midi-qol's extra damage with a condition, whether it was
+  met or not. Uncanny Dodge shows as explained.
+- **Not known**: extra damage with a save of its own. The module does not see how that save changes it.
+
+Choices made while building it:
+
+- dnd5e rounds resistance down for each type, while midi-qol has settings for the order. Either result counts as expected.
+- Each step is held against what was decided in the one before, right or wrong, so a mistake shows once, where it was made.
+- Without midi-qol, whether an attack hit is known only if it had one target.
+- Written-out traits, attackers who ignore resistance, Graze and Legendary Resistance make a difference *not known*.
+
+Not tried: cover, Concentration, and Legendary Resistance.
 
 ## Order of work
 
 Each is a pull request of its own:
 
 1. *Damage rolled*, the noted values, and reading the actual damage. **Built**: `src/module/compare/evidence.ts` gathers them by card.
-2. The comparison for attacks, saves and damage, with marks in the chart.
+2. The comparison for attacks, saves and damage, with marks in the chart. **Built**: `src/module/compare/compare.ts` compares, and
+   `marks.ts` puts the result into words at the states it belongs to.
 3. The list of differences, with *Keep* and *Copy report*.
 4. Effects and Concentration.
 
