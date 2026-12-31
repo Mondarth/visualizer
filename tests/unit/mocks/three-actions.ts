@@ -1,0 +1,84 @@
+import type { Expression, MachineDefinition, Operation } from '@module/model/definition';
+import { generalEvents } from '@module/model/definitions/general-events';
+import type { Vocabulary } from '@module/model/vocabulary';
+
+/*
+ * A made-up game, unlike 5e on purpose: three equal actions in a turn, and a growing penalty for each further strike. There is no
+ * Bonus Action, save or Concentration. It holds the model, the engine and the display to knowing no particular game.
+ */
+
+export const threeActions: Vocabulary = {
+  id: 'three-actions',
+  budgets: [
+    { id: 'effort', label: 'effort', plural: 'Efforts', amount: 3, counter: 'turn.efforts', ownTurnOnly: true },
+  ],
+  activations: [{ id: 'quick', pays: 'effort' }],
+  resources: [{ id: 'turn.strikes', label: 'strike' }],
+  events: [
+    ...generalEvents,
+    { id: 'strike', label: 'strike' },
+    { id: 'wounded', label: 'wounded', changes: 'system.wounds' },
+  ],
+  properties: [{ id: 'landed', label: 'landed', dependsOn: { role: 'target', path: 'system.guard' } }],
+  rolls: [{ id: 'clash', label: 'clash', bonus: 'system.skills.{ability}' }],
+  health: 'system.wounds',
+};
+
+const set = (path: string, value: number): Operation => ({
+  do: 'change',
+  role: 'self',
+  path,
+  mode: 'override',
+  value: { value },
+});
+const efforts = (is: '=' | '>'): Expression => ({
+  op: 'compare',
+  left: { role: 'self', path: 'turn.efforts' },
+  is,
+  right: { value: 0 },
+});
+
+/** Its turn. */
+export const threeActionTurn: MachineDefinition = {
+  id: 'three-action-turn',
+  label: 'Turn',
+  kind: 'lifecycle',
+  ruleset: 'three-actions',
+  roles: ['self', 'target'],
+  provenance: { origin: 'rules', ref: 'made up' },
+  nodes: [
+    { id: 'initial', type: 'initial', label: '' },
+    { id: 'waiting', type: 'state', label: 'Waiting' },
+    { id: 'acting', type: 'state', label: 'Acting' },
+    { id: 'done', type: 'state', label: 'Done' },
+  ],
+  transitions: [
+    { id: 'begin', from: 'initial', to: 'waiting' },
+    {
+      id: 'start',
+      from: 'waiting',
+      to: 'acting',
+      trigger: { event: 'turn.start', role: 'self' },
+      operations: [set('turn.efforts', 3), set('turn.strikes', 0)],
+    },
+    {
+      id: 'strike',
+      from: 'acting',
+      to: 'acting',
+      trigger: { event: 'strike', role: 'self' },
+      guard: {
+        op: 'all',
+        of: [efforts('>'), { op: 'compare', left: { event: 'landed' }, is: '!=', right: { value: 'never' } }],
+      },
+      operations: [
+        { do: 'spend', role: 'self', resource: 'turn.efforts', amount: { value: 1 } },
+        // Each strike makes the next one harder.
+        { do: 'change', role: 'self', path: 'turn.strikes', mode: 'add', value: { value: 1 } },
+        { do: 'roll', role: 'self', roll: 'clash', ability: 'arms' },
+      ],
+    },
+    { id: 'tired', from: 'acting', to: 'done', guard: efforts('=') },
+    { id: 'end', from: 'acting', to: 'waiting', trigger: { event: 'turn.end', role: 'self' } },
+    { id: 'rest', from: 'done', to: 'waiting', trigger: { event: 'turn.end', role: 'self' } },
+  ],
+};

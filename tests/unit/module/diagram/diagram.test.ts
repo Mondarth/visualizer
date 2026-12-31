@@ -52,7 +52,7 @@ describe('descriptions', () => {
     [{ op: 'compare', left: { value: true }, is: '=', right: { role: 'self', path: 'x' } }, 'yes = Self: x'],
     [{ op: 'opaque', summary: 'A macro', provenance: { origin: 'cat', ref: '' } }, 'A macro'],
   ])('%j', (expression, description) => {
-    expect(describeExpression(expression, english)).toBe(description);
+    expect(describeExpression(expression, describer)).toBe(description);
   });
 });
 

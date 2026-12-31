@@ -1,6 +1,6 @@
 import type { ObservedAttack } from '@module/model/attribute-attacks';
 import type { Wait } from '@module/model/definition';
-import type { Budget } from '@module/model/grants';
+import type { Budget } from '@module/model/definitions/vocabulary-5e';
 import type { Run } from '@module/model/runtime';
 import type { OutsideRules, OutsideSpending, OutsideTraits } from '@module/outside/rules';
 import { addSpending, DEFAULT_RULES, isAllowed } from '@module/outside/rules';

@@ -136,7 +136,6 @@
       "material": "material",
       "hitDice": "Hit Die",
       "turn": {
-        "actions": "Action",
         "attacks": "attack of the Attack action"
       },
       "action": "Action",

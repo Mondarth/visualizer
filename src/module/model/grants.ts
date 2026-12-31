@@ -1,7 +1,5 @@
 import type { Expression, Provenance } from './definition';
-
-/** What an actor has a limited number of each round, and can pay for attacks with. */
-export type Budget = 'action' | 'bonusAction' | 'reaction';
+import type { Budget } from './definitions/vocabulary-5e';
 
 /** What an actor can cast spells with. */
 export interface Casting {

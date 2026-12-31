@@ -1,3 +1,4 @@
+import { budgetFor } from '@module/model/definitions/vocabulary-5e';
 import type { Capability } from '@module/model/grants';
 import type { Dnd5eActor } from './types';
 
@@ -17,7 +18,7 @@ export function capabilitiesOf(actor: Dnd5eActor): Set<Capability> {
     }
     // It takes two of them, which can be a stack. Whether they are in hand is left out, as they can be drawn.
     if (type === 'weapon' && system.properties?.has('lgt')) light += system.quantity ?? 1;
-    if ([...(system.activities ?? [])].some(({ activation }) => activation?.type === 'bonus'))
+    if ([...(system.activities ?? [])].some(({ activation }) => budgetFor(activation?.type) === 'bonusAction'))
       found.add('bonus-action');
   }
   if (light > 1) found.add('light-weapons');

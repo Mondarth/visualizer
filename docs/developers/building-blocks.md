@@ -1,7 +1,7 @@
 # Proposal: four building blocks
 
 :::{note}
-A design proposal. Nothing here is built. It extends [](event-driven-design.md), whose decisions stand, and comes before any work on the
+A design proposal. Of its order of work, the first step is built. It extends [](event-driven-design.md), whose decisions stand, and comes before any work on the
 editor. What it says about the turn was tried: see [](#bb-trial).
 :::
 
@@ -33,8 +33,8 @@ Changing a chart only means something if play goes by it. Today that holds for a
 
 | Rule | In the chart | And again in code |
 | --- | --- | --- |
-| One Action, two with Action Surge | `turn.actions` in `turn-2024.ts` | `total` in `turn-state.ts` |
-| What an activation costs | Guards on `activation` | `COSTS` in `turn-state.ts`, and once more in `casting.ts` |
+| One Action, two with Action Surge | `turn.actions` in `turn-2024.ts` | `total` in `turn-state.ts`. **The one Action is now in the vocabulary alone** |
+| What an activation costs | Guards on `activation` | `COSTS` in `turn-state.ts`, and once more in `casting.ts`. **Now in the vocabulary alone** |
 | Somebody Incapacitated cannot act | `canAct` | `budgetNodes` in `turn-state.ts` |
 | One spell with a slot in a turn | The *slot* region | `slot` in `turn-state.ts` |
 | An extra attack needs the Bonus Action that it costs | **Missing** | `affordable` in `turn-state.ts` |
@@ -164,15 +164,14 @@ A **game system** is a package of the four blocks, and an adapter where Foundry 
 
 The 2014 rules are the mildest case: a second package of blocks with the same adapter.
 
-**Where 5e is still built in.** These are words in the code that have to become rows in a vocabulary:
+**Where 5e is still built in.** `Ruleset`, the budgets, the events, the kinds of roll and what a state depends on are rows of
+`definitions/vocabulary-5e.ts` since step 1. These words remain in the code:
 
 | In the code | Now |
 | --- | --- |
-| `Ruleset` | Only `2014` or `2024` |
-| `Budget` | Only Action, Bonus Action and Reaction |
-| `DomainEvent` | Has `roll.save`, `concentration.start` and others beside general ones such as `turn.start` |
-| `RollKind`, and the operation `damage` | 5e's kinds of roll, and its damage with a type |
 | `Capability`, `AttackGrant` | Weapon Mastery, spell slots, ability modifiers |
+| `turn-state.ts`, `attribute-attacks.ts` | Read their budgets from the vocabulary, but only from that of 5e |
+| `watcher.ts` | Which events belong to which step of an activity |
 | `compare.ts` | The order of resistance, vulnerability and saves |
 | `src/index.ts` | Does nothing unless the system is dnd5e |
 
@@ -268,7 +267,8 @@ below replaces something that exists and is worth it without the next, and nothi
 Each is a pull request of its own, and only watches:
 
 1. **Vocabulary**: tables for budgets, activations, values and events, replacing the copies in code and the built-in words of 5e. The small test system
-   begins here. Nothing looks different.
+   begins here. Nothing looks different. **Built**: `src/module/model/vocabulary.ts` has the tables' form, and `definitions/vocabulary-5e.ts` the rows for
+   5e. Questions follow with the rules in step 3.
 2. **Formulas** that are calculated and explain themselves. The DC for Concentration is the first.
 3. **Rules**: the attack grants, their modifiers and the conditional regions of the turn in the new form.
 4. **The engine runs the turn**, beside the present code at first, and then instead of it. The test system's turn runs on the same engine.
@@ -277,16 +277,15 @@ Each is a pull request of its own, and only watches:
 
 ## Decisions
 
-Decided on 2026-12-31: **describing other game systems is a goal**, and not only a side effect. See [](#bb-systems).
+Decided on 2026-12-31:
 
-To be decided, with what is recommended:
+1. **Describing other game systems is a goal**, and not only a side effect. See [](#bb-systems).
+2. **Each rule exists once**, and the turn moves onto its chart before any editing.
+3. **A chart asks questions that rules answer**, instead of holding every feature's guard itself.
+4. **dnd5e's configuration is read, never changed.**
+5. **House rules come in sets** that a GM turns on and off as a whole.
+6. **The comparison keeps to the built-in rules**, and a house rule can explain a difference.
+7. **Forms and tables get their editor before charts.**
+8. **A small made-up system is part of the tests** from the first step, to hold the design to its second goal.
 
-1. **Each rule exists once**, and the turn moves onto its chart before any editing. *Recommended.*
-2. **A chart asks questions that rules answer**, instead of holding every feature's guard itself. *Recommended.* Without it, each feat would change
-   the turn's chart.
-3. **dnd5e's configuration is read, never changed.** *Recommended.*
-4. **House rules come in sets** that a GM turns on and off as a whole. *Recommended.*
-5. **The comparison keeps to the built-in rules**, and a house rule can explain a difference. *Recommended.*
-6. **Forms and tables get their editor before charts.** *Recommended*, though charts are what the module is known for.
-7. **A small made-up system is part of the tests** from the first step, to hold the design to its second goal. *Recommended.*
-8. **Which house rules should be the test?** The three above are only suggestions. Ones that are really played would be better.
+Still open: which house rules should be the test. The three above are only suggestions, and ones that are really played would be better.

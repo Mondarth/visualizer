@@ -30,6 +30,18 @@ A `MachineDefinition` is a statechart written as plain JSON values.
 Events are named for the game (`damage.taken`), not for hooks (`dnd5e.applyDamage`). Each adapter supplies the
 translation, so a definition does not change with the modules installed.
 
+### The vocabulary
+
+A definition refers to budgets, resources, events, their properties and rolls by ID. What those mean is in a `Vocabulary`
+(`src/module/model/vocabulary.ts`), which the definition names as its `ruleset`. The one for 5e is in `definitions/vocabulary-5e.ts`, for both
+editions. It gives each ID its label, and says for example that the activation `bonus` takes one of the budget `bonusAction`. The diagram's words,
+`factsAt` and the turn all read it, so such a thing is written down once.
+
+- `validateDefinitions` reports whatever a definition names that its vocabulary does not have.
+- `registerVocabulary` adds one for another game. The tests do so with a made-up game (`tests/unit/mocks/three-actions.ts`), to make sure
+  that the model, the engine and the diagrams know no particular one. A change that only works for 5e belongs in its vocabulary, or in `src/module/dnd5e`.
+- What dnd5e defines itself, such as conditions and damage types, is not repeated.
+
 ### What cannot be translated
 
 Behaviour that exists only as code, such as a macro, becomes an `opaque` guard or operation with a summary and a

@@ -1,4 +1,4 @@
-import type { DomainEvent, Provenance, Role, Wait } from './definition';
+import type { Provenance, Role, Wait } from './definition';
 
 /**
  * How far an observation can be trusted: `recorded` was read from stored state, `inferred` was deduced from something
@@ -16,7 +16,8 @@ export interface CombatMoment {
 
 /** What an adapter reports: something happened in play, in the terms of the game. */
 export interface Observation {
-  event: DomainEvent;
+  /** The ID of an event in the vocabulary. */
+  event: string;
   /** The UUID of the actor that did it, or that it happened to. */
   subject: string;
   /** The UUIDs of the actors it was aimed at. */
@@ -48,7 +49,7 @@ export interface TraceEntry {
   /** Whether it was surely taken. */
   certain: boolean;
   /** What triggered it, unless it followed from the one before. */
-  event?: DomainEvent;
+  event?: string;
   /** Where that was read, such as the UUID of a chat message. */
   ref?: string;
 }

@@ -1,9 +1,10 @@
-import type { Budget, Casting } from '@module/model/grants';
+import type { Casting } from '@module/model/grants';
+import type { Budget } from '@module/model/definitions/vocabulary-5e';
+import { budgetFor } from '@module/model/definitions/vocabulary-5e';
 import type { Dnd5eActor } from './types';
 
 /** The ways of casting that spend slots. */
 const METHODS: ReadonlySet<string | undefined> = new Set(['spell', 'pact']);
-const COSTS: Partial<Record<string, Budget>> = { action: 'action', bonus: 'bonusAction', reaction: 'reaction' };
 
 /**
  * Work out what an actor can cast spells with.
@@ -16,7 +17,7 @@ export function castingOf(actor: Dnd5eActor): Casting {
     const { level = 0, method, prepared, activities = [] } = system;
     if (type !== 'spell' || level === 0 || prepared === 0 || !METHODS.has(method)) continue;
     for (const { activation } of activities) {
-      const cost = COSTS[activation?.type ?? ''];
+      const cost = budgetFor(activation?.type);
       if (cost) costs.add(cost);
     }
   }
