@@ -383,3 +383,17 @@ describe('attacks', () => {
     expect(state.extras).toEqual([]);
   });
 });
+
+describe('an action of several turns', () => {
+  test('takes the Action of the turn it is begun in', () => {
+    const casting = createUse({ activation: 'minute' });
+    const state = stateOf([casting], [], { now: casting.turn });
+    expect(spent(state)).toBe('1-1/1 0-0/1 0-0/1');
+    expect(state.latest?.host).toBe('action.underway');
+  });
+
+  test('takes the Action of each turn after it, besides whatever else does', () => {
+    expect(spent(stateOf([], [], { continued: 'action' }))).toBe('1-1/1 0-0/1 0-0/1');
+    expect(spent(stateOf([createUse()], [], { continued: 'action' }))).toBe('2-2/1 0-0/1 0-0/1');
+  });
+});

@@ -198,7 +198,7 @@ describe('dnd5e', () => {
         certainty: 'recorded',
         provenance: { origin: 'dnd5e', ref: 'ChatMessage.card' },
         moment: { combat: 'combat', round: 1, combatant: 'merric' },
-        data: { item: 'Actor.merric.Item.halberd', activity: 'attack', activation: 'action' },
+        data: { item: 'Actor.merric.Item.halberd', activity: 'attack', activation: 'action', cost: 'action' },
       },
     ]);
   });

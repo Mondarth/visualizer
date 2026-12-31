@@ -5,6 +5,7 @@ import { log } from '@module/lib/logger';
 import type { MachineDefinition, Wait } from '@module/model/definition';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import { concentration2024 } from '@module/model/definitions/hold-person-2024';
+import { isLongAction } from '@module/model/definitions/long-action';
 import type { Observation, Run } from '@module/model/runtime';
 import type { RecordStore } from './ports';
 import type { RecordedRun } from './record';
@@ -57,6 +58,8 @@ function concerns(watched: Watched, definition: MachineDefinition, observation: 
     }
     return event !== 'roll.save' || data['kind'] === 'concentration';
   }
+  // What begins it takes the Action for it, not from it.
+  if (isLongAction(definition.id)) return event !== 'activity.use' || card !== watched.card;
   if (definition.kind === 'effect') {
     return !['effect.removed', 'duration.expired'].includes(event) || sources.includes(definition.id);
   }
@@ -167,7 +170,12 @@ export class Watcher {
         const watched = this.#watched.get(combat) ?? (await this.#restore(runs));
         this.#watched.delete(combat);
         await this.#open(OUTSIDE);
-        for (const run of watched) if (run.lasting === 'ongoing') this.#keep(OUTSIDE, { ...run, round: NO_TURN.round });
+        for (const run of watched) {
+          // Nothing counts the turns of a long action any more, so that is left behind.
+          const definitions = await findMachines(run.activity, false);
+          if (lastingOf(run.run, definitions) !== 'ongoing') continue;
+          this.#keep(OUTSIDE, { ...run, definitions, round: NO_TURN.round });
+        }
       })
       .catch((error: unknown) => {
         log.error('What lasts beyond the combat could not be kept.', error);
@@ -259,7 +267,7 @@ export class Watcher {
     const { item, activity: id } = data;
     if (card === undefined || typeof item !== 'string' || typeof id !== 'string') return;
     const activity = { item, id };
-    const definitions = await findMachines(activity);
+    const definitions = await findMachines(activity, place !== OUTSIDE);
     const [first] = definitions;
     if (!first) return;
     const run = startRun(first.id, { source: [subject], target: targets }, { definitions, hasStatus });
@@ -282,7 +290,7 @@ export class Watcher {
   async #restore(runs: readonly RecordedRun[] = []): Promise<Watched[]> {
     const watched: Watched[] = [];
     for (const recorded of runs) {
-      const definitions = await findMachines(recorded.activity);
+      const definitions = await findMachines(recorded.activity, recorded.round !== NO_TURN.round);
       if (definitions.length > 0) watched.push({ ...recorded, definitions });
     }
     return watched;

@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
 
   import { createDescriber } from '@module/diagram/describe';
-  import { runStanding } from '@module/dnd5e/activity-standing';
+  import { runStanding, waysNotTaken, withoutWays } from '@module/dnd5e/activity-standing';
   import { waitsOf } from '@module/engine/run';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
@@ -23,7 +23,7 @@
 
   const { lasting, preferences, text, onshown }: Props = $props();
 
-  const { name, title, targets, run, over } = $derived(lasting);
+  const { name, title, targets, run, over, longAction } = $derived(lasting);
   const label = $derived(
     targets.length > 0
       ? text(`${LANG}.Track.LastingOn`, { name, title, targets: targets.join(', ') })
@@ -42,7 +42,8 @@
       outdated = true;
     };
   });
-  const definition = $derived(standAlone(label, machines));
+  const notTaken = $derived(waysNotTaken(machines, run));
+  const definition = $derived(standAlone(label, withoutWays(machines, notTaken)));
   const describer = $derived(createDescriber(machines, text));
   const active = $derived(runStanding(machines, run)?.active ?? new Map<string, never>());
   const marks = $derived(preferences.markDifferences ? lasting.marks(machines) : undefined);
@@ -99,6 +100,12 @@
 
 {#if listed && definition}
   <div class="lasting">
+    {#if longAction?.underway}
+      <p>
+        {text(`${LANG}.LongAction.Turn`, { name: title, turn: `${longAction.taken}`, of: `${longAction.of}` })}.
+        {text(`${LANG}.LongAction.Early`)}
+      </p>
+    {/if}
     <StateDiagram
       {definition}
       {describer}

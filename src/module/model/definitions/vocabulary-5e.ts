@@ -52,6 +52,7 @@ export const dnd5e2024 = {
   ],
   resources: [
     resource('turn.attacks'),
+    resource('turn.longAction'),
     resource('movement'),
     // Whichever budget the spell takes.
     resource('castingTime'),
@@ -79,6 +80,7 @@ export const dnd5e2024 = {
   properties: [
     { ...property('hit'), dependsOn: { role: 'target', path: 'system.attributes.ac.value' } },
     property('success'),
+    property('ritual'),
     property('grant'),
     property('cost'),
     property('activation'),
@@ -137,6 +139,14 @@ export function budgetFor(activation: string | null | undefined, ownTurn = true)
   const entry = activations.find(({ id }) => id === activation);
   return ownTurn ? entry?.pays : (entry?.paysElsewhere ?? entry?.pays);
 }
+
+/**
+ * Find the budget that an activation takes one of on every turn that it lasts.
+ * @param activation - The ID of the activation
+ * @returns The budget, or `undefined` if it does not last for several turns
+ */
+export const budgetEachTurn = (activation: string | null | undefined): Budget | undefined =>
+  activations.find(({ id }) => id === activation)?.paysEachTurn;
 
 /**
  * Find the activations that take one of a budget.

@@ -77,3 +77,25 @@ export function runStanding(
   const step = waiting[0] ?? last[0];
   return { active, ...(step !== undefined && { focus: step }) };
 }
+
+/**
+ * Find the charts of ways in which something was not used, such as casting it as a ritual.
+ * @param machines - The machines of the activity
+ * @param run - The run of them, if there is one
+ * @returns Their IDs as text, which stays the same for as long as they do
+ */
+export const waysNotTaken = (machines: readonly MachineDefinition[], run: Run | undefined): string =>
+  machines
+    .filter(({ id, kind }) => kind === 'lifecycle' || id === concentration2024.id)
+    .filter(({ id }) => run?.instances.every(({ definition }) => definition !== id))
+    .map(({ id }) => id)
+    .join(' ');
+
+/**
+ * Leave out charts.
+ * @param machines - The machines
+ * @param ids - What `waysNotTaken` found
+ * @returns The others
+ */
+export const withoutWays = (machines: readonly MachineDefinition[], ids: string): readonly MachineDefinition[] =>
+  machines.filter(({ id }) => !ids.split(' ').includes(id));

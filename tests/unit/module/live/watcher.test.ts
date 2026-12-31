@@ -5,9 +5,10 @@ import { findMachines } from '@module/dnd5e/find-machines';
 import { emptyRecord } from '@module/live/record';
 import type { CombatRecord, RecordedRun } from '@module/live/record';
 import { Watcher } from '@module/live/watcher';
+import { progressOf } from '@module/model/definitions/long-action';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Observation } from '@module/model/runtime';
-import { bless, createActivity, createItem, petrifyingGaze } from '../../mocks/dnd5e';
+import { bless, createActivity, createItem, identify, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 
 const [MERRIC, BEAR, WOLF] = ['Actor.merric', 'Actor.bear', 'Actor.wolf'] as const;
@@ -15,6 +16,8 @@ const damages = [{ formula: '1d10', damageType: 'slashing' }];
 const ITEMS: Record<string, unknown> = {
   sword: createItem([createActivity({ id: 'use', uuid: 'sword.use', type: 'attack', labels: { damages } })]),
   bless: createItem([{ ...bless, id: 'use' }]),
+  identify: createItem([{ ...identify, id: 'use', uuid: 'identify.use' }]),
+  slowBless: createItem([{ ...bless, id: 'use', isSpell: true, activation: { type: 'minute', value: 1 } }]),
   gaze: createItem([{ ...petrifyingGaze, id: 'use', uuid: 'gaze.use' }]),
   potion: createItem([createActivity({ id: 'use', uuid: 'potion.use', type: 'heal', labels: { damages } })]),
 };
@@ -322,6 +325,126 @@ describe('what lasts', () => {
     world.watcher.leave('combat', runs);
     await world.after();
     expect(error).toHaveBeenCalledOnce();
+  });
+});
+
+describe('an action of several turns', () => {
+  const turn = (round: number): Observation[] => [
+    happens('turn.end', MERRIC),
+    happens('turn.start', MERRIC, {}, at(round)),
+  ];
+  const at = (round: number): Partial<Observation> => ({ moment: { combat: 'combat', round, combatant: 'merric' } });
+  const turns = (last: number): Observation[] => Array.from({ length: last - 1 }, (_, index) => turn(index + 2)).flat();
+  const progress = (): unknown => {
+    const run = world.runs.get(MERRIC)?.run;
+    return run && progressOf(run);
+  };
+  const standing = { of: 10, underway: true, abandoned: false };
+  const casts = (data: Record<string, unknown> = {}): Observation =>
+    uses('identify', [], { data: { item: 'identify', activity: 'use', ritual: false, ...data } });
+  /** A world in which it can be read what the actors are under. */
+  const watchAble = (): void => {
+    world = watch();
+    vi.stubGlobal('fromUuidSync', (uuid: string) => ITEMS[uuid] ?? { statuses: new Set() });
+  };
+  beforeEach(watchAble);
+
+  test('goes on by itself, and is complete with the Action of its last turn', async () => {
+    expect(await world.after(casts())).toEqual([
+      'long-action underway',
+      'long-action acting',
+      'concentration-2024 active',
+      'concentration-2024 concentrating',
+    ]);
+    expect(progress()).toEqual({ ...standing, taken: 1 });
+    // The turns of others do not count.
+    await world.after(...turn(2), happens('turn.end', BEAR), happens('turn.start', BEAR));
+    expect(progress()).toEqual({ ...standing, taken: 2 });
+
+    watchAble();
+    await world.after(casts(), ...turns(9));
+    expect(progress()).toEqual({ ...standing, taken: 9 });
+    expect(world.runs.get(MERRIC)?.lasting).toBe('ongoing');
+    expect(await world.after(...turn(10))).toEqual(['long-action complete', 'concentration-2024 ended']);
+    expect(progress()).toEqual({ ...standing, taken: 10, underway: false });
+    expect(world.runs.get(MERRIC)?.lasting).toBe('over');
+  });
+
+  test('keeps its count where Foundry stores it, which takes a dot in a key for an object within', async () => {
+    await world.after(casts());
+    const keys = (value: unknown): string[] =>
+      typeof value === 'object' && value !== null
+        ? Object.entries(value).flatMap(([key, within]) => [key, ...keys(within)])
+        : [];
+    expect(keys(world.runs.get(MERRIC)?.run).filter(key => key.includes('.'))).toEqual([]);
+  });
+
+  test('fails as something else takes the Action', async () => {
+    const other = (cost: string, rest: Partial<Observation> = {}): Observation =>
+      happens('activity.use', MERRIC, { cost }, { card: 'other', ...rest });
+    await world.after(casts({ cost: 'action' }));
+    await world.after(...turn(2), other('bonusAction'), other('none'));
+    expect(progress()).toEqual({ ...standing, taken: 2 });
+    // Such as an opportunity attack.
+    await world.after(happens('turn.end', MERRIC), other('action'));
+    expect(progress()).toEqual({ ...standing, taken: 2 });
+    await world.after(happens('turn.start', MERRIC, {}, at(3)), other('action'));
+    expect(progress()).toEqual({ taken: 3, of: 10, underway: false, abandoned: true });
+    expect(world.runs.get(MERRIC)?.lasting).toBe('over');
+  });
+
+  test('takes longer as a ritual, which the caster chose', async () => {
+    const after = await world.after(
+      uses('identify', [], { data: { item: 'identify', activity: 'use', ritual: true } }),
+    );
+    expect(after).toEqual(expect.arrayContaining(['long-action-ritual acting', 'concentration-2024 concentrating']));
+    expect(after).not.toContain('long-action acting');
+    expect(progress()).toEqual({ ...standing, taken: 1, of: 110 });
+    expect(world.runs.get(MERRIC)?.run.instances[0]?.trace.map(({ transition }) => transition)).toContain(
+      'offer.accepted',
+    );
+  });
+
+  test('fails with its Concentration', async () => {
+    const save = (success: boolean): Observation => happens('roll.save', MERRIC, { success, kind: 'concentration' });
+    await world.after(casts(), happens('damage.taken', MERRIC), save(true));
+    expect(progress()).toEqual({ ...standing, taken: 1 });
+    expect(await world.after(happens('damage.taken', MERRIC), save(false))).toEqual([
+      'long-action failed',
+      'concentration-2024 ended',
+    ]);
+  });
+
+  test('leaves the Concentration of the spell itself alone as it is complete', async () => {
+    const after = await world.after(uses('slowBless'), ...turns(10));
+    expect(after).toEqual(expect.arrayContaining(['long-action complete', 'concentration-2024 concentrating']));
+  });
+
+  test('fails if nobody can go on with it', async () => {
+    await world.after(casts());
+    vi.stubGlobal('fromUuidSync', (uuid: string) => ITEMS[uuid] ?? { statuses: new Set(['incapacitated']) });
+    await world.after(...turn(2));
+    expect(progress()).toEqual({ ...standing, taken: 1, underway: false });
+  });
+
+  test('is counted as going on, if it is not known whether it can', async () => {
+    world = watch();
+    await world.after(casts(), ...turns(3));
+    expect(progress()).toEqual({ ...standing, taken: 3 });
+  });
+
+  test('is not counted outside combat, nor after it', async () => {
+    const use = casts();
+    delete use.moment;
+    expect(await world.after(use)).toEqual([]);
+    expect(progress()).toBeUndefined();
+
+    world = watch();
+    await world.after(casts());
+    world.report.mockClear();
+    world.watcher.leave('combat', []);
+    await world.after();
+    expect(world.report).not.toHaveBeenCalled();
   });
 });
 

@@ -1,7 +1,20 @@
 import type { Localize } from '@module/lib/localize';
 import { LANG } from '@module/lib/localize';
-import type { Expression, MachineDefinition, Operand, Operation, Provenance, Ruleset } from '@module/model/definition';
+import type {
+  Expression,
+  MachineDefinition,
+  MachineNode,
+  Operand,
+  Operation,
+  Provenance,
+  Ruleset,
+  Transition,
+} from '@module/model/definition';
 import { concentration2024 } from '@module/model/definitions/hold-person-2024';
+import type { LongAction } from '@module/model/definitions/long-action';
+import { LONG_ACTION, LONG_RITUAL, longAction, longActionConcentration } from '@module/model/definitions/long-action';
+import type { LongActions } from './long-action';
+import { ritualCasting } from './ritual';
 import type { Dnd5eActivity, Dnd5eEffect } from './types';
 
 /** Activities whose effect on each target is described by their data. What the others do exists only as dnd5e's code. */
@@ -253,17 +266,42 @@ function translateTarget(
 }
 
 /**
+ * Start a machine for whoever uses the activity.
+ * @param machine - The ID of its definition
+ * @returns The operation
+ */
+const begin = (machine: string): Operation => ({ do: 'start', machine, bind: { source: 'source' } });
+
+/** Where the caster chooses between spending a slot, and casting the spell as a ritual. */
+const ritualOffer: MachineNode = {
+  id: 'offer',
+  type: 'state',
+  label: `${LANG}.Node.OfferRitual`,
+  waitsFor: { role: 'source', for: 'choice' },
+};
+
+/** What the caster can answer. dnd5e does not ask, so what was used tells which it was. */
+const ritualChoice = [true, false].map((chosen): Transition => ({
+  id: chosen ? 'offer.accepted' : 'offer.declined',
+  from: ritualOffer.id,
+  to: chosen ? 'ritual' : 'use',
+  trigger: { event: 'activity.use', role: 'source' },
+  guard: succeeded('ritual', chosen),
+}));
+
+/**
  * Describe a dnd5e activity: what its source does, what happens to each target, the effects that leaves behind, and the
  * concentration that sustains them.
  * @param activity - The activity
  * @param options - How to describe it
  * @param options.ruleset - The rules it belongs to
  * @param options.text - Provides localized text
+ * @param options.long - What it takes, for each way of using it that takes several turns
  * @returns The machines, the source's own first
  */
 export async function translateActivity(
   activity: Dnd5eActivity,
-  { ruleset, text }: { ruleset: Ruleset; text: Localize },
+  { ruleset, text, long = {} }: { ruleset: Ruleset; text: Localize; long?: LongActions },
 ): Promise<MachineDefinition[]> {
   const concentration = activity.requiresConcentration;
   const described = DESCRIBED.has(activity.type);
@@ -283,9 +321,32 @@ export async function translateActivity(
     resource: cost.type === 'attribute' ? cost.target : cost.type,
     amount: amount(cost.value),
   }));
-  if (activity.requiresSpellSlot) {
-    costs.unshift({ do: 'spend', role: 'source', resource: 'spellSlots', amount: { value: 1 } });
-  }
+  const slot: Operation[] = activity.requiresSpellSlot
+    ? [{ do: 'spend', role: 'source', resource: 'spellSlots', amount: { value: 1 } }]
+    : [];
+  const ritual = ritualCasting(activity);
+  const actions: Record<string, LongAction> = {
+    ...(ritual !== 'only' && long.usual && { [LONG_ACTION]: long.usual }),
+    ...(long.ritual && { [LONG_RITUAL]: long.ritual }),
+  };
+  // Those that nothing but casting for so long needs Concentration for.
+  const casting = Object.keys(actions).filter(id => actions[id]?.concentrates);
+  // Whatever way it is used in begins its Concentration, and takes its time.
+  const using = (id: string, label: string, action: string, paid: Operation[]): MachineNode => ({
+    id,
+    type: 'action',
+    label,
+    entry: [
+      ...paid,
+      ...costs,
+      ...(concentration ? [begin(concentration2024.id)] : []),
+      ...(action in actions ? [begin(action)] : []),
+    ],
+  });
+  const ways = [
+    ...(ritual === 'only' ? [] : [using('use', `${LANG}.Node.Use`, LONG_ACTION, slot)]),
+    ...(ritual ? [using('ritual', `${LANG}.Node.CastRitual`, LONG_RITUAL, [])] : []),
+  ];
 
   const resolve: Operation[] = hasTarget
     ? [{ do: 'start', machine: target.id, bind: { source: 'source', target: 'target' }, forEach: 'target' }]
@@ -307,17 +368,8 @@ export async function translateActivity(
     provenance: from(activity.uuid),
     nodes: [
       { id: 'initial', type: 'initial', label: '' },
-      {
-        id: 'use',
-        type: 'action',
-        label: `${LANG}.Node.Use`,
-        entry: [
-          ...costs,
-          ...(concentration
-            ? [{ do: 'start', machine: concentration2024.id, bind: { source: 'source' } } satisfies Operation]
-            : []),
-        ],
-      },
+      ...(ritual === 'offered' ? [ritualOffer] : []),
+      ...ways,
       ...(placed
         ? [
             {
@@ -339,11 +391,16 @@ export async function translateActivity(
         : []),
       { id: 'done', type: 'final', label: '' },
     ],
-    transitions: [{ id: 'begin', from: 'initial', to: 'use' }],
+    transitions: [
+      { id: 'begin', from: 'initial', to: ritual === 'offered' ? ritualOffer.id : (ways[0]?.id ?? 'done') },
+      ...(ritual === 'offered' ? ritualChoice : []),
+    ],
   };
 
   const next = resolve.length > 0 ? 'resolve' : 'done';
-  source.transitions.push({ id: 'used', from: 'use', to: placed ? 'placing' : next });
+  for (const { id } of ways) {
+    source.transitions.push({ id: `${id}.done`, from: id, to: placed ? 'placing' : next });
+  }
   if (placed) {
     source.transitions.push(
       // Whoever is in the area may be chosen automatically, and can still be changed.
@@ -358,6 +415,7 @@ export async function translateActivity(
     source,
     ...(hasTarget ? [target] : []),
     ...applied.map(({ effect }) => translateEffect(effect, { ruleset, concentration, text })),
-    ...(concentration ? [concentration2024] : []),
+    ...Object.entries(actions).map(([id, action]) => longAction(action, ruleset, id)),
+    ...(concentration ? [concentration2024] : casting.length > 0 ? [longActionConcentration(casting)] : []),
   ];
 }

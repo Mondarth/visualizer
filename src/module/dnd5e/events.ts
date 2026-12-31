@@ -3,9 +3,11 @@ import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
 import type { DamagePart } from '@module/compare/evidence';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
+import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-5e';
 import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';
 import { watchConcentration } from './concentration';
+import { isRitual } from './ritual';
 import type { Dnd5eActivity, Dnd5eMessage } from './types';
 
 /** The chat messages that show something happening, by type. */
@@ -31,7 +33,14 @@ export const known = (data: Record<string, unknown>): Record<string, unknown> =>
  */
 export const activityData = (message: Dnd5eMessage): Record<string, unknown> => {
   const { system } = message;
-  return known({ item: system.item?.uuid, activity: system.activity?.id, activation: system.activation?.type });
+  const activation = system.activation?.type;
+  return known({
+    item: system.item?.uuid,
+    activity: system.activity?.id,
+    activation,
+    cost: budgetFor(activation) ?? budgetEachTurn(activation) ?? 'none',
+    ritual: isRitual(message),
+  });
 };
 
 /**
