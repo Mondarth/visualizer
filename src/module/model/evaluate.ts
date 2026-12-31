@@ -100,6 +100,15 @@ export function evaluate(expression: Expression, context: EvaluationContext): Tr
     }
     case 'hasStatus':
       return context.hasStatus?.(expression.role, expression.status) ?? 'unknown';
+    case 'recalled': {
+      const remembered = context.read?.(expression.role, expression.path);
+      if (!Array.isArray(remembered)) return 'unknown';
+      const outcomes = (remembered as Record<string, unknown>[]).map(unlock =>
+        evaluate(expression.where, { ...context, ...(expression.later && { event: {} }), unlock }),
+      );
+      if (outcomes.includes(true)) return true;
+      return outcomes.includes('unknown') ? 'unknown' : false;
+    }
     case 'opaque':
       return 'unknown';
   }

@@ -73,6 +73,8 @@
       "roller": "own {roll}",
       "target": "{roll} against it",
       "status": "has {status}",
+      "remember": "remember it",
+      "forget": "forget what was remembered",
       "damage": "{amount} {type} damage",
       "start": "start “{machine}”",
       "startEach": "for each target: “{machine}”"
@@ -124,6 +126,8 @@
       "ritual": "as a ritual",
       "outcome": "it is",
       "grant": "made with",
+      "modifier": "altered by",
+      "inAttackAction": "part of the Attack action",
       "cost": "cost",
       "activation": "activation",
       "identifier": "feature",

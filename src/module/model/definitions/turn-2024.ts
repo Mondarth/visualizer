@@ -7,15 +7,16 @@ import type {
   Provenance,
   Transition,
 } from '../definition';
-import type { AttackGrant, GrantOption } from '../grants';
+import type { AttackGrant, Casting, GrantOption } from '../grants';
 import { grantOptions, grantsIn } from '../grants';
 import type { Abilities, Scope } from '../rules';
 import { isWithin, rulesOf } from '../rules';
+import { expressionProperties } from '../validate';
 import type { Localize } from '@module/lib/localize';
 import type { MultiattackPlan } from '../multiattack';
 import { multiattackMachine } from './multiattack';
 import type { Budget } from './vocabulary-5e';
-import { activationsFor, eachBudget } from './vocabulary-5e';
+import { activationsFor, dnd5e2024, eachBudget } from './vocabulary-5e';
 
 type Region = Pick<MachineDefinition, 'nodes' | 'transitions'>;
 
@@ -59,7 +60,7 @@ function budget(
 
 const canAct = { op: 'not', of: { op: 'hasStatus', role: 'self', status: 'incapacitated' } } as const;
 
-const eventIs = (property: string, value: string): Expression => ({
+const eventIs = (property: string, value: string | boolean): Expression => ({
   op: 'compare',
   left: { event: property },
   is: '=',
@@ -81,6 +82,54 @@ function usedWith(id: Budget): Expression {
 
 const own = (path: string): Operand => ({ role: 'self', path });
 const spend = (resource: string): Operation => ({ do: 'spend', role: 'self', resource, amount: { value: 1 } });
+const set = (path: string, value: number): Operation => ({
+  do: 'change',
+  role: 'self',
+  path,
+  mode: 'override',
+  value: { value },
+});
+const none = (path: string): Expression => ({ op: 'compare', left: own(path), is: '=', right: { value: 0 } });
+const not = (of: Expression): Expression => ({ op: 'not', of });
+const all = (...of: Expression[]): Expression => ({ op: 'all', of });
+const any = (...of: Expression[]): Expression => ({ op: 'any', of });
+
+/** Where a budget is counted. */
+const counters = eachBudget(kind => dnd5e2024.budgets.find(({ id }) => id === kind)?.counter ?? kind);
+
+/*
+ * What only following a turn takes, and is not drawn: which transitions account for what was seen, counting every budget, and
+ * looking back at the attack that allowed another one.
+ */
+
+/**
+ * Mark the transitions that account for an event.
+ * @param region - The nodes and transitions
+ * @param ids - The IDs of the transitions
+ * @returns The same with marks
+ */
+const explaining = (region: Region, ...ids: string[]): Region => ({
+  nodes: region.nodes,
+  transitions: region.transitions.map(transition =>
+    ids.includes(transition.id) ? { ...transition, explains: true } : transition,
+  ),
+});
+
+/**
+ * Have a budget's region follow its count, whatever it was paid for.
+ * @param region - The nodes and transitions of the budget
+ * @param prefix - What the IDs of its nodes begin with
+ * @param kind - The budget
+ * @returns Those with a way to run out
+ */
+const counted = (region: Region, prefix: string, kind: Budget): Region => ({
+  nodes: region.nodes,
+  transitions: [
+    // First, as what is spent stays so for somebody who cannot act.
+    { id: `${prefix}gone`, from: `${prefix}available`, to: `${prefix}spent`, guard: none(counters[kind]) },
+    ...region.transitions,
+  ],
+});
 
 // What an attack was made with, as worked out by `attributeAttacks`. Adapters report `null` for whatever is not an attack.
 const attackWith = (grant: string): Expression => eventIs('grant', grant);
@@ -96,16 +145,16 @@ const isMultiattack = eventIs('identifier', 'multiattack');
  * @returns Those with a state for that
  */
 function whileBarred(region: Region, prefix: string, parent?: string, barred: Expression = canAct.of): Region {
-  const [able, not] = [`${prefix}available`, `${prefix}unavailable`];
+  const [able, unable] = [`${prefix}available`, `${prefix}unavailable`];
   return {
     nodes: [
       ...region.nodes,
-      { id: not, type: 'state', label: text('Unavailable'), ...(parent !== undefined && { parent }) },
+      { id: unable, type: 'state', label: text('Unavailable'), ...(parent !== undefined && { parent }) },
     ],
     transitions: [
       ...region.transitions,
-      { id: `${prefix}bar`, from: able, to: not, guard: barred },
-      { id: `${prefix}recover`, from: not, to: able, guard: { op: 'not', of: barred } },
+      { id: `${prefix}bar`, from: able, to: unable, guard: barred },
+      { id: `${prefix}recover`, from: unable, to: able, guard: { op: 'not', of: barred } },
     ],
   };
 }
@@ -244,6 +293,133 @@ function grantRegion(grant: AttackGrant, options: GrantOption[]): Region {
   };
 }
 
+/**
+ * What following a turn adds to the Action.
+ * @param region - The nodes and transitions of the Action
+ * @param surge - Whether there can be a second one
+ * @returns Those with what is added
+ */
+function followedAction(region: Region, surge: boolean): Region {
+  const { nodes, transitions } = counted(region, 'action.', 'action');
+  const spending = transitions.find(({ id }) => id === 'action.spend');
+  return explaining(
+    {
+      nodes,
+      transitions: [
+        ...transitions,
+        // Another action between the attacks of the first one, which stays open.
+        ...(surge && spending
+          ? [{ ...spending, id: 'action.meanwhile', from: 'action.attacking', to: 'action.attacking' }]
+          : []),
+        { id: 'action.cut-short', from: 'action.attacking', to: 'action.spent', guard: canAct.of },
+      ],
+    },
+    ...['action.spend', 'action.attack', 'action.attack-again', 'action.meanwhile'],
+  );
+}
+
+/**
+ * An extra attack, as following it takes: it looks back at the attacks that allow it, and is gone once it cannot be paid for.
+ * @param grant - The grant, unaltered
+ * @param options - Each way of using it
+ * @param surge - Whether there can be a second Attack action, which allows it once more
+ * @returns The region's nodes and transitions
+ */
+function followedGrant(grant: AttackGrant, options: GrantOption[], surge: boolean): Region {
+  const { nodes, transitions } = grantRegion(grant, options);
+  const id = `grant.${grant.id}`;
+  const path = `turn.${grant.id}`;
+  const [locked, available, spent] = [`${id}.unavailable`, `${id}.available`, `${id}.spent`];
+  const recalled = (where: Expression, later?: true): Expression => ({
+    op: 'recalled',
+    role: 'self',
+    path,
+    where,
+    ...(later && { later }),
+  });
+  const conditions = options.flatMap(({ grant: { allows }, modifier }) =>
+    [allows, modifier?.when].filter(condition => condition !== undefined),
+  );
+  const properties = [...new Set(conditions.flatMap(condition => expressionProperties(condition, 'unlock')))];
+  const remember: Operation = { do: 'remember', role: 'self', path, properties };
+  const unlocks = all(
+    ...(grant.unlockedBy ? [grant.unlockedBy.when] : []),
+    ...(grant.unlockedBy?.during === 'attackAction' ? [eventIs('inAttackAction', true)] : []),
+  );
+  const attack = { event: 'roll.attack', role: 'self' };
+
+  const uses = options.map(({ grant: { cost, allows }, modifier }): Transition => {
+    const use = [id, 'use', ...(modifier ? [modifier.id] : [])].join('.');
+    const limit = surge && modifier?.optional?.limit ? [spend(`turn.${modifier.id}`)] : [];
+    const met = [allows, modifier?.when].filter(condition => condition !== undefined);
+    return {
+      id: use,
+      from: available,
+      to: spent,
+      trigger: attack,
+      guard: all(attackWith(grant.id), eventIs('modifier', modifier?.id ?? 'none'), recalled(all(...met))),
+      operations: [...(cost === 'none' ? [] : [spend(cost)]), ...limit],
+      explains: true,
+    };
+  });
+  // It costs nothing in one of its ways, for as long as an attack that it could be made after allows that.
+  const free = options.map(({ grant: { cost }, modifier }): Expression | undefined => {
+    if (cost !== 'none') return undefined;
+    const possible = recalled(all(...(modifier?.when ? [modifier.when] : [])), true);
+    return surge && modifier?.optional?.limit ? all(not(none(`turn.${modifier.id}`)), possible) : possible;
+  });
+  const paid = options.flatMap(({ grant: { cost } }) => (cost === 'none' ? [] : [none(counters[cost])]));
+  const lost = all(...paid, ...free.flatMap(way => (way ? [not(way)] : [])));
+
+  const anew = all(attackWith('attack-action'), none('turn.attacks'));
+  const again: Transition[] =
+    surge && grant.limit === 'attackAction'
+      ? [
+          {
+            id: `${id}.renew-unlocked`,
+            from: spent,
+            to: available,
+            trigger: attack,
+            guard: all(anew, unlocks),
+            operations: [remember],
+          },
+          { id: `${id}.renew`, from: spent, to: available, trigger: attack, guard: anew },
+          {
+            id: `${id}.remember-spent`,
+            from: spent,
+            to: spent,
+            trigger: attack,
+            guard: unlocks,
+            operations: [remember],
+          },
+        ]
+      : [];
+  return {
+    nodes,
+    transitions: [
+      ...transitions.flatMap((transition): Transition[] => {
+        if (transition.id === `${id}.begin`) {
+          return [{ ...transition, operations: [{ do: 'forget', role: 'self', path }] }];
+        }
+        if (transition.id === `${id}.unlock`) return [{ ...transition, guard: unlocks, operations: [remember] }];
+        return [];
+      }),
+      // What uses it comes first: an attack made with it does not only allow another one.
+      ...uses,
+      {
+        id: `${id}.remember`,
+        from: available,
+        to: available,
+        trigger: attack,
+        guard: unlocks,
+        operations: [remember],
+      },
+      { id: `${id}.lost`, from: available, to: locked, guard: any(canAct.of, lost) },
+      ...again,
+    ],
+  };
+}
+
 /** Action Surge: once per turn, one more action, which cannot be the Magic action. */
 const actionSurge = budget('surge', text('ActionSurge'), {
   trigger: { event: 'activity.use', role: 'self' },
@@ -278,7 +454,6 @@ const spellSlot = budget('slot', text('SpellSlot'), {
   provenance: rules('XPHB p236, One Spell with a Spell Slot per Turn'),
 });
 
-const none = (path: string): Expression => ({ op: 'compare', left: own(path), is: '=', right: { value: 0 } });
 /** When no spell can be cast with a slot. */
 const cannotCast: Expression = { op: 'any', of: [canAct.of, none('castingTime'), none('spellSlots')] };
 
@@ -332,6 +507,32 @@ function unavailable(id: string, label: string): Region {
   };
 }
 
+/**
+ * When no spell can be cast with a slot, going by what the turn counts.
+ * @param costs - What the spells cost that a slot can be spent on
+ * @returns The condition
+ */
+const cannotCastWith = (costs: ReadonlySet<Budget>): Expression =>
+  any(
+    canAct.of,
+    none('spellSlots'),
+    // Reactions are counted elsewhere.
+    all(...[...costs].map(cost => none(cost === 'reaction' ? cost : counters[cost]))),
+  );
+
+/**
+ * The one spell with a slot, as following it takes: one that was seen to be cast could be, whatever is known of the caster.
+ * @param barred - When no spell can be cast with a slot
+ * @returns The region's nodes and transitions
+ */
+function followedSlot(barred: Expression): Region {
+  const { nodes, transitions } = whileBarred(spellSlot, 'slot.', 'slot', barred);
+  const anyway = transitions
+    .filter(({ id }) => id === 'slot.spend')
+    .map(spending => ({ ...spending, id: 'slot.spend-anyway', from: 'slot.unavailable' }));
+  return { nodes, transitions: [...transitions, ...anyway] };
+}
+
 /** What to show of a turn. */
 export interface TurnOptions {
   /** The conditional regions the actor can use. */
@@ -342,6 +543,8 @@ export interface TurnOptions {
   incapacitated?: boolean;
   /** Whether it has no slot, or nothing left to cast a spell with, which is shown only then. */
   cannotCast?: boolean;
+  /** For following it with the engine, rather than drawing it: what the actor can cast spells with. */
+  followed?: { casting: Pick<Casting, 'costs'> };
   /** The actor's Multiattack, if it has one. */
   multiattack?:
     | {
@@ -370,7 +573,9 @@ export function turn2024(
     incapacitated = false,
     cannotCast: slotBarred = false,
     multiattack,
+    followed,
   } = shown;
+  const surge = accessible.has('surge');
   const options = grantOptions(RULES, abilities.features).filter(
     ({ modifier }) => !modifier || isWithin(modifier.scope, abilities),
   );
@@ -384,16 +589,28 @@ export function turn2024(
     : multiattack && { nodes: [], transitions: [] };
   const unlessAble = (id: string, usual: Region): Region => (incapacitated ? whileBarred(usual, `${id}.`, id) : usual);
   const regions = [
-    unlessAble('action', actionRegion(attacks, inMultiattack)),
-    ...region('bonus', text('BonusAction'), () => unlessAble('bonus', bonusAction)),
+    unlessAble(
+      'action',
+      followed ? followedAction(actionRegion(attacks, inMultiattack), surge) : actionRegion(attacks, inMultiattack),
+    ),
+    ...region('bonus', text('BonusAction'), () =>
+      unlessAble(
+        'bonus',
+        followed ? explaining(counted(bonusAction, 'bonus.', 'bonusAction'), 'bonus.spend') : bonusAction,
+      ),
+    ),
     ...extraGrants.flatMap(grant => {
       const uses = options.filter(option => option.grant.id === grant.id);
-      return region(`grant.${grant.id}`, grant.label, () => grantRegion(grant, uses.length > 0 ? uses : [{ grant }]));
+      const ways = uses.length > 0 ? uses : [{ grant }];
+      return region(`grant.${grant.id}`, grant.label, () =>
+        followed ? followedGrant(grant, ways, surge) : grantRegion(grant, ways),
+      );
     }),
     ...region('surge', text('ActionSurge'), () => actionSurge),
-    ...region('slot', text('SpellSlot'), () =>
-      slotBarred ? whileBarred(spellSlot, 'slot.', 'slot', cannotCast) : spellSlot,
-    ),
+    ...region('slot', text('SpellSlot'), () => {
+      if (followed) return followedSlot(cannotCastWith(followed.casting.costs));
+      return slotBarred ? whileBarred(spellSlot, 'slot.', 'slot', cannotCast) : spellSlot;
+    }),
     interaction,
   ];
 
@@ -422,7 +639,11 @@ export function turn2024(
         to: 'acting',
         trigger: { event: 'turn.start', role: 'self' },
         operations: [
-          { do: 'change', role: 'self', path: 'turn.actions', mode: 'override', value: { value: amounts.action } },
+          set(counters.action, amounts.action),
+          ...(followed ? [set(counters.bonusAction, amounts.bonusAction), set('turn.attacks', 0)] : []),
+          ...(followed && surge
+            ? options.flatMap(({ modifier }) => (modifier?.optional?.limit ? [set(`turn.${modifier.id}`, 1)] : []))
+            : []),
         ],
       },
       { id: 'turn-end', from: 'acting', to: 'waiting', trigger: { event: 'turn.end', role: 'self' } },
@@ -477,3 +698,21 @@ export const reactionIncapacitated2024: MachineDefinition = {
   ...reaction2024,
   ...whileBarred(reaction2024, ''),
 };
+
+/**
+ * The Reaction, as following it takes: counted, so that what else is known of it can correct that.
+ * @param incapacitated - Whether the combatant cannot act
+ * @returns The machine
+ */
+export function followedReaction2024(incapacitated: boolean): MachineDefinition {
+  const usual = incapacitated ? reactionIncapacitated2024 : reaction2024;
+  const refill = set(counters.reaction, amounts.reaction);
+  const region = explaining(counted(usual, '', 'reaction'), 'react');
+  return {
+    ...usual,
+    nodes: region.nodes,
+    transitions: region.transitions.map(transition =>
+      ['begin', 'regain'].includes(transition.id) ? { ...transition, operations: [refill] } : transition,
+    ),
+  };
+}

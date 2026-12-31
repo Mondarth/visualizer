@@ -108,6 +108,9 @@ export const dnd5e2024 = {
     // How a machine ended.
     property('outcome'),
     property('grant'),
+    // What alters the way that an attack is made, by choice. `none`, if nothing does.
+    property('modifier'),
+    property('inAttackAction'),
     property('cost'),
     property('activation'),
     property('identifier'),

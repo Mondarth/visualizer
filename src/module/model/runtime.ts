@@ -31,6 +31,11 @@ export interface Observation {
   moment?: CombatMoment;
   /** What a guard or operand can read as `{ event: … }`. What is not known is left out. */
   data: Record<string, unknown>;
+  /**
+   * What may be the case besides, such as each feature that an attack can have come from. A machine tries them all, and goes by `data`
+   * alone if none explains what happened.
+   */
+  alternatives?: Record<string, unknown>[];
 }
 
 /**

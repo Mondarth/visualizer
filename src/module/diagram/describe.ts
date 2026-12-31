@@ -131,6 +131,8 @@ export function describeExpression(expression: Expression, describer: Describer)
       return `${describeOperand(expression.list, describer)} ∋ ${describeOperand(expression.value, describer)}`;
     case 'hasStatus':
       return `${named('Role', expression.role, text)}: ${expression.status}`;
+    case 'recalled':
+      return describeExpression(expression.where, describer);
     case 'opaque':
       return expression.summary;
   }
@@ -180,6 +182,9 @@ export function describeOperation(operation: Operation, describer: Describer): s
       return text(`${LANG}.Operation.${operation.forEach === undefined ? 'start' : 'startEach'}`, {
         machine: machines.get(operation.machine) ?? operation.machine,
       });
+    case 'remember':
+    case 'forget':
+      return text(`${LANG}.Operation.${operation.do}`);
     case 'opaque':
       return `⚙ ${operation.summary}`;
   }

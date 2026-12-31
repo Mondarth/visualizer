@@ -53,6 +53,8 @@ function factsOfExpression(expression: Expression, role: Role, terms: Terms): Fa
       return weapons('property', expression.list, expression.value);
     case 'hasStatus':
       return [{ about: 'status', role: expression.role, status: expression.status }];
+    case 'recalled':
+      return factsOfExpression(expression.where, role, terms);
     case 'opaque':
       return [];
   }
