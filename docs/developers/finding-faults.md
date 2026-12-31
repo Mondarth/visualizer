@@ -1,8 +1,8 @@
 # Proposal: expected beside actual
 
 :::{note}
-A design proposal for the first part of stage 3 of [](event-driven-design.md). Nothing here is built. What it says about dnd5e 6.1.2 and
-midi-qol 14.7.5 was read in their source, and not yet tried in play.
+A design proposal for the first part of stage 3 of [](event-driven-design.md). Nothing here is built. It was checked against dnd5e 6.1.2,
+midi-qol 14.7.5 and CPR 2.2.1 on a test server: see [What was tried](#what-was-tried).
 :::
 
 ## Summary
@@ -51,7 +51,7 @@ Concentration come next, and costs last.
 | Result | Meaning |
 | --- | --- |
 | **As expected** | Both agree. Shown quietly |
-| **Explained** | They disagree, and the reason is on record, such as Uncanny Dodge |
+| **Explained** | They disagree, the reason is on record, such as Uncanny Dodge, and it accounts for the whole difference |
 | **Differs** | They disagree, and no reason is known. Marked |
 | **Not known** | Something needed is missing, such as a target's Armor Class |
 | **Waiting** | It has not happened yet, and still can |
@@ -65,15 +65,20 @@ False alarms would be worse than missing something, as nobody looks at marks tha
 
 ## Where the values come from
 
-**The actual damage** is the difficult part. A change of Hit Points reaches every client, but does not say which attack caused it.
+**The actual damage** comes from the change of Hit Points itself, which reaches every client.
 
 | Source | What it tells | When it is there |
 | --- | --- | --- |
-| midi-qol's damage card | For each target: Hit Points before and after, the damage by type, and what was applied to it, such as resistance. It names the card it came from | Depends on the GM's setting for applying damage: some choices create no card |
+| midi-qol's note on the change | The card it came from, the amount, whether the target saved, and Evasion or Uncanny Dodge | Whenever midi-qol applies the damage |
+| midi-qol's damage card | The damage by type, and what was applied to each, such as resistance | Depends on the GM's setting for applying damage |
 | `dnd5e.applyDamage` | The amount, and the message it came from | Only on the client that applied it, which can report it to the GM's |
-| `dnd5e.damageActor` | The change of Hit Points | Always. Linked to an attack only if one alone was waiting for it |
+| `dnd5e.damageActor` | The change of Hit Points alone | Always. Linked to an attack only if one alone was waiting for it |
 
-They are used in that order. The last one is a guess about the cause, so by itself it never leads to *differs*.
+They are used in that order. The last one is a guess about the cause, so by itself it never leads to *differs*. midi-qol's note is not a
+documented interface, so it is read in one place, and does without if it is missing.
+
+Damage is compared **card by card**, never by the Hit Points lost in total. CPR's Magic Missile uses a separate activity for each dart.
+A damage card alone does not prove that the damage was applied: with some settings the GM still has to press a button.
 
 **The expected damage** starts from the damage roll, which the event catalogue does not name yet. *Damage rolled* is added to it. The target's Armor Class and resistances
 are noted when the attack or save is rolled, as they can change through the very damage they reduce.
@@ -122,15 +127,27 @@ Expectation and comparison are pure functions of plain data, without Foundry, dn
 
 *Run* will later carry out what is only expected here. This comparison is then the evidence that it can be trusted with a kind of roll.
 
-## What to try first
+(what-was-tried)=
 
-On the separate test server, before anything is built:
+## What was tried
 
-1. **Is midi-qol's damage card dependable?** Whether it is there for each setting, and matches the Hit Points. With several targets, and as a player attacks.
-2. **Does a real fault show?** Make midi-qol apply the wrong damage on purpose, and see that the values are enough to notice.
-3. **How often is it a false alarm?** Play ten common activities with midi-qol and CPR. None should differ without a cause.
+On 2026-12-30, on a separate test server, with a player attacking and the GM's client comparing:
 
-If the third fails, *differs* has to be limited to fewer steps.
+1. **The values are dependable.** midi-qol's note was on every change of Hit Points, on both clients, with and without a damage card.
+2. **Deliberate faults show.** Both were noticed: a save that was ignored, and 14 damage added by another macro.
+3. **There were no unexplained false alarms.** Eleven spells and weapons gave 32 results with damage to compare. 30 agreed, and the
+   other two were Evasion, which midi-qol names. The area spells were used without placing their area.
+
+What it changed in this design, or showed as a limit:
+
+- **A reason has to add up.** While saves were ignored, a target with Evasion took half damage instead of none, and a simple comparison
+  called that right. Evasion is therefore part of what is expected.
+- **Reasons given by macros are lost.** midi-qol lets a macro say why it changes damage, but does not keep it on the card. Such damage shows as
+  an extra amount without a reason.
+- **Damage that was never rolled is not noticed.** Hunter's Mark added nothing to three hits on a marked target, for a cause not yet known.
+  The comparison starts from what was rolled, so it saw nothing odd. Finding this needs the features that should add damage, which come with CPR's.
+
+Not tried: critical hits, cover, Uncanny Dodge, Concentration, damage the GM applies by hand, and play without midi-qol.
 
 ## Order of work
 
