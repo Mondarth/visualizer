@@ -1,14 +1,34 @@
-import type { Expression, Operand, Role } from './definition';
+import type { Expression, Operand, Role, Ruleset } from './definition';
+import type { Formula } from './formula';
+import { calculate, parseFormula } from './formula';
+import { formulaOf } from './formulas';
+import { vocabularyOf } from './vocabulary';
 
 /** The outcome of a condition. What cannot be determined is `unknown`, never assumed. */
 export type Truth = boolean | 'unknown';
 
 /** What an expression can read. Anything missing, or read as `undefined`, makes the outcome `unknown`. */
 export interface EvaluationContext {
+  /** Whose formulas and values count. */
+  ruleset?: Ruleset;
   event?: Record<string, unknown>;
   unlock?: Record<string, unknown>;
   read?: (role: Role, path: string) => unknown;
   hasStatus?: (role: Role, status: string) => boolean | undefined;
+}
+
+/**
+ * Work out a formula with the values of the vocabulary.
+ * @param formula - The formula
+ * @param context - What it can read
+ * @returns The result, or `undefined` if anything in it is not known
+ */
+function workOut(formula: Formula, context: EvaluationContext): number | undefined {
+  const values = vocabularyOf(context.ruleset)?.values;
+  return calculate(formula, id => {
+    const from = values?.find(value => value.id === id)?.from;
+    return from && readOperand(from, context);
+  });
 }
 
 /**
@@ -22,7 +42,9 @@ export function readOperand(operand: Operand, context: EvaluationContext): unkno
   if ('role' in operand) return context.read?.(operand.role, operand.path);
   if ('event' in operand) return context.event?.[operand.event];
   if ('unlock' in operand) return context.unlock?.[operand.unlock];
-  return undefined; // Formulas need Foundry's dice parser and a roll's data.
+  const formula =
+    'formula' in operand ? parseFormula(operand.formula) : formulaOf(context.ruleset, operand.calculated)?.parts;
+  return formula && workOut(formula, context);
 }
 
 /**

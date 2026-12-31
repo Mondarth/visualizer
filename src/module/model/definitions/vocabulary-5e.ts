@@ -110,6 +110,10 @@ export const dnd5e2024 = {
     roll('damage'),
     roll('initiative'),
   ],
+  values: [
+    // What was lost at once, whatever took it.
+    { id: 'damage', label: 'MONDARTH-VISUALIZER.Quantity.damage', from: { event: 'amount' } },
+  ],
   health: HIT_POINTS,
 } as const satisfies Vocabulary;
 

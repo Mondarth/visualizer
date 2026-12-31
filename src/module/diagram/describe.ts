@@ -8,8 +8,11 @@ import type {
   Operation,
   Transition,
 } from '@module/model/definition';
+import { parseFormula } from '@module/model/formula';
+import { formulaOf } from '@module/model/formulas';
 import type { Vocabulary } from '@module/model/vocabulary';
 import { budgetIn, vocabularyOf } from '@module/model/vocabulary';
+import { describeFormula } from './describe-formula';
 
 /** What describing a definition needs: text, and the names of the machines it refers to. */
 export interface Describer {
@@ -80,7 +83,13 @@ function describeOperand(operand: Operand, describer: Describer): string {
   if ('value' in operand) {
     return typeof operand.value === 'boolean' ? text(`${LANG}.Value.${operand.value}`) : `${operand.value}`;
   }
-  if ('formula' in operand) return operand.formula;
+  if ('formula' in operand || 'calculated' in operand) {
+    const formula =
+      'formula' in operand ? parseFormula(operand.formula) : formulaOf(terms?.id, operand.calculated)?.parts;
+    if (formula) return describeFormula(formula, { text, terms });
+    // What cannot be read shows as it is.
+    return 'formula' in operand ? operand.formula : operand.calculated;
+  }
   if ('event' in operand) return termIn(terms?.properties, operand.event, text);
   if ('unlock' in operand) {
     return text(`${LANG}.Property.Earlier`, { property: termIn(terms?.properties, operand.unlock, text) });
@@ -159,11 +168,14 @@ export function describeOperation(operation: Operation, describer: Describer): s
       const symbol = { add: '+', multiply: '×', override: '=', upgrade: '≥', downgrade: '≤' }[operation.mode];
       return `${named('Path', operation.path, text)} ${symbol} ${value}`;
     }
-    case 'damage':
+    case 'damage': {
+      const amount = describeOperand(operation.amount, describer);
       return text(`${LANG}.Operation.damage`, {
-        amount: describeOperand(operation.amount, describer),
+        // The type follows, and would read as part of the last of several phrases.
+        amount: amount.includes(', ') ? `(${amount})` : amount,
         type: operation.type,
       }).trim();
+    }
     case 'start':
       return text(`${LANG}.Operation.${operation.forEach === undefined ? 'start' : 'startEach'}`, {
         machine: machines.get(operation.machine) ?? operation.machine,

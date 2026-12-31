@@ -60,7 +60,7 @@ describe('a save to keep Concentration', () => {
     [7, {}, 10],
     [23, {}, 11],
     [90, {}, 30],
-    [90, { legacy: true }, 45],
+    [90, { ruleset: '2014' }, 45],
   ])('after %i damage has the DC of the rules %o', (amount, more, dc) => {
     const expected = { step: 'asked', expected: dc, actual: dc, result: 'expected' };
     expect(found([damaged(amount, more), asked(dc)])).toMatchObject([expected]);
@@ -69,6 +69,10 @@ describe('a save to keep Concentration', () => {
     ]);
     // A save can be rolled without being asked for.
     expect(found([damaged(amount, more), saved(50, dc)])).toMatchObject([expected]);
+  });
+
+  test('cannot be compared by rules that nobody described', () => {
+    expect(found([damaged(7, { ruleset: 'lost' }), asked(10)])).toEqual([]);
   });
 
   test('is missing once there was time to ask for it, if that is seen to', () => {

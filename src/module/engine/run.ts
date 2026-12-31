@@ -1,5 +1,5 @@
 import type { Activity } from '@module/model/compose';
-import type { MachineDefinition, Role, Transition } from '@module/model/definition';
+import type { MachineDefinition, Role, Ruleset, Transition } from '@module/model/definition';
 import type { EvaluationContext } from '@module/model/evaluate';
 import type { Configuration, MachineInstance, Observation, PendingWait, Run, TraceEntry } from '@module/model/runtime';
 import { chartOf } from './chart';
@@ -32,12 +32,14 @@ const standing = ({ active, values }: Configuration): string => JSON.stringify([
 
 /**
  * Bring what guards can read into the terms of an instance.
+ * @param ruleset - Whose formulas and values count
  * @param participants - Who is in each role
  * @param surroundings - What the engine works with
  * @param event - The properties of the event
  * @returns The context
  */
 function contextOf(
+  ruleset: Ruleset,
   participants: MachineInstance['participants'],
   surroundings: Surroundings,
   event: Record<string, unknown> = {},
@@ -47,6 +49,7 @@ function contextOf(
   const only = (role: Role): string | undefined =>
     participants[role]?.length === 1 ? participants[role][0] : undefined;
   return {
+    ruleset,
     event,
     read: (role, path) => {
       const actor = only(role);
@@ -172,7 +175,7 @@ class Work {
       trace: [],
     };
     this.instances.push(instance);
-    this.#arrive(instance, known, begin(chartOf(known), contextOf(participants, this.#surroundings)));
+    this.#arrive(instance, known, begin(chartOf(known), contextOf(known.ruleset, participants, this.#surroundings)));
   }
 
   /**
@@ -205,7 +208,7 @@ class Work {
     const end =
       'ended' in stimulus ? outcomeOf(stimulus.ended, this.#definitions.get(stimulus.ended.definition)) : undefined;
     const data = observation?.data ?? (end === undefined ? {} : { outcome: end });
-    const context = contextOf(instance.participants, this.#surroundings, data);
+    const context = contextOf(definition.ruleset, instance.participants, this.#surroundings, data);
     const triggers = ({ trigger }: Transition): boolean => {
       if (!trigger) return false;
       if ('observation' in stimulus) {

@@ -1,3 +1,4 @@
+import type { Operand } from './definition';
 import { dnd5e2014, dnd5e2024 } from './definitions/vocabulary-5e';
 
 /*
@@ -64,6 +65,14 @@ export interface RollEntry {
   bonus?: string;
 }
 
+/** A value that formulas can read, as `@` and its ID. */
+export interface ValueEntry {
+  id: string;
+  label: string;
+  /** Where it is found. */
+  from: Extract<Operand, { role: string } | { event: string }>;
+}
+
 /** Everything that a game system has names for. */
 export interface Vocabulary {
   /** What definitions name as their `ruleset`. */
@@ -74,6 +83,7 @@ export interface Vocabulary {
   events: readonly EventEntry[];
   properties: readonly PropertyEntry[];
   rolls: readonly RollEntry[];
+  values?: readonly ValueEntry[];
   /** The path of what damage is taken from. */
   health?: string;
 }
@@ -113,8 +123,8 @@ export const budgetIn = (vocabulary: Vocabulary | undefined, resource: string): 
  * @returns A description of each problem, empty if there are none
  */
 export function checkVocabulary(vocabulary: Vocabulary): string[] {
-  const { budgets, activations, resources, events, properties, rolls } = vocabulary;
-  const tables = { budgets: [...budgets, ...resources], activations, events, properties, rolls };
+  const { budgets, activations, resources, events, properties, rolls, values = [] } = vocabulary;
+  const tables = { budgets: [...budgets, ...resources], activations, events, properties, rolls, values };
   const twice = Object.entries(tables).flatMap(([table, entries]) => {
     const ids = entries.map(({ id }) => id);
     return [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))].map(id => `${id} is twice in ${table}`);

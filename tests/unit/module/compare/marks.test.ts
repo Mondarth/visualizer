@@ -122,7 +122,15 @@ describe('Concentration', () => {
     result: 'differs',
     reasons: [],
   } as const;
-  const asked = { ...found, reasons: [], nodes: ['tested'], step: 'asked', amount: 24, expected: 12 } as const;
+  const asked = {
+    ...found,
+    reasons: [],
+    nodes: ['tested'],
+    step: 'asked',
+    ruleset: '2024',
+    amount: 24,
+    expected: 12,
+  } as const;
   const say = (finding: object): string | undefined => {
     const machines = [...MACHINES, chart('concentration-2024', 'tested')];
     const [mark] = marksOf([finding as ConcentrationFinding], machines, words).values();
@@ -132,11 +140,20 @@ describe('Concentration', () => {
   test.each([
     [
       { ...asked, actual: 10 },
-      'expected a save against DC 12 after 24 damage · actually a save against DC 10 · no reason known',
+      'expected a save against DC 12 = half of 24 (the damage taken), rounded down, at least 10, at most 30 · actually a save against DC 10 · no reason known',
     ],
     [
       { ...asked, result: 'explained', reasons: ['waived'] },
-      'expected a save against DC 12 after 24 damage · actually no save asked for · the save was left out on purpose, such as by a setting',
+      'expected a save against DC 12 = half of 24 (the damage taken), rounded down, at least 10, at most 30 · actually no save asked for · the save was left out on purpose, such as by a setting',
+    ],
+    [
+      { ...asked, ruleset: '2014', actual: 10 },
+      'expected a save against DC 12 = half of 24 (the damage taken), rounded down, at least 10 · actually a save against DC 10 · no reason known',
+    ],
+    // Kept before the rules were noted.
+    [
+      { ...asked, ruleset: undefined, actual: 10 },
+      'expected a save against DC 12 after 24 damage · actually a save against DC 10 · no reason known',
     ],
     [
       { ...found, step: 'ended', because: 'failed', actual: false },
