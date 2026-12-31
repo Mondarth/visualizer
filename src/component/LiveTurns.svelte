@@ -5,8 +5,8 @@
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { LiveView } from '@module/live/live-turns';
-  import type { PreferenceStore } from '@module/live/preferences';
-  import { HOLD_TIME, PREFERENCES } from '@module/live/preferences';
+  import type { PreferenceStore, View } from '@module/live/preferences';
+  import { HOLD_TIME, PREFERENCES, VIEWS } from '@module/live/preferences';
   import CombatantTurn from './CombatantTurn.svelte';
   import OutsideRules from './OutsideRules.svelte';
   import TrackedActivity from './TrackedActivity.svelte';
@@ -33,6 +33,18 @@
     {view.round === 0 ? text(`${LANG}.Live.Outside`) : text(`${LANG}.Live.Round`, { round: `${view.round}` })}
   </h2>
   <div class="options">
+    <label data-tooltip={text(`${LANG}.Setting.show.Hint`)}>
+      {text(`${LANG}.Setting.show.Name`)}
+      <select
+        value={chosen.show}
+        onchange={({ currentTarget }) => {
+          preferences.setShow(currentTarget.value as View);
+        }}>
+        {#each VIEWS as option (option)}
+          <option value={option}>{text(`${LANG}.Setting.show.Choice.${option}`)}</option>
+        {/each}
+      </select>
+    </label>
     {#each PREFERENCES as option (option)}
       <label data-tooltip={text(`${LANG}.Setting.${option}.Hint`)}>
         <input
@@ -69,7 +81,7 @@
     <OutsideRules view={view.outsideRules} {text} />
   {/if}
   <div class="combatants" data-scrolls>
-    {#if chosen.trackActivity}
+    {#if chosen.show === 'activity'}
       <TrackedActivity {view} preferences={chosen} {text} />
     {:else}
       {#if view.round === 0}<p>{text(`${LANG}.Live.None`)}</p>{/if}
@@ -130,6 +142,10 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
+  }
+
+  .options select {
+    width: auto;
   }
 
   .options input[type='number'] {

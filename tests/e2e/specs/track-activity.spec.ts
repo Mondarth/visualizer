@@ -12,7 +12,7 @@ test('tracking activity shows what is used, and lists what lasts of it', async (
     await Actor.deleteDocuments(game.actors.filter(actor => actor.name === name).map(({ id }) => id));
     await game.settings.set('mondarth-visualizer', 'outsideRules', {});
     await game.settings.set('mondarth-visualizer', 'outsideCombat', {});
-    await game.settings.set('mondarth-visualizer', 'trackActivity', false);
+    await game.settings.set('mondarth-visualizer', 'show', 'turns');
     await game.settings.set('mondarth-visualizer', 'holdTime', 3);
     const find = async (pack: string, item: string): Promise<object> => {
       const source = game.packs.get(pack);
@@ -43,7 +43,7 @@ test('tracking activity shows what is used, and lists what lasts of it', async (
     await page.getByRole('tab', { name: 'Combat Encounters' }).click();
     await page.getByRole('button', { name: 'Show Turns' }).click();
     const shown = page.locator('#mondarth-visualizer-turns');
-    await shown.getByRole('checkbox', { name: 'Track activity' }).check();
+    await shown.getByRole('combobox', { name: 'Show' }).selectOption('Only what is being used');
     await expect(shown.getByText('Nothing is being used.')).toBeVisible();
 
     const used = shown.getByRole('region', { name: HERO });
@@ -68,7 +68,7 @@ test('tracking activity shows what is used, and lists what lasts of it', async (
   } finally {
     await page.evaluate(async name => {
       if (!game.ready) throw new Error('Foundry is not ready');
-      await game.settings.set('mondarth-visualizer', 'trackActivity', false);
+      await game.settings.set('mondarth-visualizer', 'show', 'turns');
       await game.actors.getName(name)?.delete();
     }, HERO);
   }

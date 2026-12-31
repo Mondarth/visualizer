@@ -694,7 +694,7 @@ Each stage is useful by itself, and nothing acts on a game before stage 5.
 7. *Run*, for one kind of roll at a time, each compared with midi-qol in play before it is offered.
 8. *Run* as the usual mode, with charts for the most used features that now need CPR.
 
-Stage 2 also covers the "auto" view, now called *Track activity*, since the engine knows what is running. The GM's rules for
+Stage 2 also covers the "auto" view, now the choice *Only what is being used*, since the engine knows what is running. The GM's rules for
 [outside combat](#edd-outside-combat) start there, deciding what is shown. From stage 6 they also decide what is allowed. Seeing what affects a roll needs
 the catalogue's roll events, so it fits after stage 2.
 

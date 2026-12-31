@@ -54,11 +54,13 @@ seconds, unless you choose another time, while the turn around them already show
 The diagram keeps the most recent state in view. Options at the top of the window change what is shown,
 for you alone:
 
-Focus on the current action
-: While something is being used, only the part of the turn it belongs to is shown, such as the Action with the attack in it.
-  The whole turn returns when it is over.
+Show
+: - **Whole turns**: every combatant's turn, with what is being used drawn inside it.
+  - **Only the current part of the turn**: while something is being used, only the part of the turn it belongs to, such as the
+    Action with the attack in it. The whole turn returns when it is over.
+  - **Only what is being used**: the turns are left out. See [below](#track-activity).
 
-Do not follow actions
+Do not scroll automatically
 : The diagrams stay where you scrolled them.
 
 Hide inaccessible activities
@@ -67,18 +69,15 @@ Hide inaccessible activities
   Reaction, lists what was left out, and what the combatant would need for it. Switched off, those parts are shown as
   *Unavailable*. Whatever a combatant is seen to use is shown in any case.
 
-Track activity
-: Off at first. The turns are left out, and only [what is being used](#track-activity) is shown.
-
 Keep finished diagrams for (seconds)
 : How long the diagrams of what was used stay once it is over, up to a minute. They go earlier if the turn ends or something
   else is used. At 0 they stay until you dismiss them with the **X** at their top right, or something else is used.
 
 (track-activity)=
 
-### Tracking activity
+### Only what is being used
 
-With **Track activity** switched on, the window shows only what is being used now, in combat and outside it, each under the name
+With **Only what is being used** chosen, the window shows just what is being used now, in combat and outside it, each under the name
 of whoever uses it. If several things go on at once, the most recent is at the top: a Reaction is above the attack it
 interrupts. Each goes some time after it is over, or when you dismiss it, as you chose with *Keep finished diagrams for*.
 

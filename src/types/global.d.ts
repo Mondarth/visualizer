@@ -5,6 +5,7 @@
  * `fvtt-types/configuration` (`SettingConfig`, `FlagConfig`, `ModuleConfig`, `Hooks.HookConfig`).
  * @see https://github.com/League-of-Foundry-Developers/foundry-vtt-types
  */
+import type { View } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
 import type { OutsideRules, Ruling } from '@module/outside/rules';
 
@@ -52,6 +53,7 @@ declare module 'fvtt-types/configuration' {
   interface SettingConfig {
     'mondarth-visualizer.outsideCombat': { record?: CombatRecord };
     'mondarth-visualizer.outsideRules': Partial<OutsideRules>;
+    'mondarth-visualizer.show': View;
     'mondarth-visualizer.focusOnAction': boolean;
     'mondarth-visualizer.doNotFollow': boolean;
     'mondarth-visualizer.trackActivity': boolean;
