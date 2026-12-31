@@ -59,7 +59,7 @@ export function watchConcentration(announce: Announce): void {
           amount,
           ...((now.value ?? 0) <= 0 && { dropped: true }),
           ...(dnd5e.concentrationCheck === false && { waived: true }),
-          ...(isLegacy && { legacy: true }),
+          ...(isLegacy && { ruleset: '2014' }),
         },
       },
     });

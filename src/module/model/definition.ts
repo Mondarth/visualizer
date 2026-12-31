@@ -34,7 +34,10 @@ export type Operand =
   | { event: string }
   /** A property of the earlier attack that unlocked this one. Only means something for attack grants. */
   | { unlock: string }
-  | { formula: string };
+  /** Worked out with the values of the vocabulary. Anything else, such as dice, can only be shown. */
+  | { formula: string }
+  /** The ID of a formula of the rules. */
+  | { calculated: string };
 
 export type Expression =
   | { op: 'all' | 'any'; of: Expression[] }

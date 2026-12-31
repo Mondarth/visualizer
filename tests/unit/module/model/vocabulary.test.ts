@@ -14,8 +14,8 @@ import { threeActions, threeActionTurn } from '../../mocks/three-actions';
 describe('the vocabulary of 5e', () => {
   test('contradicts nothing, and has a name for everything', () => {
     expect(checkVocabulary(dnd5e2024)).toEqual([]);
-    const { budgets, resources, events, properties, rolls } = dnd5e2024;
-    const labels = [...budgets, ...resources, ...events, ...properties, ...rolls].map(({ label }) => label);
+    const { budgets, resources, events, properties, rolls, values } = dnd5e2024;
+    const labels = [...budgets, ...resources, ...events, ...properties, ...rolls, ...values].map(({ label }) => label);
     const all = [...labels, ...budgets.map(({ plural }) => plural)];
     expect(all.filter(label => english(label, { role: '', machine: '' }) === label)).toEqual([]);
   });

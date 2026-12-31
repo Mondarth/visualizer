@@ -93,14 +93,21 @@ about permission. They become rules in the same form.
 
 A formula is written as text, such as `min(30, max(10, floor(@damage / 2)))`, and always shows its sources:
 
-> **DC 12** = the higher of 10 and half of 24 · *24: damage taken, Fireball* · *10: the least DC, 2024 rules*
+> **DC 12** = half of 24 (the damage taken), rounded down, at least 10, at most 30
 
 - **Each value is named in the vocabulary**, so `@damage` can be picked from a list and explained in words.
 - **Unknown stays unknown.** If a value is missing, the result is *not known*, never 0.
 - **Dice are allowed**, and rolled by Foundry. Everything else is calculated without it, so it can be tested alone.
 
-Today a formula is only text to show: `readOperand` returns nothing for one. The same numbers are worked out in code, such as the DC in
-`compare/concentration.ts`.
+This part exists. `model/formula.ts` reads and calculates a formula, `diagram/describe-formula.ts` puts it into words, and the vocabulary's
+`values` say what `@damage` is and where it is found. The rules' own formulas have an ID and are registered for each ruleset
+(`definitions/formulas-5e.ts`), so the DC to keep Concentration is written down once: the chart and the comparison both refer to it as
+`{ calculated: 'concentration.dc' }`. The 2014 rules have a formula of their own, without the limit of 30.
+
+- **Known**: numbers, values, dice, `+ - * /`, brackets, `min`, `max`, `floor` and `ceil`. Anything else, such as dnd5e's `1d8[fire]`, is shown
+  as the text it is.
+- **Not yet**: naming what the damage came from, rolling the dice, and other numbers that are still worked out in code, such as the turns of a long
+  casting.
 
 ### Vocabulary
 

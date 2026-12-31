@@ -105,6 +105,18 @@
       "machine-ended": "“{machine}” ends",
       "duration-expired": "duration expires"
     },
+    "Quantity": {
+      "damage": "the damage taken"
+    },
+    "Formula": {
+      "half": "half of {value}",
+      "floor": "{value}, rounded down",
+      "ceil": "{value}, rounded up",
+      "min": "the lowest of {values}",
+      "max": "the highest of {values}",
+      "atLeast": "{value}, at least {limit}",
+      "atMost": "{value}, at most {limit}"
+    },
     "Property": {
       "Earlier": "earlier attack's {property}",
       "hit": "hit",

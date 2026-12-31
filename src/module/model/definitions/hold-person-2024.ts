@@ -1,3 +1,4 @@
+import { CONCENTRATION_DC } from './formulas-5e';
 import type { Expression, MachineDefinition, Operand } from '../definition';
 
 const saveFailed: Expression = { op: 'compare', left: { event: 'success' }, is: '=', right: { value: false } };
@@ -183,7 +184,7 @@ export const concentration2024: MachineDefinition = {
           role: 'source',
           roll: 'save',
           ability: 'con',
-          dc: { formula: 'min(30, max(10, floor(@event.amount / 2)))' },
+          dc: { calculated: CONCENTRATION_DC },
         },
       ],
     },

@@ -1,3 +1,6 @@
+import type { Ruleset } from '@module/model/definition';
+import { CONCENTRATION_DC } from '@module/model/definitions/formulas-5e';
+import { readOperand } from '@module/model/evaluate';
 import type { Observation } from '@module/model/runtime';
 
 /** An effect that outlasts the Concentration that sustained it. */
@@ -25,8 +28,8 @@ export interface ConcentrationEvidence {
     dropped?: true;
     /** Whether whoever applied it said that no save is needed. */
     waived?: true;
-    /** Whether the rules of 2014 apply, which do not limit the DC. */
-    legacy?: true;
+    /** The rules that apply, `2024` if missing. */
+    ruleset?: Ruleset;
   };
   /** The save that was asked for, or `null` if there was time to, and nobody did. */
   asked?: { dc?: number } | null;
@@ -61,6 +64,8 @@ interface Found {
 /** Whether a save was asked for after damage, and against which DC. */
 export interface AskedFinding extends Found {
   step: 'asked';
+  /** The rules that gave the DC. Missing in what was kept before they were noted. */
+  ruleset?: Ruleset;
   amount: number;
   expected: number;
   /** Nothing, if no save was asked for. */
@@ -180,15 +185,16 @@ export function compareConcentration(
   }
 
   const findings: ConcentrationFinding[] = [];
-  const { amount, dropped, waived, legacy } = damage;
+  const { amount, dropped, waived, ruleset = '2024' } = damage;
   const dc = asked?.dc ?? save?.dc;
   const isLeftOut = asked === null && !save;
-  if (!dropped && (dc !== undefined || (isLeftOut && (waived === true || care.asks)))) {
-    const expected = Math.min(legacy ? Infinity : 30, Math.max(10, Math.floor(amount / 2)));
+  const expected = readOperand({ calculated: CONCENTRATION_DC }, { ruleset, event: { amount } });
+  if (typeof expected === 'number' && !dropped && (dc !== undefined || (isLeftOut && (waived === true || care.asks)))) {
     findings.push({
       ...found,
       step: 'asked',
       nodes: ['tested'],
+      ruleset,
       amount,
       expected,
       ...(dc !== undefined && { actual: dc }),

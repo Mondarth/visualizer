@@ -55,7 +55,7 @@ test('a save for Concentration that nobody asks for is listed for the GM', async
   await expect(shown.getByText('Differences (1)')).toBeVisible({ timeout: 15_000 });
   await expect(
     shown.getByText(
-      `${HERO}, Concentration: expected a save against DC 12 after 24 damage · actually no save asked for · no reason known`,
+      `${HERO}, Concentration: expected a save against DC 12 = half of 24 (the damage taken), rounded down, at least 10, at most 30 · actually no save asked for · no reason known`,
     ),
   ).toBeVisible();
 

@@ -20,6 +20,10 @@ export const threeActions: Vocabulary = {
     { id: 'wounded', label: 'wounded', changes: 'system.wounds' },
   ],
   properties: [{ id: 'landed', label: 'landed', dependsOn: { role: 'target', path: 'system.guard' } }],
+  values: [
+    { id: 'force', label: 'the force', from: { event: 'force' } },
+    { id: 'guard', label: 'the guard', from: { role: 'target', path: 'system.guard' } },
+  ],
   rolls: [{ id: 'clash', label: 'clash', bonus: 'system.skills.{ability}' }],
   health: 'system.wounds',
 };

@@ -1,4 +1,5 @@
 import type { Expression, MachineDefinition, Operand, Operation } from './definition';
+import { formulaOf } from './formulas';
 import { budgetIn, vocabularyOf } from './vocabulary';
 
 /**
@@ -53,6 +54,25 @@ function expressionProperties(expression: Expression): string[] {
       return [...read(expression.left), ...read(expression.right)];
     case 'includes':
       return [...read(expression.list), ...read(expression.value)];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Every operand that an operation or its condition is given.
+ * @param operation - The operation
+ * @returns The operands
+ */
+function operationOperands(operation: Operation): Operand[] {
+  switch (operation.do) {
+    case 'roll':
+      return operation.dc ? [operation.dc] : [];
+    case 'change':
+      return [operation.value];
+    case 'spend':
+    case 'damage':
+      return [operation.amount];
     default:
       return [];
   }
@@ -151,6 +171,11 @@ export function validateDefinitions(definitions: MachineDefinition[]): string[] 
 
     for (const operation of operations) {
       usedRoles.push(...operationRoles(operation));
+      for (const operand of operationOperands(operation)) {
+        if (terms && 'calculated' in operand && !formulaOf(ruleset, operand.calculated)) {
+          report(`unknown formula ${operand.calculated}`);
+        }
+      }
       if (operation.do === 'modifyRoll' && operation.when) properties.push(...expressionProperties(operation.when));
       if ((operation.do === 'roll' || operation.do === 'modifyRoll') && !isKnown('rolls', operation.roll)) {
         report(`unknown roll ${operation.roll}`);

@@ -83,7 +83,7 @@ describe('damage to whoever concentrates', () => {
     change({}, { value: 13 }, {}, [{ ...(HELD as object), origin: null }]);
     expect(announce.mock.calls[0]?.[0].data).toEqual({
       effects: ['Actor.merric.ActiveEffect.held'],
-      damage: { amount: 7, legacy: true },
+      damage: { amount: 7, ruleset: '2014' },
     });
   });
 

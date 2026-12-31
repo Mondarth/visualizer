@@ -3,6 +3,10 @@ import { LANG } from '@module/lib/localize';
 import { nestedId } from '@module/model/compose';
 import type { MachineDefinition } from '@module/model/definition';
 import { concentration2024 } from '@module/model/definitions/hold-person-2024';
+import { CONCENTRATION_DC } from '@module/model/definitions/formulas-5e';
+import { formulaOf } from '@module/model/formulas';
+import { vocabularyOf } from '@module/model/vocabulary';
+import { describeFormula } from '@module/diagram/describe-formula';
 import type { ConcentrationFinding } from './concentration';
 import type { DamageFinding, EffectsFinding, Finding, OutcomeFinding, Reason } from './compare';
 
@@ -111,8 +115,12 @@ function describeConcentration(finding: ConcentrationFinding, words: Words): str
   let expected: string;
   let actual: string;
   if (finding.step === 'asked') {
-    const { amount, actual: dc } = finding;
-    expected = say('After', { save: say('Save', { dc: `${finding.expected}` }), amount: `${amount}` });
+    const { amount, actual: dc, ruleset } = finding;
+    const save = say('Save', { dc: `${finding.expected}` });
+    const formula = formulaOf(ruleset, CONCENTRATION_DC)?.parts;
+    // The damage is the only value that it reads.
+    const sum = formula && describeFormula(formula, { text, terms: vocabularyOf(ruleset), read: () => amount });
+    expected = sum === undefined ? say('After', { save, amount: `${amount}` }) : `${save} = ${sum}`;
     actual = dc === undefined ? say('NoSave') : say('Save', { dc: `${dc}` });
   } else if (finding.step === 'ended') {
     expected = say(`Because.${finding.because}`);
