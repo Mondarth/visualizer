@@ -416,11 +416,13 @@
       "Step": {
         "hit": "{name}, attack",
         "save": "{name}, save",
-        "damage": "{name}, damage"
+        "damage": "{name}, damage",
+        "effects": "{name}, effects"
       },
       "Expected": "expected {value}",
       "Actual": "actually {value}",
       "Applied": "applied {value}",
+      "NoEffects": "no effects",
       "Outcome": {
         "hit": {
           "yes": "a hit",
@@ -453,7 +455,8 @@
         "rules": "the attacker ignores or weakens traits",
         "traits": "the target has traits that are only described in words",
         "modifier": "the target's modifier is not a fixed number",
-        "autoHit": "a critical hit can hit whatever the Armor Class"
+        "autoHit": "a critical hit can hit whatever the Armor Class",
+        "choice": "a condition, a choice or a macro decides over it"
       }
     },
     "Differences": {
@@ -469,7 +472,7 @@
       "Delete": "Delete",
       "Of": "{action}: {name}",
       "KeepHint": "Save it in this browser, with all that was seen of it. Only the latest {count} are kept.",
-      "CopyHint": "Copy it as text for a bug report, without the names of players and characters. The name of what was used is included.",
+      "CopyHint": "Copy it as text for a bug report, without the names of players and characters. The names of what was used and of its effects are included.",
       "ExportHint": "Save what is kept as a file. It includes the names of characters.",
       "Copied": "The report was copied.",
       "CopyFailed": "The report could not be copied.",

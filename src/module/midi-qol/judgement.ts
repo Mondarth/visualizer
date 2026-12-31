@@ -4,7 +4,43 @@ import type { MidiCard } from './card-refiner';
 
 /** What is used of midi-qol's own interface. */
 interface MidiApi {
-  configSettings?: () => { autoApplyDamage?: string; optionalRules?: { activeDefence?: boolean } };
+  configSettings?: () => {
+    autoApplyDamage?: string;
+    autoItemEffects?: string;
+    autoCEEffects?: string;
+    optionalRules?: { activeDefence?: boolean };
+  };
+}
+
+/** What midi-qol adds to an activity. */
+interface MidiActivity {
+  /** What a target has to meet to be given the effects. */
+  effectCondition?: string;
+  midiProperties?: { chooseEffects?: boolean; toggleEffect?: boolean; autoCEEffects?: string };
+  item?: { flags?: { 'midi-qol'?: { onUseMacroName?: string } } };
+}
+
+/** The settings with which an item's own effects are applied, whether or not Convenient Effects has one of the same name. */
+const OWN_EFFECTS = ['none', 'both', 'itempri'];
+
+/**
+ * Tell whether something decides over an activity's effects that its data does not show.
+ * @param activity - The activity
+ * @param convenient - midi-qol's setting for Convenient Effects
+ * @returns Whether it does
+ */
+function choosesEffects(activity: MidiActivity | undefined, convenient = 'none'): boolean {
+  const { effectCondition, midiProperties = {}, item } = activity ?? {};
+  const { chooseEffects, toggleEffect, autoCEEffects = 'default' } = midiProperties;
+  return (
+    !activity ||
+    Boolean(effectCondition) ||
+    chooseEffects === true ||
+    toggleEffect === true ||
+    !OWN_EFFECTS.includes(autoCEEffects === 'default' ? convenient : autoCEEffects) ||
+    // A macro at this point can stop them.
+    item?.flags?.['midi-qol']?.onUseMacroName?.includes('preActiveEffects') === true
+  );
 }
 
 /**
@@ -42,10 +78,16 @@ export function midiJudgement(card: string): Judgement | undefined {
       ...(isMatched && { apart: otherDamage === true || ammunitionDamage === true }),
     };
   }
+  const { autoItemEffects = 'off', autoCEEffects } = settings;
+  // midi-qol leaves it to DAE to make them.
+  const givesEffects = autoItemEffects !== 'off' && game.modules.get('dae')?.active === true;
+  const isChosen = choosesEffects(message.getAssociatedActivity() as MidiActivity | undefined, autoCEEffects);
   const total = attackRollCount ? message.rolls[0]?.total : undefined;
   return {
     finished: progress.finished === true,
     applied: progress.finished === true && settings.autoApplyDamage?.includes('yes') === true,
+    ...(progress.finished === true && givesEffects && { gaveEffects: true as const }),
+    ...(isChosen && { choosesEffects: true as const }),
     ...(total !== undefined && { attackTotal: total }),
     targets,
   };

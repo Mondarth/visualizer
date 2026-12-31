@@ -93,7 +93,7 @@ when they began.
 
 ### Unexpected results
 
-For a GM, the module compares what becomes of each attack, save and damage roll with what the rules lead one to expect. That helps to
+For a GM, the module compares what becomes of each attack, save, damage roll and effect with what the rules lead one to expect. That helps to
 find out why midi-qol, or another module that automates play, did something odd.
 
 A state where the two differ gets a red outline and a mark, with a number if more than one result differs. Point at it to see both sides for each
@@ -102,7 +102,10 @@ target, such as *expected 14 = 28 fire × ½ · applied 28 · no reason known*. 
 A mark is a question, not a verdict: a feature that the module does not know of can be the reason. If something is missing to be certain, such as
 a condition that only somebody at the table can judge, it says *cannot be told for certain* and marks nothing.
 
-It covers attacks, saves and damage applied from a chat card, not yet effects and Concentration, and not damage that should have been rolled but was not.
+It covers attacks and saves, and damage and effects applied from a chat card. It does not cover Concentration yet, nor damage that should have been
+rolled but was not. An effect that somebody should not have is marked at once. A missing one is marked only if midi-qol is set to apply effects, once it
+is done, as otherwise somebody can still apply it.
+
 Nothing is corrected, and players do not see any of it.
 
 The marks go together with the diagram. **Differences**, above the turns, lists each one until you dismiss it, or reload the page:
@@ -110,7 +113,7 @@ The marks go together with the diagram. **Differences**, above the turns, lists 
 - **Keep** saves it in this browser, with all that the module saw of it. It moves to *Kept*, which holds the latest 50. No other browser has them,
   not even your own on another computer.
 - **Copy report** copies it as text for a bug report, with the versions of Foundry, dnd5e, midi-qol, CAT, CPR and DAE. The names of players and
-  characters are left out, but the name of what was used is not.
+  characters are left out, but the names of what was used and of its effects are not.
 - **Export kept** saves all that you kept as a file. That does include the names of characters.
 
 ### Outside combat

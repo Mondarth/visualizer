@@ -19,6 +19,10 @@ export interface JudgedTarget {
 export interface Judgement {
   /** Whether it has done all that it does by itself, and that includes applying damage. */
   applied: boolean;
+  /** Whether it has applied all effects that it does by itself. */
+  gaveEffects?: true;
+  /** Whether something that it asks or works out first decides which effects it applies. */
+  choosesEffects?: true;
   /** Whether it is done with the activity, whoever applies the damage. */
   finished: boolean;
   /** The attack roll, with what was added to it later. */
@@ -29,7 +33,16 @@ export interface Judgement {
 
 /** What can explain a difference, or keeps it from being certain. */
 export type Reason =
-  'evasion' | 'uncannyDodge' | 'legendaryResistance' | 'graze' | 'apart' | 'rules' | 'traits' | 'modifier' | 'autoHit';
+  | 'evasion'
+  | 'uncannyDodge'
+  | 'legendaryResistance'
+  | 'graze'
+  | 'apart'
+  | 'rules'
+  | 'traits'
+  | 'modifier'
+  | 'autoHit'
+  | 'choice';
 
 /** `explained`, if they differ from what the chart says for a known reason. `unknown`, if that cannot be told. */
 export type Result = 'expected' | 'explained' | 'differs' | 'unknown';
@@ -69,7 +82,14 @@ export interface DamageFinding extends Found {
   share: number;
 }
 
-export type Finding = OutcomeFinding | DamageFinding;
+/** The effects that a target was given, by name. */
+export interface EffectsFinding extends Found {
+  step: 'effects';
+  expected: string[];
+  actual: string[];
+}
+
+export type Finding = OutcomeFinding | DamageFinding | EffectsFinding;
 
 const PHYSICAL = ['bludgeoning', 'piercing', 'slashing'];
 const HEALING = ['healing', 'temphp', 'maximum'];
@@ -326,7 +346,42 @@ function compareDamage(found: Case, hit?: boolean, save?: boolean): DamageFindin
 }
 
 /**
- * Compare what became of damage with what the rules lead one to expect. Each step goes by what was decided in the one before,
+ * Compare the effects that a target was given.
+ * @param found - What is known
+ * @param hit - Whether the attack hit
+ * @param save - Whether the save succeeded
+ * @returns What was found, unless some can still be applied, or there are none
+ */
+function compareEffects(found: Case, hit?: boolean, save?: boolean): EffectsFinding | undefined {
+  const { target, evidence, known, judged, judgement } = found;
+  const { kind, effects = [] } = evidence.rule ?? {};
+  const counted = shareOf(found, hit, save);
+  if (!counted) return undefined;
+  const expected = effects.filter(({ onSave }) => (kind === 'attack' ? hit : onSave === true || save !== true));
+  const actual = effects.filter(({ id }) => known.effects?.includes(id));
+  if (expected.length + actual.length === 0) return undefined;
+
+  const isMissing = expected.some(effect => !actual.includes(effect));
+  const isExtra = actual.some(effect => !expected.includes(effect));
+  const isOver = judgement?.gaveEffects === true && isJudged(judgement, target);
+  // Until then, somebody can still apply it.
+  if (isMissing && !isExtra && !isOver) return undefined;
+  // An attack can have a save of its own, which the activity does not tell of.
+  const isChosen = judgement?.choosesEffects === true || (kind === 'attack' && judged.saved !== undefined);
+  const isDoubtful = isMissing && !isExtra && isChosen;
+  return {
+    target,
+    step: 'effects',
+    nodes: counted.nodes,
+    expected: expected.map(({ name }) => name),
+    actual: actual.map(({ name }) => name),
+    result: isDoubtful ? 'unknown' : isMissing || isExtra ? 'differs' : 'expected',
+    reasons: isDoubtful ? ['choice'] : [],
+  };
+}
+
+/**
+ * Compare what became of damage and effects with what the rules lead one to expect. Each step goes by what was decided in the one before,
  * right or not, so that a mistake is found once, where it was made.
  * @param evidence - What was seen of it
  * @param judgement - What a module that automates play decided, if there is one
@@ -335,11 +390,15 @@ function compareDamage(found: Case, hit?: boolean, save?: boolean): DamageFindin
 export function compare(evidence: Evidence, judgement?: Judgement): Finding[] {
   if (!evidence.rule) return [];
   const { kind } = evidence.rule;
-  return Object.entries(evidence.targets).flatMap(([target, known]): Finding[] => {
+  // What works on everybody is not rolled for each, so only the module may know the targets.
+  const aimedAt = kind === 'other' ? Object.keys(judgement?.targets ?? {}) : [];
+  const targets = { ...Object.fromEntries(aimedAt.map(target => [target, {}])), ...evidence.targets };
+  return Object.entries(targets).flatMap(([target, known]): Finding[] => {
     const found: Case = { target, evidence, known, judged: judgement?.targets[target] ?? {}, judgement };
     const hit = kind === 'attack' ? compareHit(found) : undefined;
     const save = kind === 'save' ? compareSave(found) : undefined;
     const damage = compareDamage(found, hit?.actual, save?.actual);
-    return [hit, save, damage].filter(finding => finding !== undefined);
+    const effects = compareEffects(found, hit?.actual, save?.actual);
+    return [hit, save, damage, effects].filter(finding => finding !== undefined);
   });
 }

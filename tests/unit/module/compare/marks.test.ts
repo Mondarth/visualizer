@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import type { DamageFinding, OutcomeFinding } from '@module/compare/compare';
+import type { DamageFinding, EffectsFinding, OutcomeFinding } from '@module/compare/compare';
 import type { Mark } from '@module/compare/marks';
 import { marksOf } from '@module/compare/marks';
 import type { MachineDefinition } from '@module/model/definition';
@@ -89,4 +89,26 @@ describe('the marks in a chart', () => {
     expect(said(unknown)).toBe('actually a miss · cannot be told for certain');
     expect(said({ ...unknown, ...(total !== undefined && { total }) })).toContain('actually a miss (17 against AC 15)');
   });
+});
+
+test('names the effects of both sides', () => {
+  const effects = (more: Partial<EffectsFinding>): string | undefined => {
+    const finding: EffectsFinding = {
+      target: 'Actor.Bear',
+      step: 'effects',
+      nodes: ['saved.apply'],
+      expected: [],
+      actual: ['Prone', 'Slowed'],
+      result: 'differs',
+      reasons: [],
+      ...more,
+    };
+    const [mark] = marksOf([finding], MACHINES, words).values();
+    const [line] = mark?.lines ?? [];
+    return line && `${line.label}: ${line.value}`;
+  };
+  expect(effects({})).toBe('Bear, effects: expected no effects · applied Prone, Slowed · no reason known');
+  expect(effects({ expected: ['Prone'], actual: [], result: 'unknown', reasons: ['choice'] })).toMatch(
+    /expected Prone · applied no effects · cannot be told .* a condition, a choice or a macro/,
+  );
 });

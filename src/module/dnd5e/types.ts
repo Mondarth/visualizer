@@ -9,6 +9,11 @@ export interface Dnd5eEffect {
   statuses: ReadonlySet<string>;
   duration: { value: number | null };
   system: { changes?: { key: string; type: string; value: unknown }[] };
+  type?: string;
+  /** Whether whoever has the item has the effect too, so that nobody applies it. */
+  transfer?: boolean;
+  /** DAE's are for effects that go to whoever uses the activity. */
+  flags?: { dae?: { selfTarget?: boolean; selfTargetAlways?: boolean } };
 }
 
 export interface Dnd5eActivity {
@@ -25,6 +30,8 @@ export interface Dnd5eActivity {
   effects: {
     getEffect: () => Dnd5eEffect | null | undefined | Promise<Dnd5eEffect | null | undefined>;
     onSave?: boolean;
+    /** The levels that it is for. */
+    level?: { min?: number | null; max?: number | null };
   }[];
   labels: { damages?: { formula?: string; damageType: string | null }[] };
   activation?: { type: string | null };

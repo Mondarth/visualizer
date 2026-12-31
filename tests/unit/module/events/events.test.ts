@@ -126,6 +126,12 @@ describe('effects', () => {
     expect(world.heard.map(({ data }) => data['sources'])).toEqual([['Item.a'], ['Item.a'], ['Item.a'], ['Item.a']]);
   });
 
+  test('say which message they were applied from', () => {
+    world.hooks.run('createActiveEffect', effect({ system: { origin: { message: 'ChatMessage.a' } } }));
+
+    expect(world.heard[0]?.data['message']).toBe('ChatMessage.a');
+  });
+
   test('show Concentration as such', () => {
     world.hooks.run('createActiveEffect', effect({ statuses: new Set(['concentrating']) }));
 
@@ -136,6 +142,7 @@ describe('effects', () => {
     ['is turned off', { disabled: true }, ['effect.removed Actor.bear']],
     ['is turned on', { disabled: false }, ['effect.applied Actor.bear', 'status.gained Actor.bear']],
     ['expires', { duration: { expired: true } }, ['duration.expired Actor.bear']],
+    ['is applied again', { system: { origin: { message: 'ChatMessage.a' } } }, ['effect.applied Actor.bear']],
     ['is renamed', { name: 'Other' }, []],
   ])('say when one %s', (_name, change, events) => {
     world.hooks.run('updateActiveEffect', effect(), change);

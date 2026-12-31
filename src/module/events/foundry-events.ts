@@ -10,7 +10,7 @@ interface Effect {
   statuses: ReadonlySet<string>;
   duration: { expired?: boolean; remaining?: number | null };
   origin?: string | null;
-  system?: { origin?: { effect?: string | null } | null };
+  system?: { origin?: { effect?: string | null; message?: string | null } | null };
   _stats?: { duplicateSource?: string | null; compendiumSource?: string | null };
   parent: { documentName: string; uuid: string; effects: Iterable<Effect> } | null;
 }
@@ -19,6 +19,7 @@ interface Effect {
 interface EffectChange {
   disabled?: boolean;
   duration?: { expired?: boolean };
+  system?: { origin?: { message?: string | null } | null };
 }
 
 /** A turn, and the actor whose it is. */
@@ -108,6 +109,8 @@ function watchEffects(announce: Announce): void {
         effect: effect.uuid,
         name: effect.name,
         statuses: [...effect.statuses],
+        // The UUID of the message that it was applied from.
+        ...(effect.system?.origin?.message && { message: effect.system.origin.message }),
         // The effect it was copied from, or the item it belongs to. Which of these is filled in depends on who applied it.
         sources: [
           effect.system?.origin?.effect,
@@ -135,10 +138,12 @@ function watchEffects(announce: Announce): void {
   });
   Hooks.on('updateActiveEffect', (document, changed) => {
     const effect = document as unknown as Effect;
-    const { disabled, duration } = changed as EffectChange;
+    const { disabled, duration, system } = changed as EffectChange;
     if (duration?.expired) tell('duration.expired', effect, 'updateActiveEffect');
     if (disabled === true) tell('effect.removed', effect, 'updateActiveEffect');
     if (disabled === false) applied(effect, 'updateActiveEffect');
+    // An effect that is there already is not made again, but starts anew.
+    else if (system?.origin?.message && effect.active) tell('effect.applied', effect, 'updateActiveEffect');
   });
   Hooks.on('deleteActiveEffect', document => {
     const effect = document as unknown as Effect;

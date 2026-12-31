@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import type { DamageTrait, Defences, Evidence } from '@module/compare/evidence';
+import type { DamageTrait, Defences, Evidence, Rule } from '@module/compare/evidence';
 import { gather } from '@module/compare/evidence';
 import type { DomainEvent } from '@module/model/definition';
 import type { Observation } from '@module/model/runtime';
@@ -108,6 +108,46 @@ describe('the evidence of damage', () => {
 
     expect(evidence?.damage['ChatMessage.roll']).toMatchObject([{ amount: 12 }]);
     expect(evidence?.targets['Actor.bear']?.applied).toBe(6);
+  });
+
+  test('keeps the effects each target was given, by the message they come from or by what they are copies of', () => {
+    const rule: Rule = { kind: 'other', onSave: 'none', effects: [{ id: 'Item.bless.ActiveEffect.a', name: 'Bless' }] };
+    const gatherWith = (...events: Observation[]): readonly Evidence[] =>
+      events.reduce<readonly Evidence[]>(
+        (all, event) => gather(all, event, { defencesOf: () => undefined, ruleOf: () => rule }),
+        [],
+      );
+    const used = seen('activity.use', { data: { item: 'Item.bless', activity: 'cast' } });
+    const given = (subject: string, data: object): Observation => {
+      const { card, ...event } = seen('effect.applied', { subject, targets: [], data: { sources: [], ...data } });
+      expect(card).toBeDefined();
+      return event;
+    };
+    const copied = { sources: ['Item.bless.ActiveEffect.a'] };
+    const targetsOf = (...events: Observation[]) => gatherWith(used, ...events)[0]?.targets;
+
+    expect(targetsOf(given('Actor.wolf', { ...copied, message: 'ChatMessage.card' }))).toEqual({
+      'Actor.bear': {},
+      'Actor.wolf': { effects: ['Item.bless.ActiveEffect.a'] },
+    });
+    expect(targetsOf(given('Actor.bear', copied), given('Actor.bear', copied))).toEqual({
+      'Actor.bear': { effects: ['Item.bless.ActiveEffect.a'] },
+    });
+    // Somebody else has it for another reason, and other effects are not the activity's.
+    for (const other of [
+      given('Actor.wolf', copied),
+      given('Actor.bear', { sources: ['Item.other'] }),
+      given('Actor.bear', { message: 'ChatMessage.card' }),
+      given('Actor.bear', { ...copied, message: 'ChatMessage.other' }),
+    ]) {
+      expect(targetsOf(other)).toEqual({ 'Actor.bear': {} });
+    }
+  });
+
+  test('begins with a use only if it has effects', () => {
+    const used = seen('activity.use', { data: { item: 'Item.sword', activity: 'attack' } });
+    const all: readonly Evidence[] = [];
+    expect(gather(all, used, { ...NOTHING, ruleOf: () => ({ kind: 'attack', onSave: 'none' }) })).toBe(all);
   });
 
   test('passes over what is not about damage, or has no card', () => {

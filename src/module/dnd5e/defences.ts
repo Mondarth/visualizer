@@ -1,5 +1,6 @@
-import type { DamageRule, DamageTrait, Defences } from '@module/compare/evidence';
-import type { Dnd5eActor, Dnd5eDamageTrait, Dnd5eItem } from './types';
+import type { AppliedEffect, DamageTrait, Defences, Rule } from '@module/compare/evidence';
+import { DESCRIBED } from './translate-activity';
+import type { Dnd5eActivity, Dnd5eActor, Dnd5eDamageTrait, Dnd5eItem } from './types';
 
 const traitOf = (trait: Dnd5eDamageTrait | undefined): DamageTrait => ({
   types: [...(trait?.value ?? [])],
@@ -54,23 +55,44 @@ export function defencesOf(uuid: string): Defences | undefined {
 }
 
 /**
- * Read what an activity says of its damage at the moment.
+ * Read which effects an activity gives its targets. Those that go to somebody else, depend on a level, or are kept in a
+ * compendium are left out, as nothing certain can be said of them.
+ * @param activity - The activity
+ * @returns The effects
+ */
+function effectsOf(activity: Partial<Dnd5eActivity>): AppliedEffect[] {
+  const { type, effects = [] } = activity;
+  if (type === undefined || !DESCRIBED.has(type)) return [];
+  return effects.flatMap(({ getEffect, onSave, level }) => {
+    const effect = getEffect();
+    if (!effect || effect instanceof Promise || typeof (level?.min ?? level?.max) === 'number') return [];
+    const { uuid, name, transfer, flags } = effect;
+    const isForOthers =
+      transfer || effect.type === 'enchantment' || flags?.dae?.selfTarget || flags?.dae?.selfTargetAlways;
+    return isForOthers ? [] : [{ id: uuid, name, ...(onSave && { onSave }) }];
+  });
+}
+
+/**
+ * Read what an activity does to its targets at the moment.
  * @param activity - Where to find it
  * @param activity.item - The UUID of its item
  * @param activity.id - Its own ID
  * @returns The rule, or `undefined` if there is no such activity
  */
-export function ruleOf({ item, id }: { item: string; id: string }): DamageRule | undefined {
+export function ruleOf({ item, id }: { item: string; id: string }): Rule | undefined {
   const { system } = (fromUuidSync(item) as unknown as Dnd5eItem | null) ?? {};
   const activity = [...(system?.activities ?? [])].find(known => known.id === id);
   if (!activity) return undefined;
   const { type, save, damage } = activity;
   const dc = save?.dc.value;
   const onSave = damage?.onSave;
+  const effects = effectsOf(activity);
   return {
     kind: type === 'attack' ? 'attack' : save ? 'save' : 'other',
     ...(typeof dc === 'number' && { dc }),
     onSave: onSave === 'half' || onSave === 'full' ? onSave : 'none',
+    ...(effects.length > 0 && { effects }),
   };
 }
 
