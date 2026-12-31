@@ -9,6 +9,7 @@ import { nameOfDocument } from '@module/lib/names';
 import { registerTurnsButton } from '@module/apps/menu-entries';
 import type { Judgement } from '@module/compare/compare';
 import { Comparisons } from '@module/compare/comparisons';
+import { remnantsOf } from '@module/dnd5e/concentration';
 import { defencesOf, ruleOf } from '@module/dnd5e/defences';
 import { findMachines } from '@module/dnd5e/find-machines';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
@@ -23,6 +24,7 @@ import { availableSources } from '@module/live/sources';
 import type { DomainEvent } from '@module/model/definition';
 import type { Observation } from '@module/model/runtime';
 import { startLive } from '@module/live/start';
+import { careOf } from '@module/midi-qol/concentration';
 import { midiJudgement } from '@module/midi-qol/judgement';
 import { registerOutsideRules } from '@module/outside/settings';
 import { bless, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
@@ -172,7 +174,8 @@ const recordOf = (use: ReturnType<typeof createUse>): CombatRecord => ({
   runs: [],
 });
 
-let comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument);
+const CONCENTRATION = { careOf, remnantsOf };
+let comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument, CONCENTRATION);
 
 const start = (): void => {
   startLive({
@@ -201,7 +204,7 @@ async function open(): Promise<LiveTurnsApp> {
 }
 
 beforeEach(() => {
-  comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument);
+  comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument, CONCENTRATION);
   document.body.replaceChildren();
 });
 
@@ -964,6 +967,24 @@ describe('tracking activity', () => {
     await app.close();
   }, 15_000);
 
+  test('marks a save for Concentration with another DC at its own state', async () => {
+    const { combat } = createWorld({ items: items() });
+    const app = await open();
+    await track();
+    await combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), runs: [await blessing()] });
+    await userEvent.click(await screen.findByText(/^Bless \(Merric\)/));
+    await screen.findByRole('img', { name: /^Bless/ });
+    expect(document.querySelector('.differs')).toBeNull();
+
+    const damage = { effects: ['held'], card: 'bless', damage: { amount: 24 } };
+    comparisons.hear(happens('concentration.damaged', 'Actor.merric', damage));
+    comparisons.hear(happens('save.requested', 'Actor.merric', { dc: 10 }));
+    await waitFor(() => {
+      expect(document.querySelectorAll('.differs')).toHaveLength(1);
+    });
+    await app.close();
+  });
+
   test('keeps what ended until it is dismissed with a hold time of 0', async () => {
     const { combat } = createWorld({ items: items() });
     const app = await open();
@@ -1366,7 +1387,7 @@ describe('comparing with what was expected', () => {
   test('keeps only what belongs to the latest cards', () => {
     const { hooks } = createWorld({ items });
     const judge = vi.fn((_card: string): Judgement => ({ applied: true, finished: true, targets: {} }));
-    comparisons = new Comparisons({ defencesOf, ruleOf }, judge, nameOfDocument);
+    comparisons = new Comparisons({ defencesOf, ruleOf }, judge, nameOfDocument, CONCENTRATION);
     start();
     for (let card = 0; card <= 51; card++) {
       const note = { message: 'ChatMessage.damage', card: `card${String(card)}`, amount: 1 };

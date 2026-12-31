@@ -93,7 +93,7 @@ when they began.
 
 ### Unexpected results
 
-For a GM, the module compares what becomes of each attack, save, damage roll and effect with what the rules lead one to expect. That helps to
+For a GM, the module compares what becomes of each attack, save, damage roll, effect and Concentration with what the rules lead one to expect. That helps to
 find out why midi-qol, or another module that automates play, did something odd.
 
 A state where the two differ gets a red outline and a mark, with a number if more than one result differs. Point at it to see both sides for each
@@ -102,9 +102,13 @@ target, such as *expected 14 = 28 fire × ½ · applied 28 · no reason known*. 
 A mark is a question, not a verdict: a feature that the module does not know of can be the reason. If something is missing to be certain, such as
 a condition that only somebody at the table can judge, it says *cannot be told for certain* and marks nothing.
 
-It covers attacks and saves, and damage and effects applied from a chat card. It does not cover Concentration yet, nor damage that should have been
+It covers attacks and saves, damage and effects applied from a chat card, and Concentration. It does not cover damage that should have been
 rolled but was not. An effect that somebody should not have is marked at once. A missing one is marked only if midi-qol is set to apply effects, once it
 is done, as otherwise somebody can still apply it.
+
+For Concentration, it checks after damage whether a save was asked for, and against the right DC, whether a failed save or 0 Hit Points ended it,
+and whether its effects ended with it. It allows five seconds for what should happen by itself. If Concentration goes on when it should have ended,
+that is marked only if midi-qol is set to end it, as with dnd5e alone the player does that.
 
 Nothing is corrected, and players do not see any of it.
 

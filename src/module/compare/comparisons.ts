@@ -4,11 +4,13 @@ import { log } from '@module/lib/logger';
 import type { Observation } from '@module/model/runtime';
 import type { Finding, Judgement } from './compare';
 import { compare } from './compare';
+import type { ConcentrationCase, ConcentrationNotes } from './concentrations';
+import { Concentrations } from './concentrations';
 import type { Evidence, Notes } from './evidence';
 import { cardFor, gather } from './evidence';
 
 /** What was used, and what was found about it. Plain data, so it can be stored. */
-export interface Case {
+export interface ActivityCase {
   id: string;
   /** When it was first noticed, in ISO 8601. */
   at: string;
@@ -24,6 +26,9 @@ export interface Case {
   /** All that was seen of the card. */
   events: Observation[];
 }
+
+/** What differed, in one use or in one moment of Concentration. */
+export type Case = ActivityCase | ConcentrationCase;
 
 /** What is noted about evidence as it comes in, as documents can be deleted later. */
 interface Noted {
@@ -45,6 +50,7 @@ export class Comparisons {
   readonly #notes: Notes;
   readonly #judge: (card: string) => Judgement | undefined;
   readonly #nameOf: (uuid: string) => string;
+  readonly #concentrations: Concentrations;
   #evidence: readonly Evidence[] = [];
   /** By the ID of the evidence. */
   readonly #noted = new Map<number, Noted>();
@@ -60,11 +66,21 @@ export class Comparisons {
    * @param notes - Reads how things are at the moment
    * @param judge - Reads what a module that automates play decided about a card
    * @param nameOf - Names a document, by its UUID
+   * @param concentration - What following Concentration takes besides
    */
-  constructor(notes: Notes, judge: (card: string) => Judgement | undefined, nameOf: (uuid: string) => string) {
+  constructor(
+    notes: Notes,
+    judge: (card: string) => Judgement | undefined,
+    nameOf: (uuid: string) => string,
+    concentration: Pick<ConcentrationNotes, 'careOf' | 'remnantsOf'>,
+  ) {
     this.#notes = notes;
     this.#judge = judge;
     this.#nameOf = nameOf;
+    const canResist = (actor: string): boolean => notes.defencesOf(actor)?.legendaryResistance === true;
+    this.#concentrations = new Concentrations({ ...concentration, nameOf, canResist }, () => {
+      this.#tell();
+    });
   }
 
   /**
@@ -83,6 +99,7 @@ export class Comparisons {
    */
   hear(observation: Observation): void {
     if (!game.user?.isGM) return;
+    this.#concentrations.hear(observation);
     const card = cardFor(this.#evidence, observation);
     if (card === undefined) return;
     this.#events.push({ ...observation, card });
@@ -103,8 +120,9 @@ export class Comparisons {
    */
   of(card: string): Finding[] {
     this.#subscribe();
-    const evidence = game.user?.isGM ? this.#evidence.findLast(known => known.card === card) : undefined;
-    return evidence ? this.#compare(evidence) : [];
+    if (!game.user?.isGM) return [];
+    const evidence = this.#evidence.findLast(known => known.card === card);
+    return [...(evidence ? this.#compare(evidence) : []), ...this.#concentrations.of(card)];
   }
 
   /**
@@ -114,15 +132,15 @@ export class Comparisons {
   differing(): Case[] {
     this.#subscribe();
     if (!game.user?.isGM) return [];
-    return this.#evidence
-      .flatMap((evidence): Case[] => {
-        const findings = this.#compare(evidence);
-        const noted = this.#noted.get(evidence.id);
-        if (!noted || !findings.some(({ result }) => result === 'differs')) return [];
-        const events = this.#events.filter(({ card }) => card === evidence.card);
-        return [{ ...noted, id: `${noted.at} ${evidence.card} ${evidence.id}`, findings, evidence, events }];
-      })
-      .reverse();
+    const uses = this.#evidence.flatMap((evidence): Case[] => {
+      const findings = this.#compare(evidence);
+      const noted = this.#noted.get(evidence.id);
+      if (!noted || !findings.some(({ result }) => result === 'differs')) return [];
+      const events = this.#events.filter(({ card }) => card === evidence.card);
+      return [{ ...noted, id: `${noted.at} ${evidence.card} ${evidence.id}`, findings, evidence, events }];
+    });
+    const cases = [...uses, ...this.#concentrations.differing()].reverse();
+    return cases.sort((one, other) => other.at.localeCompare(one.at));
   }
 
   #compare(evidence: Evidence): Finding[] {
@@ -151,6 +169,10 @@ export class Comparisons {
       ...(latest && { judgement: latest }),
     });
     log.debug('compared', this.#compare(evidence));
+    this.#tell();
+  }
+
+  #tell(): void {
     for (const listener of this.#listeners) listener();
   }
 }

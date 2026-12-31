@@ -3,11 +3,14 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Judgement } from '@module/compare/compare';
 import type { Case } from '@module/compare/comparisons';
 import { Comparisons } from '@module/compare/comparisons';
-import { Differences, KEPT_CASES, registerKeptCases } from '@module/compare/differences';
+import { Differences, KEPT_CASES, registerKeptCases, reportOf } from '@module/compare/differences';
 import type { Observation } from '@module/model/runtime';
+import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 
 const NONE = { types: [], bypasses: [] };
+const CARE = { asks: true, endsOnFailure: false, endsOnDrop: false, clears: true };
+const CONCENTRATION = { careOf: () => CARE, remnantsOf: () => [{ target: 'Actor.bear', name: 'Bless' }] };
 const createCase = (id: string): Case => ({
   id,
   at: '2026-12-31T12:00:00.000Z',
@@ -100,6 +103,7 @@ test('a card that is cleared for another attack says nothing of the one before',
     { defencesOf: () => defences, ruleOf: () => ({ kind: 'attack', onSave: 'none' }) },
     () => judgement,
     uuid => uuid,
+    CONCENTRATION,
   );
   const hear = (event: Observation['event'], data: object, subject = 'Actor.merric'): void => {
     const targets = subject === 'Actor.merric' ? ['Actor.bear'] : [];
@@ -135,6 +139,7 @@ test('two attacks from one card at the same moment are two cases', () => {
     },
     () => undefined,
     uuid => uuid,
+    CONCENTRATION,
   );
   const common = { subject: 'Actor.merric', targets: ['Actor.bear'], card: 'card', certainty: 'recorded' as const };
   const provenance = { origin: 'dnd5e' as const, ref: 'ChatMessage.roll' };
@@ -145,4 +150,39 @@ test('two attacks from one card at the same moment are two cases', () => {
   }
   vi.useRealTimers();
   expect(new Set(comparisons.differing().map(({ id }) => id)).size).toBe(2);
+});
+
+test('Concentration is listed among the others by time, and a report names nobody', () => {
+  installFoundryMocks();
+  vi.useFakeTimers();
+  const comparisons = new Comparisons(
+    { defencesOf: () => undefined, ruleOf: () => undefined },
+    () => undefined,
+    uuid => uuid,
+    CONCENTRATION,
+  );
+  const hear = (event: Observation['event'], data: Record<string, unknown>): void => {
+    const provenance = { origin: 'foundry' as const, ref: 'deleteActiveEffect' };
+    comparisons.hear({ event, subject: 'Actor.merric', targets: [], certainty: 'recorded', provenance, data });
+  };
+  hear('concentration.damaged', { effects: ['held'], item: 'Item.bless', card: 'card', damage: { amount: 7 } });
+  vi.advanceTimersByTime(6000);
+  hear('save.requested', { dc: 15 });
+  vi.advanceTimersByTime(1000);
+  hear('effect.removed', { effect: 'held', statuses: ['concentrating'], sources: ['Item.bless'] });
+  vi.advanceTimersByTime(6000);
+  vi.useRealTimers();
+
+  const cases = comparisons.differing();
+  expect(cases.map(({ findings }) => findings.map(({ step }) => step))).toEqual([['cleared'], ['asked']]);
+  expect(comparisons.of('card').map(({ step }) => step)).toEqual(['asked', 'cleared']);
+  const [end] = cases;
+  if (!end) throw new Error('Nothing differs');
+  const report = reportOf({ ...end, versions: {} }, english);
+  expect(report).toContain(
+    'Target 1, Concentration: expected its effects to end with it · actually still Bless on Target 2',
+  );
+  expect(report).not.toMatch(/merric|bear/);
+  Object.assign(game, { user: { isGM: false } });
+  expect(comparisons.of('card')).toEqual([]);
 });

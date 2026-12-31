@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import type { ConcentrationFinding } from '@module/compare/concentration';
 import type { DamageFinding, EffectsFinding, OutcomeFinding } from '@module/compare/compare';
 import type { Mark } from '@module/compare/marks';
 import { marksOf } from '@module/compare/marks';
@@ -111,4 +112,49 @@ test('names the effects of both sides', () => {
   expect(effects({ expected: ['Prone'], actual: [], result: 'unknown', reasons: ['choice'] })).toMatch(
     /expected Prone · applied no effects · cannot be told .* a condition, a choice or a macro/,
   );
+});
+
+describe('Concentration', () => {
+  const found = {
+    target: 'Actor.Merric',
+    chart: 'concentration',
+    nodes: ['tested'],
+    result: 'differs',
+    reasons: [],
+  } as const;
+  const asked = { ...found, reasons: [], nodes: ['tested'], step: 'asked', amount: 24, expected: 12 } as const;
+  const say = (finding: object): string | undefined => {
+    const machines = [...MACHINES, chart('concentration-2024', 'tested')];
+    const [mark] = marksOf([finding as ConcentrationFinding], machines, words).values();
+    return mark?.lines.map(({ label, value }) => `${label}: ${value}`).join();
+  };
+
+  test.each([
+    [
+      { ...asked, actual: 10 },
+      'expected a save against DC 12 after 24 damage · actually a save against DC 10 · no reason known',
+    ],
+    [
+      { ...asked, result: 'explained', reasons: ['waived'] },
+      'expected a save against DC 12 after 24 damage · actually no save asked for · the save was left out on purpose, such as by a setting',
+    ],
+    [
+      { ...found, step: 'ended', because: 'failed', actual: false },
+      'expected its end after a failed save · actually it goes on · no reason known',
+    ],
+    [
+      { ...found, step: 'ended', because: 'dropped', actual: true, result: 'expected' },
+      'expected its end at 0 Hit Points · actually it ended',
+    ],
+    [
+      { ...found, step: 'cleared', actual: [{ target: 'Actor.Bear', name: 'Bless' }] },
+      'expected its effects to end with it · actually still Bless on Bear · no reason known',
+    ],
+    [
+      { ...found, step: 'cleared', actual: [], result: 'expected' },
+      'expected its effects to end with it · actually nothing left',
+    ],
+  ])('is put into words, at its own chart', (finding, sentence) => {
+    expect(say(finding)).toBe(`Merric, Concentration: ${sentence}`);
+  });
 });

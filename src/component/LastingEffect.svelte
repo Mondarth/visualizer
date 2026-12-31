@@ -45,6 +45,7 @@
   const definition = $derived(standAlone(label, machines));
   const describer = $derived(createDescriber(machines, text));
   const active = $derived(runStanding(machines, run)?.active ?? new Map<string, never>());
+  const marks = $derived(preferences.markDifferences ? lasting.marks(machines) : undefined);
   const waits = $derived(waitsOf(run, machines).length > 0);
 
   // What ended before anybody was looking is not news.
@@ -103,6 +104,7 @@
       {describer}
       {text}
       {active}
+      {marks}
       subject={name}
       bind:expanded={
         () => expanded,

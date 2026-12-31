@@ -1,7 +1,7 @@
 # Proposal: expected beside actual
 
 :::{note}
-A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, the first three steps are built, and the effects of the fourth. It was checked against dnd5e 6.1.2,
+A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, all five steps are built. It was checked against dnd5e 6.1.2,
 midi-qol 14.7.5 and CPR 2.2.1 on a test server: see [What was tried](#what-was-tried).
 :::
 
@@ -40,11 +40,11 @@ The chart of the bear is marked at *Apply the results*. Pointing at the mark sho
 | Save | Total and the activity's DC | The save's message, and midi-qol's result | The outcome, the DC or the ability disagrees |
 | Damage | The rolled damage by type, the share after a miss or save, and the target's immunity, resistance, vulnerability and modifiers | The damage applied | The amounts disagree |
 | Effects | Which targets the chart gives them to | Active Effects on the targets | One is missing, or is on somebody it should not be on |
-| Concentration | The rules for it | Its effect, and the saves asked for | No save was asked for, its DC is not right, or effects outlast it |
+| Concentration | The rules for it | Its effect, and the saves asked for | No save was asked for, its DC is not right, it goes on after a failed save or at 0 Hit Points, or effects outlast it |
 | Cost | The activity's consumption | Changes to spell slots and uses | Nothing was spent, or something else |
 
 The first version covered **attacks, saves and damage**. They have the clearest numbers, and are where a mistake costs most. Effects
-followed, Concentration comes next, and costs last.
+and Concentration followed. Costs are not covered.
 
 ## What can be said about a step
 
@@ -164,6 +164,13 @@ Later the same day, with effects:
 - **Not known**: an effect with a condition that was not met.
 - **No false alarms** in eleven spells of CPR and dnd5e that gave effects, such as Bless, Bane, Guiding Bolt and Hex.
 
+And with Concentration, once with midi-qol and once with dnd5e alone, using one made-up spell:
+
+- **Marked**: a save that was not asked for, one with another DC, effects that outlast Concentration, and, with midi-qol, Concentration that goes on
+  after a failed save.
+- **As expected**: a save that succeeds, one that fails, dropping to 0 Hit Points, and ending it by hand.
+- **No false alarms** with midi-qol's other ways to ask: by an item, through dnd5e, or not at all.
+
 Choices made while building it:
 
 - dnd5e rounds resistance down for each type, while midi-qol has settings for the order. Either result counts as expected.
@@ -176,7 +183,18 @@ Choices made while building it:
   it is not compared.
 - Left out are effects on whoever used the activity, those that depend on a level, and those that an activity takes from a compendium.
 
-Not tried: cover, Concentration, and Legendary Resistance.
+For Concentration:
+
+- **Each damage is a case of its own**, and so is the end of Concentration. One spell can last for many turns, and dismissing one difference must not
+  hide the next.
+- **What needs nobody gets five seconds.** After that it counts as missing, and is taken back if it comes later. What waits for a player is never
+  called missing.
+- dnd5e notes on the change of Hit Points if no save is to be asked for, also when midi-qol decides so. That shows as explained.
+- With midi-qol's way of rolling by an item, no request can be seen. Only the DC of the save is compared then.
+- Concentration that ends in spite of a successful save is not marked, as whoever concentrates can stop at any time.
+- Effects left behind are looked for on the actors of the world, and on tokens of the scene in view and of the combat.
+
+Not tried: cover, Legendary Resistance, and Concentration at 0 Hit Points that midi-qol fails to end.
 
 ## Order of work
 
@@ -188,7 +206,8 @@ Each is a pull request of its own:
 3. The list of differences, with *Keep* and *Copy report*. **Built**: `src/module/compare/differences.ts`. A kept case holds the findings, the
    evidence, what midi-qol decided, and the events, for *Replay*.
 4. Effects. **Built**, in the same files.
-5. Concentration. It belongs to whoever concentrates and not to a target, so it needs evidence of its own.
+5. Concentration. **Built**: `src/module/compare/concentration.ts` gathers and compares, and `concentrations.ts` allows for time. It belongs to
+   whoever concentrates and not to a target, so it has evidence of its own.
 
 *Try it out* and *Replay* follow, using the kept cases.
 

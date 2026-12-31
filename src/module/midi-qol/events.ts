@@ -1,8 +1,10 @@
 import { isHidden } from '@module/dnd5e/card-reading';
 import { activityData, damageParts, known } from '@module/dnd5e/events';
+import { announceRequest } from '@module/dnd5e/concentration';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import type { PlaySource } from '@module/events/catalogue';
 import type { MidiCard } from './card-refiner';
+import { requestedDc } from './concentration';
 
 /**
  * What midi-qol shows differently from dnd5e: it writes attack and damage rolls on the activity's own card, attacks together
@@ -11,6 +13,12 @@ import type { MidiCard } from './card-refiner';
 export const midiEvents: PlaySource = {
   id: 'midi-qol',
   start: announce => {
+    Hooks.on('createChatMessage', document => {
+      const dc = requestedDc(document.content);
+      const message = document as unknown as Dnd5eMessage;
+      const subject = dc === undefined ? undefined : message.getAssociatedActor()?.uuid;
+      if (subject) announceRequest(announce, message, subject, dc);
+    });
     Hooks.on('updateChatMessage', (document, changed) => {
       const { midi: news } = (changed.system ?? {}) as { midi?: MidiCard };
       const message = document as unknown as Dnd5eMessage;

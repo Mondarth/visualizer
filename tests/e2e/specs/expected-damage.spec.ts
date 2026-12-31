@@ -95,7 +95,7 @@ test('the damage expected is what dnd5e works out, where no other module is acti
       // Not a result that any order of rounding gives.
       targets: { target: { defences, save, applied: -1 } },
     });
-    return damage?.expected;
+    return damage?.step === 'damage' ? damage.expected : undefined;
   });
   expect(ours).toEqual(theirs);
 });
