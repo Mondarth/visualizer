@@ -5,7 +5,7 @@ import { concentration2024 } from '@module/model/definitions/hold-person-2024';
 import type { Dnd5eActivity, Dnd5eEffect } from './types';
 
 /** Activities whose effect on each target is described by their data. What the others do exists only as dnd5e's code. */
-const DESCRIBED = new Set(['attack', 'damage', 'heal', 'save', 'utility']);
+export const DESCRIBED = new Set(['attack', 'damage', 'heal', 'save', 'utility']);
 
 const CHANGE_MODES = ['add', 'multiply', 'override', 'upgrade', 'downgrade'] as const;
 

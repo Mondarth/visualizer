@@ -5,7 +5,7 @@ import type { Observation } from '@module/model/runtime';
 import type { Finding, Judgement } from './compare';
 import { compare } from './compare';
 import type { Evidence, Notes } from './evidence';
-import { gather } from './evidence';
+import { cardFor, gather } from './evidence';
 
 /** What was used, and what was found about it. Plain data, so it can be stored. */
 export interface Case {
@@ -38,7 +38,7 @@ interface Noted {
 const RECENT = 200;
 
 /**
- * Compares the damage that is done with what the rules lead one to expect. It tells of Armor Class and hidden rolls, so it works for a GM
+ * Compares the damage that is done, and the effects that are given, with what the rules lead one to expect. It tells of Armor Class and hidden rolls, so it works for a GM
  * only, and nothing of it leaves the GM's client.
  */
 export class Comparisons {
@@ -82,9 +82,10 @@ export class Comparisons {
    * @param observation - What happened
    */
   hear(observation: Observation): void {
-    const { card } = observation;
-    if (!game.user?.isGM || card === undefined) return;
-    this.#events.push(observation);
+    if (!game.user?.isGM) return;
+    const card = cardFor(this.#evidence, observation);
+    if (card === undefined) return;
+    this.#events.push({ ...observation, card });
     const gathered = gather(this.#evidence, observation, this.#notes);
     if (gathered === this.#evidence) return;
     this.#evidence = gathered;
@@ -133,11 +134,12 @@ export class Comparisons {
     if (!evidence) return;
     const before = this.#noted.get(evidence.id);
     const events = this.#events.filter(event => event.card === card);
-    // A save or damage has the target as its subject.
-    const use = events.find(({ event }) => event !== 'roll.save' && event !== 'damage.applied');
+    // The others have the target as their subject.
+    const use = events.find(({ event }) => !['roll.save', 'damage.applied', 'effect.applied'].includes(event));
     const item = events.map(({ data }) => data['item']).find(uuid => typeof uuid === 'string');
-    const names = Object.fromEntries(Object.keys(evidence.targets).map(uuid => [uuid, this.#nameOf(uuid)]));
     const judgement = this.#judge(card);
+    const targets = Object.keys({ ...evidence.targets, ...judgement?.targets });
+    const names = Object.fromEntries(targets.map(uuid => [uuid, this.#nameOf(uuid)]));
     // The card is cleared before another attack is made from it, which says nothing of this one.
     const isCleared = before?.judgement?.finished && !judgement?.finished;
     const latest = isCleared ? before.judgement : (judgement ?? before?.judgement);

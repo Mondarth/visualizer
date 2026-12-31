@@ -1318,6 +1318,37 @@ describe('comparing with what was expected', () => {
     await app.close();
   });
 
+  test('lists an effect that somebody was given in spite of a miss', async () => {
+    const { say, hooks } = played({ started: false });
+    const prone = {
+      uuid: `${ATTACK.item}.ActiveEffect.prone`,
+      name: 'Prone',
+      statuses: new Set<string>(),
+      duration: { value: null },
+      system: {},
+    };
+    const strike = createActivity({ ...ATTACK_ID, effects: [{ getEffect: () => prone }] });
+    Object.assign(items[ATTACK.item] ?? {}, createItem([strike]));
+    const app = await open();
+    say(createMessage());
+    const rolls = [{ total: 4 }];
+    say(createMessage({ id: 'attack', type: 'attack', rolls }, { origin: { id: 'card' }, targets: [BEAR] }));
+    const given = {
+      ...prone,
+      active: true,
+      duration: {},
+      _stats: { duplicateSource: prone.uuid },
+      system: { origin: { message: 'ChatMessage.card' } },
+      parent: { documentName: 'Actor', uuid: BEAR.actor, effects: [] },
+    };
+    hooks.run('createActiveEffect', given);
+    expect(await screen.findByText('Differences (1)')).toBeInTheDocument();
+    expect(
+      screen.getByText('Black Bear, effects: expected no effects · applied Prone · no reason known', { selector: 'p' }),
+    ).toBeInTheDocument();
+    await app.close();
+  });
+
   test('is for a GM only', async () => {
     const { fight, applyDamage } = played({ isGM: false, started: false });
     const app = await open();

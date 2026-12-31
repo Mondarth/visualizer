@@ -18,11 +18,13 @@ test('damage that ignores a save is marked for the GM, until the marks are hidde
       const blast = {
         name: 'Compared Blast',
         type: 'feat',
+        effects: [{ _id: 'comparedfallen00', name: 'Compared Fallen', type: 'base', transfer: false }],
         system: {
           activities: {
             comparedblast000: {
               type: 'save',
               activation: { type: 'action' },
+              effects: [{ _id: 'comparedfallen00' }],
               damage: { onSave: 'half', parts: [{ bonus: '20', types: ['fire'] }] },
               save: { ability: ['dex'], dc: { calculation: '', formula: '1' } },
             },
@@ -70,6 +72,16 @@ test('damage that ignores a save is marked for the GM, until the marks are hidde
           rolls.map(({ total, options }) => ({ value: total, type: options.type })),
           { originatingMessage },
         );
+        // As dnd5e does from the card, whoever the GM chooses there.
+        const [effect] = blast?.effects ?? [];
+        await ActiveEffect.create(
+          {
+            ...effect?.toObject(),
+            _stats: { duplicateSource: effect?.uuid },
+            system: { origin: { message: `ChatMessage.${message?.id ?? ''}` } },
+          } as never,
+          { parent: game.actors.getName(foe) as never },
+        );
       },
       [HERO, FOE] as const,
     );
@@ -78,6 +90,7 @@ test('damage that ignores a save is marked for the GM, until the marks are hidde
   await expect(mark).toHaveCount(1);
   await mark.hover();
   await expect(shown.getByRole('tooltip')).toContainText('expected 10 = 20 fire × ½ · applied 20 · no reason known');
+  await expect(shown.getByRole('tooltip')).toContainText('expected no effects · applied Compared Fallen');
   // The list outlasts the diagram, and what is kept outlasts the page.
   const title = `Compared Blast, ${HERO}`;
   await shown.getByRole('region', { name: HERO }).getByRole('button', { name: 'Dismiss' }).click();

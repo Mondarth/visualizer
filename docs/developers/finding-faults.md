@@ -1,7 +1,7 @@
 # Proposal: expected beside actual
 
 :::{note}
-A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, the first three steps are built. It was checked against dnd5e 6.1.2,
+A design proposal for the first part of stage 3 of [](event-driven-design.md). Of its order of work, the first three steps are built, and the effects of the fourth. It was checked against dnd5e 6.1.2,
 midi-qol 14.7.5 and CPR 2.2.1 on a test server: see [What was tried](#what-was-tried).
 :::
 
@@ -43,8 +43,8 @@ The chart of the bear is marked at *Apply the results*. Pointing at the mark sho
 | Concentration | The rules for it | Its effect, and the saves asked for | No save was asked for, its DC is not right, or effects outlast it |
 | Cost | The activity's consumption | Changes to spell slots and uses | Nothing was spent, or something else |
 
-The first version covers **attacks, saves and damage**. They have the clearest numbers, and are where a mistake costs most. Effects and
-Concentration come next, and costs last.
+The first version covered **attacks, saves and damage**. They have the clearest numbers, and are where a mistake costs most. Effects
+followed, Concentration comes next, and costs last.
 
 ## What can be said about a step
 
@@ -157,12 +157,24 @@ On 2026-12-31, on the same test server, looking at the marks themselves:
   met or not. Uncanny Dodge shows as explained.
 - **Not known**: extra damage with a save of its own. The module does not see how that save changes it.
 
+Later the same day, with effects:
+
+- **As expected**: effects after a failed and a successful save, on a hit and a miss, of something that always works, and on the user alone.
+- **Marked**: an effect that somebody was given in spite of a successful save, and one that was not made.
+- **Not known**: an effect with a condition that was not met.
+- **No false alarms** in eleven spells of CPR and dnd5e that gave effects, such as Bless, Bane, Guiding Bolt and Hex.
+
 Choices made while building it:
 
 - dnd5e rounds resistance down for each type, while midi-qol has settings for the order. Either result counts as expected.
 - Each step is held against what was decided in the one before, right or wrong, so a mistake shows once, where it was made.
 - Without midi-qol, whether an attack hit is known only if it had one target.
 - Written-out traits, attackers who ignore resistance, Graze and Legendary Resistance make a difference *not known*.
+- An effect counts as given from the moment that it is, also if it is removed later.
+- A missing effect counts only once midi-qol is done, and only if it is set to apply effects. dnd5e alone never says that it is.
+- An effect is told by the message it was applied from, or else by the effect it is a copy of. One that a macro makes by itself is neither, so
+  it is not compared.
+- Left out are effects on whoever used the activity, those that depend on a level, and those that an activity takes from a compendium.
 
 Not tried: cover, Concentration, and Legendary Resistance.
 
@@ -175,7 +187,8 @@ Each is a pull request of its own:
    `marks.ts` puts the result into words at the states it belongs to.
 3. The list of differences, with *Keep* and *Copy report*. **Built**: `src/module/compare/differences.ts`. A kept case holds the findings, the
    evidence, what midi-qol decided, and the events, for *Replay*.
-4. Effects and Concentration.
+4. Effects. **Built**, in the same files.
+5. Concentration. It belongs to whoever concentrates and not to a target, so it needs evidence of its own.
 
 *Try it out* and *Replay* follow, using the kept cases.
 

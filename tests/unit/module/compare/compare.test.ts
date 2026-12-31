@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { DamageFinding, Finding, JudgedTarget, Judgement } from '@module/compare/compare';
 import { compare } from '@module/compare/compare';
-import type { DamagePart, DamageRule, Defences, Evidence, TargetEvidence } from '@module/compare/evidence';
+import type { DamagePart, Rule, Defences, Evidence, TargetEvidence } from '@module/compare/evidence';
 
 const BEAR = 'Actor.bear';
 const NONE = { types: [], bypasses: [] };
@@ -17,11 +17,11 @@ const defences = (more: Partial<Defences> = {}): Defences => ({
   ...more,
 });
 const part = (amount: number, type = 'fire', properties: string[] = []): DamagePart => ({ amount, type, properties });
-const ATTACK: DamageRule = { kind: 'attack', onSave: 'none' };
-const FIREBALL: DamageRule = { kind: 'save', dc: 15, onSave: 'half' };
-const OTHER: DamageRule = { kind: 'other', onSave: 'none' };
+const ATTACK: Rule = { kind: 'attack', onSave: 'none' };
+const FIREBALL: Rule = { kind: 'save', dc: 15, onSave: 'half' };
+const OTHER: Rule = { kind: 'other', onSave: 'none' };
 
-const evidence = (rule: DamageRule, target: TargetEvidence, more: Partial<Evidence> = {}): Evidence => ({
+const evidence = (rule: Rule, target: TargetEvidence, more: Partial<Evidence> = {}): Evidence => ({
   id: 1,
   card: 'card',
   rule,
@@ -213,7 +213,7 @@ describe('a save', () => {
   });
 
   test('can leave everything or nothing', () => {
-    const left = (onSave: DamageRule['onSave'], applied: number): string | undefined =>
+    const left = (onSave: Rule['onSave'], applied: number): string | undefined =>
       damageIn(compare(evidence({ ...FIREBALL, onSave }, { save: saved, applied })))?.result;
     expect([left('full', 28), left('none', 5)]).toEqual(['expected', 'differs']);
   });
@@ -269,5 +269,73 @@ describe('what cannot be told', () => {
     expect(compare(evidence(OTHER, { applied: 13 }, parts), judged({ apart: true }))).toMatchObject([
       { result: 'expected' },
     ]);
+  });
+});
+
+describe('effects', () => {
+  const PRONE = { id: 'prone', name: 'Prone' };
+  const SLOWED = { id: 'slowed', name: 'Slowed', onSave: true as const };
+  const saveRule: Rule = { kind: 'save', dc: 15, onSave: 'none', effects: [PRONE, SLOWED] };
+  const attackRule: Rule = { kind: 'attack', onSave: 'none', effects: [PRONE] };
+  const saved = (total: number): TargetEvidence => ({ save: { total, dc: 15, success: total >= 15 } });
+  const done = (target: JudgedTarget = {}, more: Partial<Judgement> = {}): Judgement => ({
+    ...judged(target),
+    gaveEffects: true,
+    ...more,
+  });
+  const effectsIn = (rule: Rule, target: TargetEvidence, judgement?: Judgement, more: Partial<Evidence> = {}) =>
+    compare(evidence(rule, target, { damage: {}, ...more }), judgement).find(({ step }) => step === 'effects');
+
+  test.each<[string, number, string[], object]>([
+    ['all after a failed save', 9, ['prone', 'slowed'], { result: 'expected', expected: ['Prone', 'Slowed'] }],
+    ['some after a successful one', 17, ['slowed'], { result: 'expected', expected: ['Slowed'] }],
+    ['one that the save prevents', 17, ['prone', 'slowed'], { result: 'differs', actual: ['Prone', 'Slowed'] }],
+    ['one missing', 9, ['slowed'], { result: 'differs', actual: ['Slowed'], nodes: ['failed.apply', 'resisting'] }],
+    ['none', 17, [], { result: 'differs', actual: [], nodes: ['saved.apply', 'resisting'] }],
+  ])('are compared after a save: %s', (_name, total, effects, found) => {
+    expect(effectsIn(saveRule, { ...saved(total), effects }, done({ saved: total >= 15 }))).toMatchObject(found);
+  });
+
+  test.each<[string, boolean, string[], string | undefined]>([
+    ['given on a hit', true, ['prone'], 'expected'],
+    ['missing on a hit', true, [], 'differs'],
+    ['given on a miss', false, ['prone'], 'differs'],
+    ['not given on a miss', false, [], undefined],
+  ])('are compared after an attack: %s', (_name, hit, effects, result) => {
+    const attack = { attack: { total: hit ? 18 : 3, hit } };
+    expect(effectsIn(attackRule, { effects }, done({ hit }), attack)?.result).toBe(result);
+  });
+
+  test('can still be applied, unless a module that does so is done', () => {
+    const failed = { ...saved(9), effects: ['slowed'] };
+    const { gaveEffects, ...waiting } = done({ saved: false });
+    expect(gaveEffects).toBe(true);
+    expect(effectsIn(saveRule, failed)).toBeUndefined();
+    expect(effectsIn(saveRule, failed, waiting)).toBeUndefined();
+    expect(effectsIn(saveRule, failed, done({}, { targets: {} }))).toBeUndefined();
+    // What should not be there differs at once.
+    expect(effectsIn(saveRule, { ...saved(17), effects: ['prone'] })).toMatchObject({ result: 'differs' });
+    // Nothing is known before the save, or of what has no effects.
+    expect(effectsIn(saveRule, { effects: ['prone'] })).toBeUndefined();
+    expect(effectsIn(OTHER, {}, done())).toBeUndefined();
+  });
+
+  test('are missing also on targets that only the module knows', () => {
+    const bless: Rule = { kind: 'other', onSave: 'none', effects: [PRONE] };
+    const known = { id: 1, card: 'card', rule: bless, damage: {}, targets: {} };
+    expect(compare(known, done())).toMatchObject([{ target: BEAR, step: 'effects', result: 'differs', actual: [] }]);
+    expect(compare(known)).toEqual([]);
+  });
+
+  test('are uncertain where something else decides over them, but not if there are too many', () => {
+    const uncertain = { result: 'unknown', reasons: ['choice'] };
+    const attack = { attack: { total: 18, hit: true } };
+    expect(effectsIn(saveRule, saved(9), done({ saved: false }, { choosesEffects: true }))).toMatchObject(uncertain);
+    expect(effectsIn(attackRule, {}, done({ hit: true, saved: true }), attack)).toMatchObject(uncertain);
+    const both = { ...saved(17), effects: ['prone', 'slowed'] };
+    expect(effectsIn(saveRule, both, done({ saved: true }, { choosesEffects: true }))).toMatchObject({
+      result: 'differs',
+      reasons: [],
+    });
   });
 });

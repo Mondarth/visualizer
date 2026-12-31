@@ -98,6 +98,33 @@ describe('what an activity says of its damage', () => {
     expect(ruleOf(FIREBALL)).toEqual({ kind: 'other', onSave: 'none' });
   });
 
+  test('includes the effects it gives its targets, unless nothing certain can be said of them', () => {
+    const effect = (name: string, more: object = {}, profile: object = {}): object => ({
+      getEffect: () => ({ uuid: `Item.fireball.ActiveEffect.${name}`, name, ...more }),
+      ...profile,
+    });
+    const effects = [
+      effect('Prone'),
+      effect('Slowed', {}, { onSave: true, level: { min: null, max: null } }),
+      effect('Strong', {}, { level: { min: 5 } }),
+      effect('Weak', {}, { level: { max: 4 } }),
+      effect('Passive', { transfer: true }),
+      effect('Enchanted', { type: 'enchantment' }),
+      effect('Own', { flags: { dae: { selfTarget: true } } }),
+      effect('Always own', { flags: { dae: { selfTargetAlways: true } } }),
+      { getEffect: () => undefined },
+      { getEffect: () => Promise.resolve({ uuid: 'Compendium.effect', name: 'Far' }) },
+    ];
+    activity({ type: 'save', save: { dc: { value: 15 } }, effects });
+    expect(ruleOf(FIREBALL)?.effects).toEqual([
+      { id: 'Item.fireball.ActiveEffect.Prone', name: 'Prone' },
+      { id: 'Item.fireball.ActiveEffect.Slowed', name: 'Slowed', onSave: true },
+    ]);
+    // Only their own code tells what other types do with them.
+    activity({ type: 'check', effects });
+    expect(ruleOf(FIREBALL)).not.toHaveProperty('effects');
+  });
+
   test('is unknown once the activity or its item is gone', () => {
     activity({ id: 'other' });
     expect(ruleOf(FIREBALL)).toBeUndefined();

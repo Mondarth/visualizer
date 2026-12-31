@@ -2,7 +2,7 @@ import type { Localize } from '@module/lib/localize';
 import { LANG } from '@module/lib/localize';
 import { nestedId } from '@module/model/compose';
 import type { MachineDefinition } from '@module/model/definition';
-import type { DamageFinding, Finding, OutcomeFinding, Reason } from './compare';
+import type { DamageFinding, EffectsFinding, Finding, OutcomeFinding, Reason } from './compare';
 
 /** What was found at a state of a chart. */
 export interface Mark {
@@ -85,6 +85,19 @@ function describeOutcome(finding: OutcomeFinding, words: Words): string[] {
 }
 
 /**
+ * Say what was found of effects.
+ * @param finding - What was found
+ * @param words - Finds the words
+ * @returns Both sides
+ */
+function describeEffects(finding: EffectsFinding, words: Words): string[] {
+  const { expected, actual } = finding;
+  const { text } = words;
+  const list = (names: string[]): string => names.join(', ') || text(`${PREFIX}.NoEffects`);
+  return [text(`${PREFIX}.Expected`, { value: list(expected) }), text(`${PREFIX}.Applied`, { value: list(actual) })];
+}
+
+/**
  * Say what was found.
  * @param finding - What was found
  * @param words - Finds the words
@@ -93,7 +106,12 @@ function describeOutcome(finding: OutcomeFinding, words: Words): string[] {
 export function describeFinding(finding: Finding, words: Words): Mark['lines'][number] {
   const { text, nameOf } = words;
   const { target, step, result, reasons } = finding;
-  const sides = finding.step === 'damage' ? describeDamage(finding, words) : describeOutcome(finding, words);
+  const sides =
+    finding.step === 'damage'
+      ? describeDamage(finding, words)
+      : finding.step === 'effects'
+        ? describeEffects(finding, words)
+        : describeOutcome(finding, words);
   const why = reasons.filter(reason => !SPARED.includes(reason)).map(reason => text(`${PREFIX}.Reason.${reason}`));
   if (result === 'differs') why.push(text(`${PREFIX}.NoReason`));
   if (result === 'unknown') why.unshift(text(`${PREFIX}.Unknown`));

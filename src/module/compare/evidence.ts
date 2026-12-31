@@ -34,19 +34,29 @@ export interface Defences {
   legendaryResistance?: true;
 }
 
-/** What an activity says of its damage. */
-export interface DamageRule {
+/** An effect that an activity gives its targets. */
+export interface AppliedEffect {
+  /** The UUID of the effect that is copied. */
+  id: string;
+  name: string;
+  /** Whether a successful save does not prevent it. */
+  onSave?: true;
+}
+
+/** What an activity says of what it does to its targets. */
+export interface Rule {
   /** What decides over it. */
   kind: 'attack' | 'save' | 'other';
   dc?: number;
   /** What a successful save leaves of it. */
   onSave: 'none' | 'half' | 'full';
+  effects?: AppliedEffect[];
 }
 
 /** Reads how things are at the moment, which can be different later. */
 export interface Notes {
   defencesOf: (actor: string) => Defences | undefined;
-  ruleOf: (activity: { item: string; id: string }) => DamageRule | undefined;
+  ruleOf: (activity: { item: string; id: string }) => Rule | undefined;
 }
 
 export interface TargetEvidence {
@@ -55,15 +65,17 @@ export interface TargetEvidence {
   save?: { total?: number; dc?: number; success?: boolean };
   /** The damage that was applied, and not what the target had left to lose. Less than 0, if Hit Points were given back. */
   applied?: number;
+  /** The effects it was given, by the UUIDs of those that they are copies of. */
+  effects?: string[];
 }
 
-/** What was seen of one attack, or of another use that does damage. */
+/** What was seen of one attack, or of another use that does damage or has effects. */
 export interface Evidence {
   /** Tells it from the others. Counts up. */
   id: number;
   /** The ID of the chat card. An attack can be made several times from one. */
   card: string;
-  rule?: DamageRule;
+  rule?: Rule;
   /** Whether the attacker changes what counts against the damage, such as by ignoring resistance. */
   special?: true;
   attack?: { total?: number; critical?: boolean; fumble?: boolean; hit?: boolean; mastery?: string };
@@ -76,7 +88,7 @@ export interface Evidence {
 /** Older ones are dropped. */
 const KEPT = 50;
 
-const EVENTS = ['roll.attack', 'roll.save', 'roll.damage', 'damage.applied'] as const;
+const EVENTS = ['activity.use', 'roll.attack', 'roll.save', 'roll.damage', 'damage.applied', 'effect.applied'] as const;
 type Shown = (typeof EVENTS)[number];
 
 /**
@@ -97,7 +109,24 @@ function indexOf(all: readonly Evidence[], card: string, event: Shown, message: 
 }
 
 /**
- * Take in what an event shows of damage: how it came about, or that it was applied.
+ * Find the card that an event belongs to. An effect comes with no card, but with where it was applied from, and where it was copied from.
+ * @param all - What was gathered so far, oldest first
+ * @param observation - The event
+ * @returns The ID of the card, or `undefined` if that is not known
+ */
+export function cardFor(all: readonly Evidence[], observation: Observation): string | undefined {
+  const { event, card, subject, data } = observation;
+  if (event !== 'effect.applied') return card;
+  const [, id] = /^ChatMessage\.(\w+)$/.exec((data['message'] as string | undefined) ?? '') ?? [];
+  const sources = (data['sources'] ?? []) as string[];
+  const given = all.findLast(
+    ({ rule, targets }) => subject in targets && rule?.effects?.some(effect => sources.includes(effect.id)),
+  );
+  return id ?? given?.card;
+}
+
+/**
+ * Take in what an event shows: how damage or an effect came about, or that it was applied.
  * @param all - What was gathered so far, oldest first
  * @param observation - The event
  * @param notes - Reads how things are at the moment
@@ -110,7 +139,8 @@ export function gather(
   observation: Observation,
   { defencesOf, ruleOf }: Notes,
 ): readonly Evidence[] {
-  const { card, subject, targets, data, provenance } = observation;
+  const { subject, targets, data, provenance } = observation;
+  const card = cardFor(all, observation);
   const event = EVENTS.find(shown => shown === observation.event);
   // Concentration has saves of its own, which say nothing of the damage.
   if (!event || card === undefined || (event === 'roll.save' && (data['kind'] ?? 'ability') !== 'ability')) return all;
@@ -119,8 +149,21 @@ export function gather(
   const index = indexOf(all, card, event, message);
   const before = all[index] ?? { id: (all.at(-1)?.id ?? 0) + 1, card, damage: {}, targets: {} };
   const now: Evidence = { ...before, targets: { ...before.targets } };
+  const { item, activity: id } = data;
+  if (!now.rule && typeof item === 'string' && typeof id === 'string') {
+    const rule = ruleOf({ item, id });
+    if (rule) now.rule = rule;
+  }
+  // Without effects, there is nothing to compare before something is rolled.
+  if (event === 'activity.use' && !now.rule?.effects) return all;
 
-  if (event === 'damage.applied') {
+  if (event === 'effect.applied') {
+    const known = before.targets[subject];
+    const sources = data['sources'] as string[];
+    const given = (now.rule?.effects ?? []).filter(effect => sources.includes(effect.id)).map(effect => effect.id);
+    if (given.length === 0) return all;
+    now.targets[subject] = { ...known, effects: [...new Set([...(known?.effects ?? []), ...given])] };
+  } else if (event === 'damage.applied') {
     const known = before.targets[subject];
     now.targets[subject] = { ...known, applied: (known?.applied ?? 0) + (data['amount'] as number) };
   } else {
@@ -134,11 +177,6 @@ export function gather(
         const ac = event === 'roll.attack' ? defences.ac : (known?.defences?.ac ?? defences.ac);
         now.targets[target] = { ...known, defences: { ...defences, ...(ac !== undefined && { ac }) } };
       }
-    }
-    const { item, activity: id } = data;
-    if (!now.rule && typeof item === 'string' && typeof id === 'string') {
-      const rule = ruleOf({ item, id });
-      if (rule) now.rule = rule;
     }
     if (event === 'roll.attack') now.attack = data;
     if (event === 'roll.save') now.targets[subject] = { ...now.targets[subject], save: data };

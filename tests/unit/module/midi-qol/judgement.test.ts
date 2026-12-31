@@ -15,8 +15,10 @@ function judge(result: object, midi: object = {}): Judgement | undefined {
   const records = { scene: { token: { uuid: 'Token.bear', targets: true, ...result } } };
   const message = createMessage({ rolls: [{ total: 21 }] }, { midi: { records, ...midi } });
   Object.assign(game, { messages: { get: (id: string) => (id === 'card' ? message : undefined) } });
+  message.getAssociatedActivity = () => activity as never;
   return midiJudgement('card');
 }
+let activity: object | undefined;
 const settings = (more: object): void => {
   vi.stubGlobal('MidiQOL', { configSettings: () => more });
 };
@@ -27,6 +29,7 @@ describe('what midi-qol decided', () => {
     installFoundryMocks();
     vi.stubGlobal('fromUuidSync', (uuid: string) => (uuid === 'Token.bear' ? { actor: { uuid: 'Actor.bear' } } : null));
     settings({ autoApplyDamage: 'yesCard' });
+    activity = {};
   });
 
   test('is read for each target', () => {
@@ -52,6 +55,37 @@ describe('what midi-qol decided', () => {
     expect(judge({}, ATTACKED)?.applied).toBe(false);
     vi.stubGlobal('MidiQOL', undefined);
     expect(judge({}, ATTACKED)?.applied).toBe(false);
+  });
+
+  test('includes effects only if it applies them, which it needs DAE for', () => {
+    const active = (isActive: boolean): void => {
+      Object.assign(game, { modules: { get: (id: string) => (id === 'dae' ? { active: isActive } : undefined) } });
+    };
+    active(true);
+    settings({ autoItemEffects: 'applyRemove' });
+    expect(judge({}, ATTACKED)?.gaveEffects).toBe(true);
+    expect(judge({}, { attackRollCount: 1 })).not.toHaveProperty('gaveEffects');
+    active(false);
+    expect(judge({}, ATTACKED)).not.toHaveProperty('gaveEffects');
+    active(true);
+    settings({ autoItemEffects: 'off' });
+    expect(judge({}, ATTACKED)).not.toHaveProperty('gaveEffects');
+  });
+
+  test.each<[string, object | undefined, object]>([
+    ['a condition', { effectCondition: 'target.size < 4' }, {}],
+    ['a choice', { midiProperties: { chooseEffects: true } }, {}],
+    ['whether the target has them already', { midiProperties: { toggleEffect: true } }, {}],
+    ['a macro', { item: { flags: { 'midi-qol': { onUseMacroName: '[preActiveEffects]ItemMacro' } } } }, {}],
+    ['Convenient Effects', { midiProperties: { autoCEEffects: 'default' } }, { autoCEEffects: 'cepri' }],
+    ['Convenient Effects, for this activity', { midiProperties: { autoCEEffects: 'ceOnly' } }, {}],
+    ['an activity that is gone', undefined, {}],
+  ])('says so if effects depend on %s', (_name, used, more) => {
+    activity = used;
+    settings(more);
+    expect(judge({})?.choosesEffects).toBe(true);
+    activity = { midiProperties: { autoCEEffects: 'itempri' } };
+    expect(judge({})).not.toHaveProperty('choosesEffects');
   });
 
   test('leaves out an Armor Class that is no number, or that the target rolled', () => {
