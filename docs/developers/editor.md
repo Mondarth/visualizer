@@ -6,14 +6,54 @@ A design proposal, of which nothing is built. It is step 6 of [](building-blocks
 
 ## Summary
 
-A GM can make change sets, and not only turn on those that come with the module.
+A GM can make change sets, and not only turn on those that somebody else made.
 
+- **Visualizer describes no game.** Each game system comes in a module of its own, and so do extensions of it. See [](#ed-modules).
 - **The game system is a set like any other.** Its blocks move out of the code into a journal page, which has a version and is locked. See [](#ed-system).
 - **Start from what is there.** The editor shows the game system's own tables, formulas and rules, each with *Change*. Nobody starts with an empty form.
 - **A set is a journal page.** It can be edited at any time, and play goes by a copy that is only replaced when a GM applies the changes.
 - **Plain data, without code of its own.** What the editor offers comes from the vocabulary, so it knows nothing about 5e.
 
 Two things in the present code have to change first: see [](#ed-first).
+
+(ed-modules)=
+
+## One module for each game system
+
+Game systems change independently of Visualizer, and new ones may be made with it. The package of a game system, such as dnd5e, belongs to somebody else. So neither can hold our description of
+it, and it gets a module of its own:
+
+```{mermaid}
+flowchart TD
+  E["Extension modules<br>more mechanics, from other books for example"] --> S
+  S["Game system module<br>blocks, adapter"] --> V["Visualizer<br>engine, display, editor, comparison, API"]
+  S --> D["dnd5e<br>not ours"]
+```
+
+| Module | Holds | Knows about |
+| --- | --- | --- |
+| **Visualizer** | The engine, display, editor and comparison, general events such as turns and movement, and the API | Foundry only |
+| **Game system module**, such as one for dnd5e | A compendium with the game system's sets and examples of homebrew. The adapter, and how midi-qol, CAT and CPR are read, as all three are made for dnd5e | Visualizer and its game system |
+| **Extension module** | A compendium with more mechanics, and code if they need any | Visualizer, and the game system module that it extends |
+
+- **The boundary is clear**: whatever names something of a particular game does not belong in Visualizer.
+- **Code is possible without snippets.** What cannot be data or a snippet is part of the module, and gets in through the API.
+- **Foundry looks after the versions.** A module's manifest names the versions of Visualizer and of the game system that it works with.
+- **Without a game system module**, Visualizer says which one is missing, and shows nothing else.
+
+**Extensions are not homebrew.** They add to the game system, and change what is *expected*, so the comparison goes by them. They rank just above the game system, and are locked like it. So there
+is a third kind of set, *Extension*.
+
+### How it is separated
+
+About a third of the code is about 5e or modules for it (5,300 of 16,400 lines), and 28 files of the rest refer to it directly. It is separated in three steps:
+
+1. **A boundary inside this repository.** The 5e code moves to a folder of its own, and reaches the rest only by registering itself. A lint rule refuses anything else.
+2. **Two modules**, built from this repository. Each works without the other's source.
+3. **A repository of its own** for the game system module, once the API has settled. Until then, most changes to the API need both sides changed together.
+
+**The API comes earlier than planned.** It starts with what the game system module needs: to register its sets, its adapter and its readers of other modules. It has a version, and is marked as *not yet stable* until an
+extension and the small test system use it too.
 
 (ed-system)=
 
@@ -24,20 +64,20 @@ format, window or storage of its own:
 
 ```{mermaid}
 flowchart LR
-  G["D&D 2024, version 3<br>(locked)"] --> C[Corrections] --> H[Homebrew]
+  G["D&D 2024, version 3<br>(locked)"] --> E["Extensions<br>(locked)"] --> C[Corrections] --> H[Homebrew]
 ```
 
-| | The game system | A change set |
-| --- | --- | --- |
-| **Page** | In the module's compendium | In the world's journal |
-| **Edited** | No. Changes go into a change set, or a copy | Yes |
-| **How many are on** | Exactly one | Any number, in order |
-| **Updated by** | The module | The GM, or its original if it was imported |
+| | The game system | An extension | Homebrew or a correction |
+| --- | --- | --- | --- |
+| **Page** | In the compendium of its module | In the compendium of its module | In the world's journal |
+| **Edited** | No. Changes go into a set of one's own, or a copy | No, likewise | Yes |
+| **How many are on** | Exactly one | Any number | Any number, in order |
+| **Updated by** | Its module | Its module | The GM, or its original if it was imported |
 
-It is locked because an update would otherwise overwrite what a GM changed. The comparison also needs to know what the game system itself says.
+The first two are locked because an update would otherwise overwrite what a GM changed. The comparison also needs to know what the game system itself says.
 
 This is also how another game system gets in. It is a page that starts empty, or as a copy, such as *D&D 2014* from *D&D 2024*. Foundry's data for it still needs an
-adapter, which is code.
+adapter, which is code. A system made with Visualizer is shared as a module in the same way.
 
 ### What moves out of the code
 
@@ -47,8 +87,8 @@ adapter, which is code.
 | **Concentration**, the **Reaction** | Charts that are almost plain data | At once, but for the number of Reactions |
 | **The turn**, a **long action** | Put together by code, depending on who acts | Once charts can have *conditional parts*, *repeated parts* and *parameters* |
 | **The charts of activities**, a **Multiattack** | Made by code from an item | The pattern can be data: a template with places to fill in. Reading the item stays code |
-| **The adapter**: dnd5e's documents, hooks and chat cards | Code | Never. It turns what Foundry does into named events and values |
-| **Engine, display, comparison** | Code, for any system | Never |
+| **The adapter**: dnd5e's documents, hooks and chat cards | Code | Never. It turns what Foundry does into named events and values. It moves to the game system module |
+| **Engine, display, comparison** | Code, for any system | Never. It is all that stays in Visualizer |
 
 The third row is the hard one. The turn has a part for each rule that brings a way to attack, leaves out what the actor does not have, and looks different when it is followed than when it is drawn.
 A chart that is data needs a way to say *this part only if …* and *this part once for each …*. The editor for charts needs the same, so it is not extra work.
@@ -64,16 +104,17 @@ Three things can change, and each needs something else:
 
 | What changed | What happens |
 | --- | --- |
-| **The module brings a newer version of the blocks** | It replaces the old one. The GM is told what is different, and which of their sets touch the same entries |
-| **dnd5e was updated** | The module checks that it still finds what it reads. The GM is told if the blocks have not been tested with that version |
+| **The game system module brings a newer version of the blocks** | It replaces the old one. The GM is told what is different, and which of their sets touch the same entries |
+| **The new version is too different for that** | It comes as a set with another ID, beside the old one, as D&D 2014 and 2024 are two sets. The GM changes over when ready |
+| **dnd5e was updated** | The game system module checks that it still finds what it reads. The GM is told if the blocks have not been tested with that version |
 | **The form in which pages are stored** | Pages are converted |
 
 **A new version of dnd5e cannot regenerate the blocks by itself.** dnd5e has no data for what a Reaction is, or what Light allows: somebody has to describe that, and it comes with an update of
-this module. What dnd5e does define, such as conditions, damage types and masteries, is read from it as it runs, so it is always current.
+the game system module. What dnd5e does define, such as conditions, damage types and masteries, is read from it as it runs, so it is always current.
 
 **A GM's sets are never changed by an update.** Where one changes an entry that is different now, it stays in force as it was, and is marked for review with all three versions: the old, the new, and the GM's.
 
-The data lives in this repository as files, so that changes are reviewed like code, and the build makes the compendium from them. The module also has them at hand, for a world that
+The data lives in files of the game system module, so that changes are reviewed like code, and the build makes the compendium from them. The module also has them at hand, for a world that
 no GM has opened yet.
 
 ## What a GM could change
@@ -88,7 +129,7 @@ An editor can only change what the blocks describe, and much of the game system 
 
 So the first version is mainly useful for the action economy. It grows as more of the game system is described, without changes to the editor.
 
-It changes what this module shows and explains. What dnd5e and midi-qol do stays the same until the module acts itself.
+It changes what Visualizer shows and explains. What dnd5e and midi-qol do stays the same until Visualizer acts itself.
 
 (ed-first)=
 
@@ -134,7 +175,7 @@ interface Change {
 }
 ```
 
-`was` lets the editor say that the game system's own entry has changed since, for example after an update of this module.
+`was` lets the editor say that the game system's own entry has changed since, for example after an update of the game system module.
 
 This has to come before GMs save sets. Afterwards, every saved set would have to be converted.
 
@@ -154,7 +195,7 @@ Turning a set on copies it into the setting. That one step settles several thing
 
 By default, Foundry lets assistant GMs change world settings, so they could turn sets on too, as now.
 
-The sets that come with the module are pages in its compendium, and locked as well. **Make a copy** makes one in the world that can be edited.
+Sets of homebrew that come with a module are pages in its compendium, and locked as well. **Make a copy** makes one in the world that can be edited.
 
 Journal pages also bring folders, compendiums, and export and import of whole journals, all of which GMs know already.
 
@@ -247,7 +288,7 @@ The checks that now run as rules and formulas are registered move to the editor,
 
 A set can also be fine by itself, but contradict another one that is on. So turning one on checks all of them together, and names the other set.
 
-If a set in force no longer fits after an update of this module, what does not fit is left out, and the GM is told. The rest stays on.
+If a set in force no longer fits after an update of a module, what does not fit is left out, and the GM is told. The rest stays on.
 
 ## Import and updates
 
@@ -269,29 +310,32 @@ In a separate test world, as each of these could change the design:
 1. **Turn the module off and on again.** In its source, Foundry keeps documents that it cannot read and sets them aside. Do our pages come back unharmed, along with the rest of their journal?
 2. **A journal page whose sheet is a Svelte component**, both by itself and inside the journal's window.
 3. **Import a page from a compendium**, and find its original again.
-4. **Build a compendium of our pages** from files in the repository, and open it in Foundry.
-5. **What a player's client receives** of a page that the player may not see. The editor should not promise a secrecy that Foundry does not give.
+4. **A second module** whose compendium holds pages of Visualizer's type, built from files. What becomes of them without Visualizer?
+5. **In what order the two modules start**, so that everything is registered before Visualizer needs it.
+6. **What a player's client receives** of a page that the player may not see. The editor should not promise a secrecy that Foundry does not give.
 
 ## Order of work
 
 Each is a pull request of its own:
 
 1. **The experiments.**
-2. **One form for changes, and blocks in force.** The three homebrew sets are converted. Nothing looks different.
-3. **The game system's vocabulary, formulas and rules** become such a set, with a version and the check of what the adapter needs. Nothing looks different.
-4. **Sets as journal pages**: the module's in its compendium, and a GM's own to make, copy, rename, describe, order, apply and delete. The first useful step, as the sets that come with the module can be
+2. **The boundary inside the repository**, with registering as the only way across. Nothing looks different. This may need several pull requests.
+3. **One form for changes, and blocks in force.** The three homebrew sets are converted. Nothing looks different.
+4. **The game system's vocabulary, formulas and rules** become such a set, with a version and the check of what the adapter needs. Nothing looks different.
+5. **Two modules**, the one for dnd5e with its compendium. Whoever uses Visualizer now has to install both.
+6. **Sets as journal pages**: a GM's own to make, copy, rename, describe, order, apply and delete. The first useful step, as the sets in the compendium can be
    combined into one's own.
-5. **Vocabulary** in the editor. The chart of the turn learns to count more than one Action and Bonus Action, as it did for the Reaction.
-6. **Formulas**, with *Try it*.
-7. **Rules**, the largest of the three.
-8. **Charts that are almost data**: Concentration and the Reaction. They can be looked at in the editor.
-9. **Updates**: a new version of the game system, and of imported sets.
+7. **Vocabulary** in the editor. The chart of the turn learns to count more than one Action and Bonus Action, as it did for the Reaction.
+8. **Formulas**, with *Try it*.
+9. **Rules**, the largest of the three.
+10. **Charts that are almost data**: Concentration and the Reaction. They can be looked at in the editor.
+11. **Updates**: a new version of the game system, of an extension, and of imported sets.
 
 Then come charts with conditional and repeated parts, the turn, long actions and the templates for activities, along with the editor for charts.
 
 That gets its own proposal. Correcting a misread Multiattack is a good first case there, as it also needs the first *correction*.
 
-The small made-up game system is part of the tests here too: its tables and rules have to appear in the same editor, without a line about it in the components.
+The small made-up game system is part of the tests here too, as a game system module of its own: its tables and rules have to appear in the same editor, without a line about it in the components.
 
 ## Decisions
 
@@ -299,7 +343,10 @@ Decided on 2027-01-01:
 
 1. **Changes to a set that is on wait for *Apply changes***, so that nothing changes halfway through an edit.
 2. **Play goes by a copy** in the world's settings, and not by the page itself.
-3. **The game system and the sets that come with the module are locked**, and only copied. Updates can then improve them without overwriting anybody's work.
+3. **The game system and all sets that come with a module are locked**, and only copied. Updates can then improve them without overwriting anybody's work.
 4. **Sets store their kind from the start**, but only *Homebrew* is offered until there is a correction to make. The first is a misread Multiattack, which needs charts.
 5. **The two kinds of change made for the potion become ordinary rules** before GMs can save sets.
-6. **A newer version of the game system's blocks is put in place by itself**, with a notice of what changed, as the module's code and the blocks are tested together.
+6. **A newer version of the game system's blocks is put in place by itself**, with a notice of what changed, as the adapter and the blocks are in the same module, and tested together.
+7. **Game systems do not belong in Visualizer.** Each has a module of its own with its compendium and its code, and so have extensions with more mechanics. They use Visualizer's API.
+8. **The module for dnd5e stays in this repository** until the API has settled, as both sides will often change together at first.
+9. **An extension is on as soon as its module is active** in the world, with a notice. Activating the module is already the GM's choice, and the set can be turned off like any other.

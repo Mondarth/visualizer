@@ -220,10 +220,9 @@ start: a small made-up one with three equal actions in a turn, a growing penalty
 plain data, without an adapter or Foundry. Each step below has to work for both. If it needs a change to the engine, the design was
 wrong, and it is cheap to find out then.
 
-**How a system gets in.** Later, through an API for other modules, which is on the list of things to build. A module could register blocks or an adapter
-with it, listen to named events, and ask where a turn stands. Two things hold from the start: what a module registers needs a GM's approval before it acts, and
-nobody learns more through the API than they may see. It comes once the blocks have settled, as other modules will rely on it staying the same.
-Until then, 5e's own package is registered in the same way inside this module, which tries out the API before anybody depends on it.
+**How a system gets in.** Each game system has a module of its own, with its blocks and its adapter, and so have extensions of it. Visualizer itself describes no game.
+They register with it through an API. Two things hold from the start: what a module registers needs a GM's approval before it acts, and
+nobody learns more through the API than they may see. 5e is separated first, and tries out the API before anybody else depends on it. See [](editor.md).
 
 **What it does not include yet.** A system that Foundry does not have also needs its own actors, items and sheets. A module cannot supply those by itself: Foundry
 wants a system package for that. The blocks would describe the game in it. That is a project of its own, and comes after this one.
