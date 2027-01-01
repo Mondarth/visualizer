@@ -247,6 +247,20 @@ keep them from somebody who goes looking there.
 The options of the **Turns** window are also in Foundry's **Configure Settings**, under Mondarth Visualizer. Each user has
 their own.
 
+## House rules
+
+A GM can turn sets of house rules on and off: open **Configure Settings**, choose Mondarth Visualizer, and then **Choose House Rules**. Each set says what it
+changes. All are off at first. A change applies to everybody in the world at once, also to the turn being taken.
+
+| Set | What it does |
+| --- | --- |
+| **Two Reactions each round** | Everybody has two Reactions, and regains both at the start of their turn |
+
+The **Turns** window names the sets that are on, and has the same button for a GM. In a diagram, pointing at the state of a Reaction says which set its number comes from.
+
+House rules change what this module shows. They do not change the game system, or what other modules do: midi-qol, for example, may still warn
+about a second Reaction.
+
 ## The API
 
 The module has no public API yet.

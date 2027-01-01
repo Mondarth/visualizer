@@ -10,6 +10,8 @@ import { followTurn } from '@module/live/follow-turn';
 import type { MachineDefinition } from '@module/model/definition';
 import { concentration2024 } from '@module/model/definitions/hold-person-2024';
 import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
+import { houseRules5e } from '@module/model/definitions/house-rules-5e';
+import { amountsUnder } from '@module/model/rule-sets';
 import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
 import { factsAt } from '@module/model/facts';
 import { translateActivity } from '@module/dnd5e/translate-activity';
@@ -126,6 +128,10 @@ describe('what matters to a state', () => {
   test('a state that lasts goes by what is beside it', () => {
     expect(read(turn, 'bonus.spent')).toContain('Bonus Actions: 1 of 1');
     expect(read(reaction2024, 'spent')).toContain('Reactions: 1 of 1');
+    const changed = amountsUnder(houseRules5e);
+    expect(read(reaction2024, 'spent', { changed }, { amounts: { reaction: 2 } })).toEqual(
+      expect.arrayContaining(['Reactions: 2 of 2', 'House rule: Two Reactions each round']),
+    );
     const slot = ['Incapacitated: yes', 'Actions: 1 of 1', 'Level 1 spell slots: 3 of 4'];
     expect(read(turn, 'slot.spent').toSorted()).toEqual(slot.toSorted());
     const barred = turn2024(undefined, { accessible: new Set(['slot']), cannotCast: true });

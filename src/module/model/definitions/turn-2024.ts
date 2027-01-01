@@ -704,6 +704,41 @@ export const reactionIncapacitated2024: MachineDefinition = {
 };
 
 /**
+ * The Reaction of a combatant that may have several each round.
+ * @param amount - How many it has
+ * @param incapacitated - Whether it cannot act
+ * @returns The machine
+ */
+export function reactionChart(amount: number = amounts.reaction, incapacitated = false): MachineDefinition {
+  const usual = incapacitated ? reactionIncapacitated2024 : reaction2024;
+  if (amount <= 1) return usual;
+  const refill = { operations: [set(counters.reaction, amount)] };
+  return {
+    ...usual,
+    transitions: [
+      ...usual.transitions.map((transition): Transition => {
+        if (transition.id === 'finish') return { ...transition, guard: none(counters.reaction) };
+        return ['begin', 'regain'].includes(transition.id) ? { ...transition, ...refill } : transition;
+      }),
+      {
+        id: 'another',
+        from: 'underway',
+        to: 'available',
+        guard: { op: 'compare', left: own(counters.reaction), is: '>', right: { value: 0 } },
+      },
+      // Those that are left do not add to the new ones.
+      {
+        id: 'regain-rest',
+        from: 'available',
+        to: 'available',
+        trigger: { event: 'turn.start', role: 'self' },
+        ...refill,
+      },
+    ],
+  };
+}
+
+/**
  * Forget the attacks that allow an extra one.
  * @param grant - What gives the extra attack
  * @returns The operation
@@ -714,16 +749,17 @@ const forgetting = (grant: AttackGrant): Operation => ({ do: 'forget', role: 'se
  * An extra attack that costs nothing, as following a Reaction takes: an attack made with it in somebody else's turn allows that one
  * too, for as long as that turn lasts. The turn's own chart only waits then.
  * @param option - The way to make it
+ * @param state - The state that the Reaction is in by then
  * @returns The transitions
  */
-function afterReaction(option: GrantOption): Transition[] {
+function afterReaction(option: GrantOption, state: 'available' | 'spent'): Transition[] {
   const { grant, modifier } = option;
   const { id, unlockedBy, allows } = grant;
-  const name = [id, ...(modifier ? [modifier.id] : [])].join('.');
+  const name = [id, ...(modifier ? [modifier.id] : []), ...(state === 'spent' ? [] : [state])].join('.');
   const path = `turn.${id}`;
   const conditions = [allows, modifier?.when].filter(condition => condition !== undefined);
   const properties = [...new Set(conditions.flatMap(condition => expressionProperties(condition, 'unlock')))];
-  const staying = { from: 'spent', to: 'spent' };
+  const staying = { from: state, to: state };
   const attack = { event: 'roll.attack', role: 'self' };
   const forget = forgetting(grant);
   return [
@@ -756,11 +792,16 @@ function afterReaction(option: GrantOption): Transition[] {
  * The Reaction, as following it takes: counted, so that what else is known of it can correct that.
  * @param incapacitated - Whether the combatant cannot act
  * @param features - The identifiers of its features
+ * @param amount - How many Reactions it has each round
  * @returns The machine
  */
-export function followedReaction2024(incapacitated: boolean, features: ReadonlySet<string>): MachineDefinition {
-  const usual = incapacitated ? reactionIncapacitated2024 : reaction2024;
-  const refill = set(counters.reaction, amounts.reaction);
+export function followedReaction2024(
+  incapacitated: boolean,
+  features: ReadonlySet<string>,
+  amount: number = amounts.reaction,
+): MachineDefinition {
+  const usual = reactionChart(amount, incapacitated);
+  const refill = set(counters.reaction, amount);
   const region = explaining(counted(usual, '', 'reaction'), 'react');
   const free = grantOptions(RULES, features).filter(
     ({ grant: { cost, unlockedBy } }) => cost === 'none' && unlockedBy?.during === 'any',
@@ -770,11 +811,13 @@ export function followedReaction2024(incapacitated: boolean, features: ReadonlyS
     nodes: region.nodes,
     transitions: [
       ...region.transitions.map(transition =>
-        ['begin', 'regain'].includes(transition.id)
+        ['begin', 'regain', 'regain-rest'].includes(transition.id)
           ? { ...transition, operations: [refill, ...free.map(({ grant }) => forgetting(grant))] }
           : transition,
       ),
-      ...free.flatMap(afterReaction),
+      ...free.flatMap(option => afterReaction(option, 'spent')),
+      // With another one left, it is available again by then.
+      ...(amount > 1 ? free.flatMap(option => afterReaction(option, 'available')) : []),
     ],
   };
 }

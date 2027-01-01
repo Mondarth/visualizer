@@ -1,6 +1,8 @@
 import { Comparisons } from '@module/compare/comparisons';
 import { Differences, registerKeptCases } from '@module/compare/differences';
+import { registerHouseRules } from '@module/house-rules/settings';
 import { nameOfDocument } from '@module/lib/names';
+import { registerHouseRulesMenu } from '@module/apps/house-rules-app';
 import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entries';
 import { remnantsOf } from '@module/dnd5e/concentration';
 import { defencesOf, ruleOf } from '@module/dnd5e/defences';
@@ -26,6 +28,8 @@ Hooks.once('init', () => {
   log.info('Initializing');
   registerRecords();
   registerOutsideRules();
+  registerHouseRules();
+  registerHouseRulesMenu();
   registerHoldCasting();
   registerKeptCases();
   registerMenuEntries();

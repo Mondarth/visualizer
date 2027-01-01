@@ -5,7 +5,7 @@ import { layoutMachine, wrap } from '@module/diagram/layout';
 import { translateActivity } from '@module/dnd5e/translate-activity';
 import type { Expression } from '@module/model/definition';
 import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module/model/definitions/hold-person-2024';
-import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
+import { reaction2024, reactionChart, turn2024 } from '@module/model/definitions/turn-2024';
 import { bless, english, petrifyingGaze } from '../../mocks/dnd5e';
 
 const fighter = turn2024({ features: new Set(['extra-attack', 'dual-wielder', 'action-surge', 'polearm-master']) });
@@ -84,4 +84,13 @@ describe('layoutMachine', () => {
       expect(node.y + node.height).toBeLessThanOrEqual(outer.y + outer.height);
     }
   });
+});
+
+test('what is counted goes by its name, not by where it is kept', () => {
+  const definition = reactionChart(2);
+  const names = createDescriber([definition], english);
+  const labels = definition.transitions.map(transition => describeTransition(transition, names));
+  expect(labels).toContain('[Self: Reactions > 0]');
+  expect(labels).toContain("Self's turn starts / Reactions = 2");
+  expect(labels.join(' ')).not.toContain('turn.');
 });

@@ -479,6 +479,35 @@ What a monster's Multiattack allows, as read from its description. It is a plan,
 | `name` | text | |
 | `ids` | list of text | The items that stand for it |
 
+## House rules
+
+A set of house rules holds only what differs from the game system. A GM turns it on and off as a whole. The types are in `rule-sets.ts`, and the sets that
+come with the module in `definitions/house-rules-5e.ts`.
+
+### `RuleSet`
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | text | Unique |
+| `label` | text or key | What it is called |
+| `hint` | text or key | What it does, for a person |
+| `system` | text | The ID of the game system that it changes, such as `dnd5e`. It cannot be used with another |
+| `source` | text | What it came with, such as the ID of a module |
+| `changes` | list of changes | What it changes. So far only `AmountChange` |
+
+If several sets that are on change the same thing, the first decides.
+
+### `AmountChange`
+
+How many of a budget there are.
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `block` | `vocabulary` | The building block that it changes |
+| `table` | `budgets` | The table in it |
+| `id` | `reaction` | The ID of the budget. The charts of the others cannot count further than one yet |
+| `amount` | number | How many there are instead |
+
 ## What happens, and how far a chart has got
 
 The types are in `runtime.ts`. An adapter turns what happens in Foundry into observations, and the engine follows them.
@@ -557,6 +586,7 @@ All under `mondarth-visualizer`. Flags and world settings can be read by every c
 | --- | --- |
 | `outsideCombat` | `{ record? }`: the `CombatRecord` of what is done outside combat |
 | `outsideRules` | `OutsideRules`: what the GM allows there |
+| `houseRules` | The IDs of the sets of house rules that are on, the one that decides first |
 | `holdCasting` | Whether long casting times wait for their last turn |
 | `keptCases` | The unexpected results that a GM kept, in their browser. See [](finding-faults.md) |
 | `show`, `focusOnAction`, `doNotFollow`, `trackActivity`, `holdTime`, `hideInaccessible`, `markDifferences`, `hiddenCharts` | What a user chose for the window. See [](../usage.md) |

@@ -15,6 +15,8 @@ import { findMachines } from '@module/dnd5e/find-machines';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { advance, lastingOf, startRun } from '@module/engine/run';
 import { availablePlaySources } from '@module/events/sources';
+import { HouseRulesApp } from '@module/apps/house-rules-app';
+import { houseRulesControl, registerHouseRules } from '@module/house-rules/settings';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
@@ -71,6 +73,7 @@ function createWorld(world: World = {}) {
   });
   registerRecords();
   registerOutsideRules();
+  registerHouseRules();
   registerKeptCases();
   const { set } = mocks.game.settings;
   const store = set.getMockImplementation();
@@ -206,6 +209,45 @@ async function open(): Promise<LiveTurnsApp> {
 beforeEach(() => {
   comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument, CONCENTRATION);
   document.body.replaceChildren();
+});
+
+describe('a second Reaction by house rule', () => {
+  test('counts from the moment it is turned on, and says where it comes from', async () => {
+    const { say, turnTo, bear } = createWorld();
+    start();
+    const app = await open();
+    turnTo(bear, 1);
+    say(attack('opportunity'));
+    expect(await screen.findByText('Reaction: spent')).toBeInTheDocument();
+    expect(screen.getByText('House rules: none')).toBeInTheDocument();
+
+    houseRulesControl().turn('two-reactions', true);
+    expect(await screen.findByText('Reaction: 1 of 2 spent')).toBeInTheDocument();
+    expect(screen.getByText('House rules: Two Reactions each round')).toBeInTheDocument();
+    say(attack('another'));
+    expect(await screen.findByText('Reaction: 2 of 2 spent')).toBeInTheDocument();
+
+    houseRulesControl().turn('two-reactions', false);
+    expect(await screen.findByText('Reaction: spent')).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('is chosen by a GM, and only seen by a player', async () => {
+    const render = vi.spyOn(HouseRulesApp.prototype, 'render');
+    createWorld();
+    const gms = await open();
+    await userEvent.click(screen.getByRole('button', { name: 'Choose House Rules' }));
+    expect(render).toHaveBeenCalledExactlyOnceWith({ force: true });
+    await gms.close();
+
+    createWorld({ isGM: false });
+    const players = await open();
+    expect(screen.queryByText(/^House rules:/)).toBeNull();
+    houseRulesControl().turn('two-reactions', true);
+    expect(await screen.findByText('House rules: Two Reactions each round')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Choose House Rules' })).toBeNull();
+    await players.close();
+  });
 });
 
 describe('on the GM’s client', () => {

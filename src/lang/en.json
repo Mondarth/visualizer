@@ -249,6 +249,7 @@
         }
       },
       "turn": {
+        "reactions": "Reactions",
         "actions": "Actions",
         "attacks": "attacks left",
         "longAction": "turns still needed"
@@ -412,6 +413,22 @@
       "light-weapons": "needs two weapons with the Light property.",
       "bonus-action": "needs a feature, spell or item that is used with a Bonus Action.",
       "spell-slots": "needs spell slots."
+    },
+    "HouseRules": {
+      "Title": "House Rules",
+      "Open": "Choose House Rules",
+      "Hint": "What is on changes the rules of the game system for everybody in this world, as far as this module shows them. It does not change the game system itself, or what other modules do.",
+      "Active": "House rules: {sets}",
+      "None": "none",
+      "One": "House rule",
+      "Changes": "What it changes",
+      "Amount": "{what}: {amount} instead of {usual}",
+      "Set": {
+        "two-reactions": {
+          "Name": "Two Reactions each round",
+          "Hint": "Everybody has two Reactions, and regains both at the start of their turn."
+        }
+      }
     },
     "Outside": {
       "Summary": {

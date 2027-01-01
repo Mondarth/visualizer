@@ -42,7 +42,7 @@ export interface TurnState {
   extras: { grant: string; state: 'available' | 'spent'; certainty: Activity }[];
   /** The active nodes of the machine that `turn2024` makes. */
   active: Map<string, Activity>;
-  /** The active nodes of `reaction2024`. */
+  /** The active nodes of `reactionChart`. */
   reaction: Map<string, Activity>;
   /** The IDs of the uses that the charts have no explanation for, beginning with the first that does not fit those before it. */
   unexplained: string[];
@@ -74,6 +74,8 @@ export interface TurnInput {
   casting?: Casting;
   /** What an action begun in an earlier turn took in the latest one, such as casting for a minute. */
   continued?: Budget | undefined;
+  /** How many of a budget there are, where house rules change that. */
+  amounts?: Partial<Record<Budget, number>>;
   /** What another module recorded as spent. */
   recorded: Partial<Record<Budget, number>>;
   /** Whether it is the combatant's turn now. */

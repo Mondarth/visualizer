@@ -146,8 +146,12 @@ changes that no longer fit work for all four.
 
 ```{mermaid}
 flowchart LR
-  B[Built in: the 2024 rules] --> W[World: house rules] --> S[Scene or region] --> A[Actor] --> I[Item] --> C[Activity]
+  B[The game system] --> P[Charts that came with imported content] --> W[Sets that are on, in order] --> S[Scene or region] --> A[Actor] --> I[Item] --> C[Activity]
 ```
+
+**Imported content ranks low.** The chart of an item is made from its own data, wherever the item comes from. An item can also bring a chart along, from a
+compendium for example. That ranks just above the game system and below the sets that are on, so that it cannot override a house rule. Only what was changed in the
+world itself counts as specific to an actor or item.
 
 **House rules are a set.** A GM can name one, turn it on and off, share it, and see all it changes in one list. It is stored on the
 journal page type planned for shared charts, which then holds any of the four blocks. One house rule often needs several of them, so they are kept, approved
@@ -155,6 +159,9 @@ and switched together.
 
 **Approval and suspending** work as already decided. A set changes the game for everybody, so only a GM can turn one on. One that is off, or not approved,
 can still be tried out.
+
+**Importing a set** makes a copy in the world, which is off. It is never used straight from a compendium, so that an update of a module cannot change a game
+unnoticed. If the original is newer, the update is offered, and needs approval again. Each set names its game system, and cannot be turned on in another.
 
 **Explaining.** Every answer keeps how it was reached. Pointing at *Reaction: 1 of 2 left* says: *2: house rule "Quick reflexes" · 1 used: Shield,
 round 3*. This is the same record that finding faults needs, so it is built once.
@@ -228,7 +235,7 @@ stateDiagram-v2
 
 What they show:
 
-- **The second Reaction** looks simplest, but is impossible today without changing code, as the Reaction is a state and not an amount.
+- **The second Reaction** is the simplest: the engine counts Reactions, so only the chart had to learn to become available again while one is left. **Built.**
 - **Disengage** needs an event that does not exist yet, *leaves reach*. It is the same one that Opportunity Attacks need.
 - **The potion** can be described, but not carried out while the module only watches: dnd5e gives an activity one activation. Until the module acts,
   the player needs a second activity on the potion, and the higher healing then counts as *explained*.
@@ -318,7 +325,8 @@ Each is a pull request of its own, and only watches:
 2. **Formulas** that are calculated and explain themselves. The DC for Concentration is the first.
 3. **Rules**: the attack grants, their modifiers and the conditional regions of the turn in the new form.
 4. **The engine runs the turn**, beside the code before it at first, and then instead of it. **Built**, but for the test system's turn in the live view. The test system's turn runs on the same engine.
-5. **Layers and sets**, with the three house rules written as plain data. There is no editor yet, but play goes by them.
+5. **Layers and sets**, with the three house rules written as plain data. There is no editor yet, but play goes by them. One pull request each: the
+   sets with the second Reaction (**built**), the healing potion, and Disengage. Importing sets, and putting them in order, comes with the editor.
 6. **The editor**, starting with the forms and tables, as they are simpler than charts.
 
 ## Decisions
@@ -334,4 +342,8 @@ Decided on 2026-12-31:
 7. **Forms and tables get their editor before charts.**
 8. **A small made-up system is part of the tests** from the first step, to hold the design to its second goal.
 
-Still open: which house rules should be the test. The three above are only suggestions, and ones that are really played would be better.
+Decided on 2027-01-01:
+
+9. **The three house rules above are the test.** The healing potion and Disengage are really played, and the second Reaction completes the test.
+10. **A set comes switched off, and is on for the whole world or not at all.** Choices for a scene or an actor can follow.
+11. **Sets that are on beat charts that came with imported content.**
