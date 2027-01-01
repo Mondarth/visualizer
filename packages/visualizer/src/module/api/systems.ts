@@ -1,4 +1,6 @@
 import { replaceBlocks } from '@module/model/blocks';
+import type { MachineDefinition } from '@module/model/definition';
+import type { ActivityAddress, Circumstances } from './documents';
 import type { GameSystem } from './game-system';
 
 /** What modules registered, by their IDs. Nothing of it is used before it is loaded. */
@@ -36,3 +38,21 @@ export function loadSystem(id: string): GameSystem | undefined {
  * @returns What was loaded, or `undefined` if no module described it yet
  */
 export const currentSystem = (): GameSystem | undefined => loaded?.system;
+
+/**
+ * Make the charts of an activity that is used.
+ * @param activity - Where to find it
+ * @param circumstances - How it is used
+ * @returns The charts, the source's own first. None, if it is no longer there, or nothing describes the game system
+ */
+export const machinesOf = async (
+  activity: ActivityAddress,
+  circumstances?: Circumstances,
+): Promise<readonly MachineDefinition[]> => (await loaded?.system.documents.machinesOf(activity, circumstances)) ?? [];
+
+/**
+ * Name a type of damage.
+ * @param type - What the game system calls it in its data
+ * @returns Its name
+ */
+export const damageTypeName = (type: string): string => loaded?.system.comparison.damageTypeName(type) ?? type;

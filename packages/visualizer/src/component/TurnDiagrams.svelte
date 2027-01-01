@@ -2,8 +2,8 @@
   import { untrack } from 'svelte';
 
   import { createDescriber } from '@module/diagram/describe';
-  import { activityStanding, runStanding, waysNotTaken, withoutWays } from '@module/dnd5e/activity-standing';
-  import type { Info } from '@module/dnd5e/read-fact';
+  import { activityStanding, runStanding, waysNotTaken, withoutWays } from '@module/live/activity-standing';
+  import type { Info } from '@module/api/documents';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { CombatantView } from '@module/live/live-turns';

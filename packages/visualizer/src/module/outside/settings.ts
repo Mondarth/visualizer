@@ -1,6 +1,5 @@
 import { createSubscriber } from 'svelte/reactivity';
 
-import type { Dnd5eItem } from '@module/dnd5e/types';
 import { MODULE_ID } from '@module/lib/constants';
 import type { OutsideRules, Ruling } from './rules';
 import { DEFAULT_RULES } from './rules';
@@ -98,14 +97,14 @@ export function rulesControl(): RulesControl | undefined {
 /**
  * Let a GM decide about an item.
  * @param item - The item
+ * @param identifier - What the game system calls it, whatever its name
  * @returns The control, or `undefined` for a player
  */
-export function itemRulingControl(item: Dnd5eItem): ItemRulingControl | undefined {
+export function itemRulingControl(item: Item.Implementation, identifier: string): ItemRulingControl | undefined {
   const control = rulesControl();
   if (!control) return undefined;
   const ruled = item as unknown as Ruled;
-  const { type = '', name } = item;
-  const identifier = item.system.identifier ?? '';
+  const { type, name } = item;
   const subscribe = createSubscriber(update => {
     const hooks = (['createSetting', 'updateSetting', 'updateItem'] as const).map(
       hook => [hook, Hooks.on(hook, update)] as const,

@@ -5,6 +5,7 @@ import type { PlaySource } from '@module/events/catalogue';
 import type { Castings, Source } from '@module/live/ports';
 import type { Blocks } from '@module/model/blocks';
 import type { RuleSet } from '@module/model/rule-sets';
+import type { DocumentReaders } from './documents';
 import type { Listen } from './listeners';
 
 /** Reads what the comparison needs to know of the game at the moment. */
@@ -15,6 +16,8 @@ export interface ComparisonReaders extends Notes {
   careOf: () => Care;
   /** Finds what effects that are gone left behind. */
   remnantsOf: (effects: readonly string[]) => Remnant[];
+  /** Names a type of damage. */
+  damageTypeName: (type: string) => string;
 }
 
 /** All that a module describes of a game system. */
@@ -29,6 +32,8 @@ export interface GameSystem {
   events: readonly PlaySource[];
   /** Observe what is used and spent. */
   sources: readonly Source[];
+  /** Read its items and actors. */
+  documents: DocumentReaders;
   comparison: ComparisonReaders;
   /** Acts on what is made to wait for its last turn. */
   castings?: Castings;

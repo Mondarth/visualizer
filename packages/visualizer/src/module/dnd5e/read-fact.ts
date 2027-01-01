@@ -1,31 +1,19 @@
+import type { FactContext as Context, Info } from '@module/api/documents';
 import { LANG } from '@module/lib/localize';
 import type { Localize } from '@module/lib/localize';
-import type { Spent, TurnState } from '@module/live/turn-state';
+import type { Spent } from '@module/live/turn-state';
 import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
 import type { Fact } from '@module/model/facts';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
-import type { ChangedAmount } from '@module/model/rule-sets';
 import { budgetIn } from '@module/model/vocabulary';
 import { castingOf } from './casting';
 import { incapacityOf } from './incapacity';
 import type { Dnd5eActor } from './types';
 
-/** A line of information. */
-export interface Info {
-  label: string;
-  value: string;
-}
-
-/** Who and what facts are read from. */
-export interface FactContext {
+/** Who and what facts are read from, as dnd5e knows them. */
+export type FactContext = Omit<Context, 'actor' | 'targets'> & {
   actor: Dnd5eActor;
-  state: TurnState;
-  /** What the actor's latest use is aimed at. Empty for whoever may not know about them. */
   targets: readonly { name: string; actor: Dnd5eActor }[];
-  /** What change sets change, by the ID of the budget. */
-  changed?: Partial<Record<Budget, ChangedAmount>>;
-  text: Localize;
-}
+};
 
 const range = (min: number, max: number): string => (min === max ? `${min}` : `${min}–${max}`);
 

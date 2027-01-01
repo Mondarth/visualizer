@@ -10,7 +10,6 @@ import { nameOfDocument } from '@module/lib/names';
 import { registerTurnsButton } from '@module/apps/menu-entries';
 import type { Judgement } from '@module/compare/compare';
 import { Comparisons } from '@module/compare/comparisons';
-import { describeDnd5e } from '@module/dnd5e/register';
 import { findMachines } from '@module/dnd5e/find-machines';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { advance, lastingOf, startRun } from '@module/engine/run';
@@ -27,7 +26,7 @@ import { startLive } from '@module/live/start';
 import { registerOutsideRules } from '@module/outside/settings';
 import { bless, identify, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
-import { loadDnd5e } from '../../mocks/game-system';
+import { describeSystem, loadDnd5e } from '../../mocks/game-system';
 import { BEAR, createBlessCard, createMessage, createUse, FakeDamageRoll } from '../../mocks/live';
 
 const PLAYERS = [
@@ -68,6 +67,7 @@ function createWorld(world: World = {}) {
     isGM,
     modules: Object.fromEntries(modules.map(id => [id, { active: true }])),
   });
+  loadDnd5e();
   registerRecords();
   registerOutsideRules();
   registerHouseRules();
@@ -487,9 +487,9 @@ describe('on a player’s client', () => {
 describe('optional modules', () => {
   test('are used only where active', () => {
     createWorld();
-    expect(describeDnd5e().sources.map(({ id }) => id)).toEqual(['dnd5e']);
+    expect(describeSystem().sources.map(({ id }) => id)).toEqual(['dnd5e']);
     createWorld({ modules: ['midi-qol', 'cat'] });
-    expect(describeDnd5e().sources.map(({ id }) => id)).toEqual(['dnd5e', 'midi-qol']);
+    expect(describeSystem().sources.map(({ id }) => id)).toEqual(['dnd5e', 'midi-qol']);
   });
 
   test("midi-qol's own count of what is spent is recorded", async () => {
@@ -507,6 +507,23 @@ describe('optional modules', () => {
     const [merricsTurn] = new LiveTurns(foundryStore, comparisons).read().combatants;
     expect(merricsTurn?.state.budgets.action).toEqual({ min: 1, max: 1, of: 1 });
   });
+});
+
+test('nothing that was made with what described the game system before is shown once it is loaded again', async () => {
+  const strike = createActivity({ id: 'attack', type: 'attack', attack: { type: { value: 'melee' } } });
+  createWorld({ items: { [ATTACK.item]: createItem([strike]) }, record: recordOf(createUse({ activity: ATTACK })) });
+  const live = new LiveTurns(foundryStore, comparisons);
+  const shown = (): ReturnType<typeof live.read>['combatants'][number] | undefined => live.read().combatants[0];
+  const before = shown();
+  expect(shown()?.latest?.machines).toBe(before?.latest?.machines);
+  expect(shown()?.state).toBe(before?.state);
+
+  loadDnd5e();
+  const after = shown();
+  expect(after?.latest?.machines).not.toBe(before?.latest?.machines);
+  expect(after?.state).not.toBe(before?.state);
+  expect(await after?.latest?.machines).toEqual(await before?.latest?.machines);
+  expect(after?.state).toEqual(before?.state);
 });
 
 describe('the window', () => {
@@ -1589,7 +1606,7 @@ describe('comparing with what was expected', () => {
   test('keeps only what belongs to the latest cards', () => {
     const { hooks } = createWorld({ items });
     const judge = vi.fn((_card: string): Judgement => ({ applied: true, finished: true, targets: {} }));
-    comparisons = new Comparisons(() => ({ ...describeDnd5e().comparison, judge }), nameOfDocument);
+    comparisons = new Comparisons(() => ({ ...describeSystem().comparison, judge }), nameOfDocument);
     start();
     for (let card = 0; card <= 51; card++) {
       const note = { message: 'ChatMessage.damage', card: `card${String(card)}`, amount: 1 };

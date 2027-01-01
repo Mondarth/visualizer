@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { runStanding } from '@module/dnd5e/activity-standing';
+import { runStanding } from '@module/live/activity-standing';
 import { findMachines } from '@module/dnd5e/find-machines';
 import { emptyRecord, keepRun } from '@module/live/record';
 import type { CombatRecord, RecordedRun } from '@module/live/record';
@@ -10,6 +10,7 @@ import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Observation } from '@module/model/runtime';
 import { bless, createActivity, createItem, identify, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { loadDnd5e } from '../../mocks/game-system';
 
 const [MERRIC, BEAR, WOLF] = ['Actor.merric', 'Actor.bear', 'Actor.wolf'] as const;
 const damages = [{ formula: '1d10', damageType: 'slashing' }];
@@ -47,6 +48,7 @@ const uses = (item: string, targets: string[] = [BEAR], rest: Partial<Observatio
  */
 function watch(record?: CombatRecord) {
   const { game } = installFoundryMocks();
+  loadDnd5e();
   Object.assign(game.user ?? {}, { isActiveGM: true });
   const combatants = [MERRIC, BEAR].map(uuid => ({ actor: { uuid } }));
   Object.assign(game, { combat: { id: 'combat', combatants } });
@@ -546,6 +548,30 @@ describe('an action that waits for the last of its turns', () => {
     await world.after();
     expect(world.castings.complete).toHaveBeenCalledExactlyOnceWith(MERRIC, 'effect');
     expect(world.report).not.toHaveBeenCalled();
+  });
+});
+
+describe('loading the game system again', () => {
+  test('goes on with the charts where they stand, as they are made then', async () => {
+    const { after, watcher } = watch();
+    const before = await after(uses('bless'));
+    const machinesOf = vi.spyOn(loadDnd5e().documents, 'machinesOf');
+    watcher.refresh();
+    expect(await after(happens('movement', MERRIC))).toEqual(before);
+    expect(machinesOf).toHaveBeenCalledExactlyOnceWith({ item: 'bless', id: 'use' }, { inTurns: true, held: false });
+    machinesOf.mockRestore();
+  });
+
+  test('is reported if the charts cannot be made', async () => {
+    const { after, watcher } = watch();
+    await after(uses('bless'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const machinesOf = vi.spyOn(loadDnd5e().documents, 'machinesOf').mockRejectedValue(new Error('Gone'));
+    watcher.refresh();
+    await vi.waitFor(() => {
+      expect(error).toHaveBeenCalledOnce();
+    });
+    machinesOf.mockRestore();
   });
 });
 
