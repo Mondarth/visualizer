@@ -505,7 +505,7 @@ describe('optional modules', () => {
       ]);
     });
     const [merricsTurn] = new LiveTurns(foundryStore, comparisons).read().combatants;
-    expect(merricsTurn?.state.budgets.action).toEqual({ min: 1, max: 1, of: 1 });
+    expect(merricsTurn?.turn.budgets[0]).toMatchObject({ id: 'action', min: 1, max: 1, of: 1 });
   });
 });
 
@@ -516,14 +516,14 @@ test('nothing that was made with what described the game system before is shown 
   const shown = (): ReturnType<typeof live.read>['combatants'][number] | undefined => live.read().combatants[0];
   const before = shown();
   expect(shown()?.latest?.machines).toBe(before?.latest?.machines);
-  expect(shown()?.state).toBe(before?.state);
+  expect(shown()?.turn.charts[0]?.machine).toBe(before?.turn.charts[0]?.machine);
 
   loadDnd5e();
   const after = shown();
   expect(after?.latest?.machines).not.toBe(before?.latest?.machines);
-  expect(after?.state).not.toBe(before?.state);
+  expect(after?.turn.charts[0]?.machine).not.toBe(before?.turn.charts[0]?.machine);
   expect(await after?.latest?.machines).toEqual(await before?.latest?.machines);
-  expect(after?.state).toEqual(before?.state);
+  expect(after?.turn).toEqual(before?.turn);
 });
 
 describe('the window', () => {

@@ -4,7 +4,8 @@ import type { Budget, Capability } from '@module/model/definitions/vocabulary-5e
 import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-5e';
 import type { Transition } from '@module/model/definition';
 import type { MultiattackPlan } from '@module/model/multiattack';
-import type { RecordedEvent, RecordedUse, Turn } from './record';
+import type { RecordedEvent, RecordedUse, Turn } from '@module/live/record';
+import { inOwnTurn } from '@module/live/record';
 
 /** A way an attack could have been made. */
 export interface AttackWay {
@@ -102,8 +103,6 @@ export const MULTIATTACK_WAY: AttackWay = {
 
 export const isMultiattack = ({ identifier, kind }: RecordedUse): boolean =>
   identifier === MULTIATTACK && kind === 'use';
-
-export const inOwnTurn = ({ combatant, turn }: RecordedUse): boolean => combatant === turn.combatant;
 
 /**
  * Find what using something costs, going by its activation.

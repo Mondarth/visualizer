@@ -3,39 +3,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameSystem } from '@module/api/game-system';
 import { createGuarded } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
-import { threeActionRules, threeActions } from '../../mocks/three-actions';
+import { describeThreeActions, threeActionRules, threeActions } from '../../mocks/three-actions';
 
 const MODULE = 'my-three-actions';
 const SWORD = createGuarded();
-const describeSystem = (more: Partial<GameSystem> = {}): GameSystem => ({
-  system: 'three-actions',
-  blocks: [{ vocabulary: threeActions, rules: threeActionRules }],
-  sets: [],
-  events: [],
-  sources: [],
-  documents: {
-    asItem: document => (document === SWORD ? (SWORD as never) : undefined),
-    itemOf: () => undefined,
-    identifierOf: () => '',
-    chartsOf: () => Promise.resolve([]),
-    machinesOf: () => Promise.resolve([]),
-    readActor: () => ({
-      features: new Set(),
-      capabilities: new Set(),
-      incapacitated: false,
-      casting: { costs: new Set(), slotsLeft: false },
-    }),
-    readFact: () => [],
-  },
-  comparison: {
-    defencesOf: () => undefined,
-    ruleOf: () => undefined,
-    careOf: () => ({ asks: false, endsOnFailure: false, endsOnDrop: false, clears: false }),
-    remnantsOf: () => [],
-    damageTypeName: String,
-  },
-  ...more,
-});
+const describeSystem = (more: Partial<GameSystem> = {}): GameSystem => {
+  const system = describeThreeActions(more);
+  system.documents.asItem = document => (document === SWORD ? (SWORD as never) : undefined);
+  return system;
+};
 const BROKEN = { vocabulary: { ...threeActions, activations: [{ id: 'quick', pays: 'gold' }] } };
 
 /**

@@ -2,23 +2,24 @@
   import type { HouseRulesControl } from '@module/house-rules/settings';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
-  import { turn2024 } from '@module/model/definitions/turn-2024';
-  import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
+  import type { MachineDefinition } from '@module/model/definition';
   import type { RuleChange } from '@module/model/rule-sets';
   import { createDescriber, describeTransition } from '@module/diagram/describe';
   import { describeFormula } from '@module/diagram/describe-formula';
   import { parseFormula } from '@module/model/formula';
-  import { budgetIn } from '@module/model/vocabulary';
+  import { budgetIn, vocabularyOf } from '@module/model/vocabulary';
 
   interface Props {
     control: HouseRulesControl;
+    /** The charts that a set can change. */
+    charts: readonly MachineDefinition[];
     text: Localize;
   }
 
-  const { control, text }: Props = $props();
+  const { control, charts, text }: Props = $props();
 
-  /** The charts that a set can change. */
-  const CHARTS = [turn2024()];
+  const terms = $derived(vocabularyOf(charts[0]?.ruleset));
+  const budgetOf = (id: string) => terms && budgetIn(terms, id);
 
   const sets = $derived(control.read());
 
@@ -29,25 +30,25 @@
    */
   function describe(change: RuleChange): string {
     if (change.table === 'transitions') {
-      const chart = CHARTS.find(({ id }) => id === change.chart);
+      const chart = charts.find(({ id }) => id === change.chart);
       const named = (id: string): string => text(chart?.nodes.find(node => node.id === id)?.label ?? id);
       const { from, to } = change.transition;
       return text(`${LANG}.HouseRules.Leads`, {
         chart: text(chart?.label ?? change.chart),
         from: named(from),
         to: named(to),
-        when: describeTransition(change.transition, createDescriber(CHARTS, text)),
+        when: describeTransition(change.transition, createDescriber(charts, text)),
       });
     }
     if (change.table !== 'budgets') {
       const what = text(change.items.label);
-      const cost = text(budgetIn(dnd5e2024, change.cost)?.label ?? change.cost);
+      const cost = text(budgetOf(change.cost)?.label ?? change.cost);
       if (change.table === 'uses') return text(`${LANG}.HouseRules.AlsoTakes`, { what, cost });
       const formula = parseFormula(change.formula);
-      const amount = formula ? describeFormula(formula, { text, terms: dnd5e2024 }) : change.formula;
+      const amount = formula ? describeFormula(formula, { text, terms }) : change.formula;
       return text(`${LANG}.HouseRules.Heals`, { what, cost, amount });
     }
-    const budget = budgetIn(dnd5e2024, change.id);
+    const budget = budgetOf(change.id);
     return text(`${LANG}.HouseRules.Amount`, {
       what: text(budget?.plural ?? change.id),
       amount: `${change.amount}`,

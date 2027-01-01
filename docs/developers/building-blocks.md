@@ -291,7 +291,7 @@ A turn that the game system does not allow still shows. An attack that nothing e
 
 ### What changed
 
-The engine has all three, for any chart (see [](schemas.md)), and `followTurn` (`packages/visualizer/src/module/live/follow-turn.ts`) works out a turn with them. It comes to the same
+The engine has all three, for any chart (see [](schemas.md)), and `followTurn` (`packages/visualizer/src/module/dnd5e/follow-turn.ts`) works out a turn with them. It comes to the same
 as the code before it, but for these, which are intended:
 
 | Where | The code before | The engine |

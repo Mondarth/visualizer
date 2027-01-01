@@ -1,6 +1,6 @@
 import { createSubscriber } from 'svelte/reactivity';
 
-import type { FactContext, Info } from '@module/api/documents';
+import type { Info, LatestUse, TurnReading } from '@module/api/turns';
 import type { GameSystem } from '@module/api/game-system';
 import { currentSystem, damageTypeName, machinesOf } from '@module/api/systems';
 import type { AccessControl } from '@module/access/access';
@@ -9,15 +9,11 @@ import { localize } from '@module/lib/localize';
 import { nameOfDocument } from '@module/lib/names';
 import { log } from '@module/lib/logger';
 import type { MachineDefinition } from '@module/model/definition';
-import { reactionChart, turn2024 } from '@module/model/definitions/turn-2024';
 import type { Progress } from '@module/model/definitions/long-action';
 import { progressOf } from '@module/model/definitions/long-action';
 import type { Fact } from '@module/model/facts';
 import { activeRuleSets } from '@module/house-rules/settings';
 import type { RuleSet } from '@module/model/rule-sets';
-import { amountsUnder, transitionsUnder, withTransitions } from '@module/model/rule-sets';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
-import { eachBudget } from '@module/model/definitions/vocabulary-5e';
 import type { Run } from '@module/model/runtime';
 import type { OutsideRules } from '@module/outside/rules';
 import { actionsSpent, spendingOf } from '@module/outside/rules';
@@ -27,10 +23,8 @@ import type { Comparisons } from '@module/compare/comparisons';
 import type { Mark, Words } from '@module/compare/marks';
 import { marksOf } from '@module/compare/marks';
 import type { RecordStore } from './ports';
-import type { CombatRecord, RecordedSpending, RecordedUse } from './record';
+import type { CombatRecord, RecordedUse } from './record';
 import { emptyRecord, NO_TURN, OUTSIDE, sinceLatestTurn } from './record';
-import { followTurn } from './follow-turn';
-import type { LatestUse, TurnInput, TurnState } from './turn-state';
 
 export interface CombatantView {
   id: string;
@@ -39,7 +33,9 @@ export interface CombatantView {
   name: string;
   /** Whether it is this combatant's turn. */
   current: boolean;
-  state: TurnState;
+  turn: Omit<TurnReading, 'inform' | 'latest'>;
+  /** What it did since its latest turn began, in order. */
+  uses: readonly RecordedUse[];
   /** The names of the targets of each use, by its ID. Only for a GM: players may not know them all. */
   targets: Map<string, string[]>;
   /** Who may see its turn, for a GM to decide. */
@@ -53,12 +49,6 @@ export interface CombatantView {
   };
   /** The action that it is taking several turns for. Without a name, if this user may not know it. */
   longAction?: Progress & { name?: string };
-  /** The machine of its turn, with only what it can use. The same object for as long as that stays the same. */
-  machine: MachineDefinition;
-  /** That with what it cannot use, too. */
-  wholeMachine: MachineDefinition;
-  /** The machine of its Reaction. */
-  reactionMachine: MachineDefinition;
   /** Say how something that matters to a state stands now. */
   inform: (fact: Fact) => Info[];
   /** Find what was unexpected about a use, by its card. Nothing for a player. */
@@ -161,15 +151,6 @@ const SHOWN_BY = [
 ] as const;
 
 /**
- * Add up what several sources know to be spent. They count the same things, so the highest applies.
- * @param spending - What each knows
- * @returns The most of each budget
- */
-function highest(spending: RecordedSpending[]): Partial<Record<Budget, number>> {
-  return eachBudget(budget => Math.max(0, ...spending.map(({ budgets }) => budgets[budget] ?? 0)));
-}
-
-/**
  * Find the names of tokens.
  * @param uuids - Their UUIDs
  * @returns The names of those that exist, for a GM. Players may not know them all
@@ -216,10 +197,7 @@ export class LiveTurns {
   readonly #access = new WeakMap<object, AccessControl>();
   /** By where they are shown. */
   readonly #activities = new Map<string, { used: string; machines: Promise<readonly MachineDefinition[]> }>();
-  readonly #machines = new Map<string, MachineDefinition>();
-  /** Where each combatant's turn stands, by its ID, with what that was worked out from. */
-  readonly #turns = new Map<string, { from: string; state: TurnState }>();
-  /** What all of that was worked out with. */
+  /** What those were made with. */
   #system: GameSystem | undefined;
   readonly #subscribe = createSubscriber(update => {
     const hooks = SHOWN_BY.map(hook => [hook, Hooks.on(hook, update)] as const);
@@ -253,11 +231,6 @@ export class LiveTurns {
     const tracked = this.#readTracked(record, outside);
     const lasting = this.#readLasting(record);
     const houseRules = activeRuleSets();
-    const changed = amountsUnder(houseRules);
-    const added = transitionsUnder(houseRules, 'turn-2024');
-    const amounts = Object.fromEntries(Object.entries(changed).map(([id, { amount }]) => [id, amount])) as Partial<
-      Record<Budget, number>
-    >;
     const always = {
       houseRules,
       recording,
@@ -276,44 +249,27 @@ export class LiveTurns {
       const since = sinceLatestTurn(record, id);
       partial ||= since.partial;
 
-      const { features, capabilities, incapacitated, ...reading } = system.documents.readActor(actor);
-      const plan = reading.multiattack;
       const current = combat.combatant?.id === id;
       const longAction = longActionIn(record, id, actor.uuid);
-      const state = this.#follow(id, {
+      const { latest, inform, ...turn } = system.turns.read({
+        id,
+        actor,
         uses: since.uses,
         events: since.events,
-        added,
-        continued: longAction?.continued ? 'action' : undefined,
-        features,
-        amounts,
-        recorded: highest(record.spending.filter(spending => spending.combatant === id)),
-        capabilities,
-        multiattack: plan,
-        incapacitated,
-        casting: reading.casting,
+        spending: record.spending.filter(spending => spending.combatant === id),
+        continued: longAction?.continued === true,
         current,
         now: record.turns.at(-1),
+        sets: houseRules,
       });
-      const { latest } = state;
       const targets = new Map(since.uses.map(use => [use.id, namesOf(use.targets)]));
       const { run, casting } = (latest && record.runs.find(({ card }) => card === latest.use.card)) ?? {};
-      const abilities = { features, capabilities };
-      const { accessible } = state;
-      const cannotCast = state.slot === 'unavailable' || state.slot === 'possible';
-      const multiattack = plan && { plan, engaged: state.multiattackEngaged, text: localize };
       // A player is not told what an enemy's data says.
       const aims = game.user?.isGM ? (latest?.use.targets ?? []) : [];
-      const context: FactContext = {
-        actor,
-        state,
-        targets: aims.flatMap(uuid => {
-          const token = fromUuidSync(uuid) as { name?: string; actor?: Actor.Implementation | null } | null;
-          return token?.actor ? [{ name: token.name ?? '', actor: token.actor }] : [];
-        }),
-        changed,
-        text: localize,
-      };
+      const aimedAt = aims.flatMap(uuid => {
+        const token = fromUuidSync(uuid) as { name?: string; actor?: Actor.Implementation | null } | null;
+        return token?.actor ? [{ name: token.name ?? '', actor: token.actor }] : [];
+      });
       const access = this.#accessTo(actor);
       return [
         {
@@ -321,19 +277,10 @@ export class LiveTurns {
           actor: actor.id ?? '',
           name: name ?? '',
           current,
-          state,
+          turn,
+          uses: since.uses,
           targets,
-          machine: this.#remember(
-            withTransitions(turn2024(abilities, { accessible, incapacitated, cannotCast, multiattack }), added),
-          ),
-          wholeMachine: this.#remember(
-            withTransitions(
-              turn2024(abilities, { accessible, showInaccessible: true, incapacitated, cannotCast, multiattack }),
-              added,
-            ),
-          ),
-          reactionMachine: this.#remember(reactionChart(amounts.reaction, incapacitated)),
-          inform: fact => system.documents.readFact(fact, context),
+          inform: fact => inform(fact, aimedAt),
           marksOn: this.#marksOn,
           ...(longAction && { longAction: longAction.view }),
           ...(latest && {
@@ -351,31 +298,14 @@ export class LiveTurns {
   }
 
   /**
-   * Find what describes the game system. Once it is loaded again, nothing that was worked out with the former one is used any more.
+   * Find what describes the game system. Once it is loaded again, no chart that was made with the former one is used any more.
    * @returns The description, if there is one
    */
   #systemNow(): GameSystem | undefined {
     const system = currentSystem();
-    if (system !== this.#system) for (const known of [this.#activities, this.#machines, this.#turns]) known.clear();
+    if (system !== this.#system) this.#activities.clear();
     this.#system = system;
     return system;
-  }
-
-  /**
-   * Find where a combatant's turn stands. Most of what happens concerns one of them, so the others are not worked out again.
-   * @param id - The ID of the combatant
-   * @param input - What is known of its turn
-   * @returns The state of its turn
-   */
-  #follow(id: string, input: TurnInput): TurnState {
-    const from = JSON.stringify(input, (_key, value: unknown) =>
-      value instanceof Set ? [...(value as Set<unknown>)] : value,
-    );
-    const known = this.#turns.get(id);
-    if (known?.from === from) return known.state;
-    const state = followTurn(input);
-    this.#turns.set(id, { from, state });
-    return state;
   }
 
   /**
@@ -534,18 +464,5 @@ export class LiveTurns {
     });
     this.#activities.set(place, { used: key, machines });
     return machines;
-  }
-
-  /**
-   * Find the machine made before that is the same as another, so that a diagram is not drawn anew for nothing.
-   * @param machine - The machine
-   * @returns The one made first
-   */
-  #remember(machine: MachineDefinition): MachineDefinition {
-    const key = JSON.stringify(machine);
-    const known = this.#machines.get(key);
-    if (known) return known;
-    this.#machines.set(key, machine);
-    return machine;
   }
 }

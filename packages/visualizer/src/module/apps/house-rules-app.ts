@@ -24,7 +24,8 @@ export class HouseRulesApp extends SvelteApp {
 
   protected override prepareContent(): Mount {
     const control = houseRulesControl();
-    return target => mount(HouseRules, { target, props: { control, text: localize } });
+    const charts = currentSystem()?.turns.charts ?? [];
+    return target => mount(HouseRules, { target, props: { control, charts, text: localize } });
   }
 }
 
