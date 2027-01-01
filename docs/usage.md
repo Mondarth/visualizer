@@ -27,6 +27,10 @@ Diagram**. It is also in the menu in the header of the item's own sheet. The win
 
 Click the name of a diagram to hide or show it. A diagram larger than the window scrolls within its own panel.
 
+Point at a transition, its line or its text, to highlight both, where it is hard to see which belong together. Point at a
+state to highlight it with its transitions: those that lead out of it are orange, and those that lead into it blue and
+dashed. One that leads back to the same state is orange and dashed.
+
 A state outlined in colour, with an hourglass, waits for a person. If the item has several activities, choose between them
 at the top. The diagrams show how the item is set up, and cannot be edited.
 

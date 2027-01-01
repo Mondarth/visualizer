@@ -6,7 +6,7 @@
   import { NESTED } from '@module/model/compose';
   import type { Mark } from '@module/compare/marks';
   import type { Describer } from '@module/diagram/describe';
-  import type { Layout, Measure, PlacedNode } from '@module/diagram/layout';
+  import type { Layout, Measure, PlacedEdge, PlacedNode } from '@module/diagram/layout';
   import { FONT_SIZE, layoutMachine, LINE_HEIGHT } from '@module/diagram/layout';
 
   interface Props {
@@ -142,13 +142,49 @@
     box.style.top = `${Math.max(0, below + height > innerHeight ? pointer.y - height - 8 : below)}px`;
   });
 
+  /** The transition the pointer is on. */
+  let pointedEdge = $state<string>();
+
+  /** How a transition can stand out: by itself, or as it leads into, out of, or back to the node the pointer is on. */
+  type Emphasis = 'pointed' | 'incoming' | 'outgoing' | 'returning';
+  const ARROWS: readonly (Emphasis | 'plain')[] = ['plain', 'pointed', 'incoming', 'outgoing', 'returning'];
+
   /**
-   * Note which node the pointer is on.
+   * Find how a transition stands out.
+   * @param edge - The transition
+   * @returns How, or `undefined` if it does not
+   */
+  function emphasisOf(edge: PlacedEdge): Emphasis | undefined {
+    if (edge.id === pointedEdge) return 'pointed';
+    if (!pointer) return undefined;
+    const into = edge.to === pointer.node;
+    if (edge.from === pointer.node) return into ? 'returning' : 'outgoing';
+    return into ? 'incoming' : undefined;
+  }
+
+  const edges = $derived(
+    (layout?.edges ?? []).map(edge => ({
+      ...edge,
+      points: edge.points.map(({ x, y }) => `${x},${y}`).join(' '),
+      emphasis: emphasisOf(edge),
+    })),
+  );
+
+  /**
+   * Note which node or transition the pointer is on.
    * @param event - The movement
    */
   function trackPointer(event: PointerEvent): void {
-    const node = event.target instanceof Element && event.target.closest<SVGElement>('[data-node]')?.dataset['node'];
+    const on = event.target instanceof Element && event.target.closest<SVGElement>('[data-node], [data-edge]');
+    const { node, edge } = on ? on.dataset : {};
     pointer = node ? { node, x: event.clientX, y: event.clientY } : undefined;
+    pointedEdge = edge;
+  }
+
+  /** Forget where the pointer was. */
+  function losePointer(): void {
+    pointer = undefined;
+    pointedEdge = undefined;
   }
 
   const dismissible = $derived(ondismiss && layout?.nodes.find(({ id }) => id === NESTED));
@@ -167,7 +203,7 @@
       role="presentation"
       bind:this={scroller}
       onpointermove={trackPointer}
-      onpointerleave={() => (pointer = undefined)}>
+      onpointerleave={losePointer}>
       <div class="drawing" style:width="{layout.width}px">
         <svg
           width={layout.width}
@@ -177,24 +213,30 @@
           role="img"
           aria-label={layout.label}>
           <defs>
-            <marker
-              id="{uid}-arrow"
-              viewBox="0 0 10 10"
-              refX="9"
-              refY="5"
-              markerWidth="8"
-              markerHeight="8"
-              orient="auto">
-              <path class="arrow" d="M 0 0 L 10 5 L 0 10 z" />
-            </marker>
+            <!-- An arrowhead does not take on the colour of its line in every browser. -->
+            {#each ARROWS as kind (kind)}
+              <marker
+                id="{uid}-{kind}"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerUnits="userSpaceOnUse"
+                markerWidth={kind === 'plain' ? 8 : 12}
+                markerHeight={kind === 'plain' ? 8 : 12}
+                orient="auto">
+                <path class={['arrow', kind]} d="M 0 0 L 10 5 L 0 10 z" />
+              </marker>
+            {/each}
           </defs>
 
           {#each layout.nodes as { id, type, x, y, width: w, height: h, title, wait, lines, composite } (id)}
             {#if type === 'initial'}
-              <circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 2} />
+              <g data-node={id}><circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 2} /></g>
             {:else if type === 'final'}
-              <circle class="ring" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 1} />
-              <circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 5} />
+              <g data-node={id}>
+                <circle class="ring" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 1} />
+                <circle class="dot" cx={x + w / 2} cy={y + h / 2} r={w / 2 - 5} />
+              </g>
             {:else}
               <g
                 data-node={id}
@@ -202,7 +244,12 @@
                 class={[
                   'node',
                   type,
-                  { composite, waiting: wait.length > 0, differs: marks?.get(id)?.differs },
+                  {
+                    composite,
+                    waiting: wait.length > 0,
+                    differs: marks?.get(id)?.differs,
+                    highlighted: pointer?.node === id,
+                  },
                   active?.get(id),
                 ]}
                 aria-current={active?.get(id) === 'certain' ? 'step' : undefined}>
@@ -220,11 +267,16 @@
             {/if}
           {/each}
 
-          {#each layout.edges as { id, points, label: note } (id)}
-            <polyline points={points.map(point => `${point.x},${point.y}`).join(' ')} marker-end="url(#{uid}-arrow)" />
-            {#each note?.lines ?? [] as line, index (index)}
-              <text class="edge" x={note?.x} y={(note?.y ?? 0) + baseline(index)}>{line}</text>
-            {/each}
+          {#each edges as { id, from, points, label: note, emphasis } (id)}
+            <!-- It covers the chart it is in, so it stands for that chart in the menu. -->
+            <g data-edge={id} data-chart={chartOf?.(from)} class={['edge', emphasis]}>
+              <polyline class="reach" {points} />
+              {#if note}<rect class="reach" x={note.x} y={note.y} width={note.width} height={note.height} />{/if}
+              <polyline class="line" {points} marker-end="url(#{uid}-{emphasis ?? 'plain'})" />
+              {#each note?.lines ?? [] as line, index (index)}
+                <text x={note?.x} y={(note?.y ?? 0) + baseline(index)}>{line}</text>
+              {/each}
+            </g>
           {/each}
           <!-- Last, so that nothing covers them. -->
           {#each differing as { id, x, y, width: w } (id)}
@@ -348,13 +400,52 @@
     font-style: italic;
   }
 
-  polyline,
-  .edge {
-    pointer-events: none;
+  .edge text {
+    fill: var(--color-text-secondary, currentcolor);
   }
 
-  .edge {
-    fill: var(--color-text-secondary, currentcolor);
+  /* A thin line is hard to point at, and so are the gaps in what is written at it. */
+  .edge .reach {
+    fill: none;
+    stroke: none;
+    stroke-width: 10;
+    pointer-events: all;
+  }
+
+  polyline.reach {
+    pointer-events: stroke;
+  }
+
+  /* `--emphasis` also reaches the arrowheads, which are drawn apart from their lines. */
+  .pointed,
+  .outgoing,
+  .returning,
+  .highlighted {
+    --emphasis: var(--color-text-hyperlink, currentcolor);
+  }
+
+  .incoming {
+    --emphasis: var(--color-level-info, currentcolor);
+  }
+
+  .edge:is(.pointed, .incoming, .outgoing, .returning) .line {
+    stroke: var(--emphasis);
+    stroke-width: 2.5;
+  }
+
+  /* So that colour is not all that tells them apart. */
+  .edge:is(.incoming, .returning) .line {
+    stroke-dasharray: 7 4;
+  }
+
+  /* No wider than the room there is, as that was measured in bold. */
+  .edge:is(.pointed, .incoming, .outgoing, .returning) text {
+    fill: var(--emphasis);
+    font-weight: bold;
+  }
+
+  .arrow:not(.plain) {
+    fill: var(--emphasis);
   }
 
   .dot,
@@ -363,7 +454,7 @@
   }
 
   .ring,
-  polyline {
+  .line {
     fill: none;
     stroke: currentcolor;
   }
@@ -435,6 +526,12 @@
   .differs > rect {
     stroke: var(--color-level-error, currentcolor);
     stroke-width: 3;
+  }
+
+  /* A glow, as the outline already tells what is active, waiting or differs. */
+  .highlighted > rect {
+    stroke-width: 3;
+    filter: drop-shadow(0 0 4px var(--emphasis));
   }
 
   .mark circle {

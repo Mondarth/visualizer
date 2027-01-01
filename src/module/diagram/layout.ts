@@ -27,8 +27,11 @@ export interface PlacedNode {
 
 export interface PlacedEdge {
   id: string;
+  /** The nodes it leads from and to. */
+  from: string;
+  to: string;
   points: ElkPoint[];
-  label?: { x: number; y: number; width: number; lines: string[] };
+  label?: { x: number; y: number; width: number; height: number; lines: string[] };
 }
 
 export interface Layout {
@@ -141,15 +144,23 @@ export async function layoutMachine(
   };
   result.children?.forEach(place);
 
+  const ends = new Map(definition.transitions.map(({ id, from, to }) => [id, { from, to }]));
   return {
     width: Math.ceil(result.width ?? 0),
     height: Math.ceil(result.height ?? 0),
     nodes: [...placed.values()],
     edges: (result.edges ?? []).map(({ id, sections = [], labels: [label] = [] }) => ({
       id,
+      ...(ends.get(id) ?? { from: '', to: '' }),
       points: sections.flatMap(({ startPoint, bendPoints = [], endPoint }) => [startPoint, ...bendPoints, endPoint]),
       ...(label && {
-        label: { x: label.x ?? 0, y: label.y ?? 0, width: label.width ?? 0, lines: labels.get(id) ?? [] },
+        label: {
+          x: label.x ?? 0,
+          y: label.y ?? 0,
+          width: label.width ?? 0,
+          height: label.height ?? 0,
+          lines: labels.get(id) ?? [],
+        },
       }),
     })),
   };
