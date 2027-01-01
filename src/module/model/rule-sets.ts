@@ -14,8 +14,36 @@ export interface AmountChange {
   amount: number;
 }
 
+/** Items that a change is about. */
+export interface ItemGroup {
+  /** What they are called. Text, or a localization key. */
+  label: string;
+  /** What the game system identifies them by, whatever their names. */
+  identifiers: readonly string[];
+}
+
+/** Adds a way to use items: one that takes something else than usual. */
+export interface UseChange {
+  block: 'rules';
+  table: 'uses';
+  items: ItemGroup;
+  /** The ID of the budget that it takes one of. */
+  cost: Budget;
+}
+
+/** Changes how much items heal when they are used in a certain way. */
+export interface HealingChange {
+  block: 'formulas';
+  table: 'healing';
+  items: ItemGroup;
+  /** The ID of the budget that the use takes one of. */
+  cost: Budget;
+  /** How much each part of the healing is. It can read `@healing.most`, the most that the dice can give. */
+  formula: string;
+}
+
 /** Something that a set changes. */
-export type RuleChange = AmountChange;
+export type RuleChange = AmountChange | UseChange | HealingChange;
 
 /** House rules that belong together. */
 export interface RuleSet {
@@ -44,6 +72,60 @@ export interface ChangedAmount {
  */
 export function amountsUnder(sets: readonly RuleSet[]): Partial<Record<Budget, ChangedAmount>> {
   const found: Partial<Record<Budget, ChangedAmount>> = {};
-  for (const set of sets) for (const { id, amount } of set.changes) found[id] ??= { amount, set };
+  for (const set of sets) {
+    for (const change of set.changes)
+      if (change.table === 'budgets') found[change.id] ??= { amount: change.amount, set };
+  }
   return found;
 }
+
+/** A way to use an item under house rules, and the set that it comes from. */
+export interface ChangedUse {
+  cost: Budget;
+  set: RuleSet;
+}
+
+/** How much an item heals under house rules if it is used in a certain way. */
+export interface ChangedHealing extends ChangedUse {
+  formula: string;
+}
+
+/**
+ * Leave out what an earlier set decided already.
+ * @param changes - The changes, the one that decides first
+ * @returns One for each way to use the item
+ */
+const firstOfEach = <Change extends ChangedUse>(changes: Change[]): Change[] =>
+  changes.filter(({ cost }, index) => changes.findIndex(other => other.cost === cost) === index);
+
+/**
+ * Find the ways to use an item that house rules add.
+ * @param sets - The sets that are on. The first that changes something decides it
+ * @param item - The identifier of the item
+ * @returns The ways
+ */
+export const usesUnder = (sets: readonly RuleSet[], item: string): ChangedUse[] =>
+  firstOfEach(
+    sets.flatMap(set =>
+      set.changes.flatMap(change =>
+        change.table === 'uses' && change.items.identifiers.includes(item) ? { cost: change.cost, set } : [],
+      ),
+    ),
+  );
+
+/**
+ * Find how much an item heals under house rules.
+ * @param sets - The sets that are on. The first that changes something decides it
+ * @param item - The identifier of the item
+ * @returns What they change, for each way to use it
+ */
+export const healingUnder = (sets: readonly RuleSet[], item: string): ChangedHealing[] =>
+  firstOfEach(
+    sets.flatMap(set =>
+      set.changes.flatMap(change =>
+        change.table === 'healing' && change.items.identifiers.includes(item)
+          ? { cost: change.cost, formula: change.formula, set }
+          : [],
+      ),
+    ),
+  );

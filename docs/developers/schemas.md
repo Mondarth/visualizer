@@ -493,7 +493,7 @@ come with the module in `definitions/house-rules-5e.ts`.
 | `hint` | text or key | What it does, for a person |
 | `system` | text | The ID of the game system that it changes, such as `dnd5e`. It cannot be used with another |
 | `source` | text | What it came with, such as the ID of a module |
-| `changes` | list of changes | What it changes. So far only `AmountChange` |
+| `changes` | list of changes | What it changes: each an `AmountChange`, a `UseChange` or a `HealingChange` |
 
 If several sets that are on change the same thing, the first decides.
 
@@ -507,6 +507,36 @@ How many of a budget there are.
 | `table` | `budgets` | The table in it |
 | `id` | `reaction` | The ID of the budget. The charts of the others cannot count further than one yet |
 | `amount` | number | How many there are instead |
+
+### `UseChange`
+
+Another way to use items, which takes something else than usual. The usual way stays.
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `block` | `rules` | The building block that it changes |
+| `table` | `uses` | The table in it |
+| `items` | `ItemGroup` | The items that it is about |
+| `cost` | text | The ID of the budget that it takes one of |
+
+### `HealingChange`
+
+How much items heal if they are used in a certain way.
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `block` | `formulas` | The building block that it changes |
+| `table` | `healing` | The table in it |
+| `items` | `ItemGroup` | The items that it is about |
+| `cost` | text | The ID of the budget that the use takes one of |
+| `formula` | formula | How much each part of the healing is. It can read `@healing.most`, the most that the dice can give |
+
+### `ItemGroup`
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `label` | text or key | What they are called |
+| `identifiers` | list of text | What the game system identifies them by, whatever their names |
 
 ## What happens, and how far a chart has got
 

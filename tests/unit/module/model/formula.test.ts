@@ -147,6 +147,16 @@ test('damage of a formula with several phrases keeps apart from its type', () =>
   expect(say('1d8[fire]')).toBe('1d8[fire] fire damage');
 });
 
+test.each([
+  ['healing', '2d4 + 2 Hit Points'],
+  ['temphp', '2d4 + 2 temporary Hit Points'],
+  ['maximum', '2d4 + 2 to maximum Hit Points'],
+  ['fire', '2d4 + 2 fire damage'],
+])('%s is not called damage if it is none', (type, words) => {
+  const operation = { do: 'damage', role: 'target', amount: { formula: '2d4 + 2' }, type } as const;
+  expect(describeOperation(operation, createDescriber([], english))).toBe(words);
+});
+
 describe('another game', () => {
   const provenance = { origin: 'user', ref: 'test' } as const;
   beforeAll(() => {

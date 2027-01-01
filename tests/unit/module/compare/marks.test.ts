@@ -175,3 +175,22 @@ describe('Concentration', () => {
     expect(say(finding)).toBe(`Merric, Concentration: ${sentence}`);
   });
 });
+
+test('name the house rule that explains healing', () => {
+  const healing = damage({
+    step: 'healing',
+    expected: 7,
+    actual: 10,
+    share: 1,
+    parts: [{ amount: 7, type: 'healing', properties: [], traits: [] }],
+    result: 'explained',
+    reasons: ['houseRule'],
+    house: { set: 'Potions', formula: '@healing.most', cost: 'action', paid: true },
+  });
+  expect(at([healing], 'saved.apply')?.lines).toEqual([
+    { label: 'Bear, healing', value: 'expected 7 · applied 10 · house rule: Potions' },
+  ]);
+  expect(said({ ...healing, result: 'unknown', reasons: ['houseRuleUnpaid'] })).toBe(
+    'expected 7 · applied 10 · cannot be told for certain · fits the house rule “Potions” if it was used with: Action',
+  );
+});

@@ -5,8 +5,9 @@ import { expect, test } from 'vitest';
 import { HouseRulesApp, registerHouseRulesMenu } from '@module/apps/house-rules-app';
 import { activeRuleSets, registerHouseRules } from '@module/house-rules/settings';
 import { houseRules5e } from '@module/model/definitions/house-rules-5e';
+import { parseFormula } from '@module/model/formula';
 import type { RuleSet } from '@module/model/rule-sets';
-import { amountsUnder } from '@module/model/rule-sets';
+import { amountsUnder, healingUnder, usesUnder } from '@module/model/rule-sets';
 import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 
@@ -78,4 +79,29 @@ test('the first set that changes something decides it', () => {
   expect(amountsUnder([three, two]).reaction).toEqual({ amount: 3, set: three });
   expect(amountsUnder([two, three]).reaction).toEqual({ amount: 2, set: two });
   expect(amountsUnder([])).toEqual({});
+});
+
+test('a healing potion can be used with an Action, and then heals the most', async () => {
+  install();
+  const potion = houseRules5e.find(({ id }) => id === 'potion-as-action');
+  if (!potion) throw new Error('No such set');
+  for (const item of ['potion-of-healing', 'greater-potion-of-healing', 'potion-of-supreme-healing']) {
+    expect(usesUnder([potion], item)).toEqual([{ cost: 'action', set: potion }]);
+    expect(healingUnder([potion, { ...potion, id: 'later' }], item)).toEqual([
+      { cost: 'action', formula: '@healing.most', set: potion },
+    ]);
+  }
+  expect(usesUnder([potion], 'potion-of-growth')).toEqual([]);
+  expect(healingUnder(houseRules5e, 'potion-of-growth')).toEqual([]);
+  expect(amountsUnder([potion])).toEqual({});
+  for (const change of potion.changes) {
+    if (change.table === 'healing') expect(parseFormula(change.formula)).toBeDefined();
+  }
+
+  const app = new HouseRulesApp();
+  document.body.append(app.element);
+  await app.render();
+  expect(screen.getByText('Healing potions: Action as another way to use one')).toBeInTheDocument();
+  expect(screen.getByText('Healing potions (Action): each heals the most that the dice can give')).toBeInTheDocument();
+  await app.close();
 });

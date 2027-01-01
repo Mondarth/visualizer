@@ -7,6 +7,7 @@ import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-
 import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';
 import { watchConcentration } from './concentration';
+import { mostOf } from './healing';
 import { watchCasting } from './hold-casting';
 import { isRitual } from './ritual';
 import type { Dnd5eActivity, Dnd5eMessage } from './types';
@@ -17,6 +18,7 @@ const SHOWN_BY: Partial<Record<string, DomainEvent>> = {
   attack: 'roll.attack',
   save: 'roll.save',
   damage: 'roll.damage',
+  healing: 'roll.damage',
 };
 
 /**
@@ -54,11 +56,13 @@ export function damageParts(rolls: Dnd5eMessage['rolls']): DamagePart[] {
   return rolls.flatMap(roll => {
     if (!(roll instanceof DamageRoll) || typeof roll.total !== 'number') return [];
     const { type, properties = [], 'midi-qol': midi } = roll.options ?? {};
+    const most = type === 'healing' && roll.formula ? mostOf(roll.formula) : undefined;
     return {
       // dnd5e does not let a penalty turn damage into healing.
       amount: Math.max(0, roll.total),
       ...(type && { type }),
       properties: [...properties],
+      ...(most !== undefined && { most }),
       ...(midi?.rollType === 'otherDamage' && { apart: true as const }),
     };
   });
@@ -81,7 +85,7 @@ function rollData(message: Dnd5eMessage): Record<string, unknown> {
       mastery: roll?.options?.mastery,
     });
   }
-  if (type === 'damage') {
+  if (type === 'damage' || type === 'healing') {
     const { downgrade = [], ignore = {} } = system.applicationOptions ?? {};
     const special = [downgrade, ...Object.values(ignore)].some(types => [...(types ?? [])].length > 0);
     return known({ parts: damageParts(message.rolls), critical: roll?.isCritical, ...(special && { special }) });

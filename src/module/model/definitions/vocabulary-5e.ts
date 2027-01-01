@@ -144,6 +144,8 @@ export const dnd5e2024 = {
   values: [
     // What was lost at once, whatever took it.
     { id: 'damage', label: 'MONDARTH-VISUALIZER.Quantity.damage', from: { event: 'amount' } },
+    // Of one part of a healing roll.
+    { id: 'healing.most', label: 'MONDARTH-VISUALIZER.Quantity.healing-most', from: { event: 'most' } },
   ],
   questions: [
     // The ways to make an attack. Each is one that the others are asked about.

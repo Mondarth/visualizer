@@ -77,6 +77,9 @@
       "remember": "remember it",
       "forget": "forget what was remembered",
       "damage": "{amount} {type} damage",
+      "healing": "{amount} Hit Points",
+      "temphp": "{amount} temporary Hit Points",
+      "maximum": "{amount} to maximum Hit Points",
       "start": "start “{machine}”",
       "startEach": "for each target: “{machine}”"
     },
@@ -109,7 +112,8 @@
       "duration-expired": "duration expires"
     },
     "Quantity": {
-      "damage": "the damage taken"
+      "damage": "the damage taken",
+      "healing-most": "the most that the dice can give"
     },
     "Formula": {
       "half": "half of {value}",
@@ -423,10 +427,22 @@
       "One": "House rule",
       "Changes": "What it changes",
       "Amount": "{what}: {amount} instead of {usual}",
+      "AlsoTakes": "{what}: {cost} as another way to use one",
+      "Heals": "{what} ({cost}): each heals {amount}",
+      "Applies": "House rule: {set}",
+      "Use": "{name} ({cost}, house rule)",
+      "Missing": "House rule: {set}. The item has no activity for this yet. To use it this way, give it a second one that heals and takes: {cost}.",
+      "Items": {
+        "healingPotions": "Healing potions"
+      },
       "Set": {
         "two-reactions": {
           "Name": "Two Reactions each round",
           "Hint": "Everybody has two Reactions, and regains both at the start of their turn."
+        },
+        "potion-as-action": {
+          "Name": "Healing potions heal the most as an Action",
+          "Hint": "Whoever takes an Action to drink or give a healing potion regains the most that its dice can give. With a Bonus Action, it is rolled as usual."
         }
       }
     },
@@ -484,6 +500,7 @@
         "hit": "{name}, attack",
         "save": "{name}, save",
         "damage": "{name}, damage",
+        "healing": "{name}, healing",
         "effects": "{name}, effects",
         "asked": "{name}, Concentration",
         "ended": "{name}, Concentration",
@@ -541,7 +558,10 @@
         "modifier": "the target's modifier is not a fixed number",
         "autoHit": "a critical hit can hit whatever the Armor Class",
         "waived": "the save was left out on purpose, such as by a setting",
-        "choice": "a condition, a choice or a macro decides over it"
+        "choice": "a condition, a choice or a macro decides over it",
+        "full": "fully healed",
+        "houseRule": "house rule: {set}",
+        "houseRuleUnpaid": "fits the house rule “{set}” if it was used with: {cost}"
       }
     },
     "Differences": {

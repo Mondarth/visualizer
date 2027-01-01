@@ -146,7 +146,19 @@ export class FakeDamageRoll {
   constructor(
     total: number | undefined,
     readonly options: NonNullable<Dnd5eMessage['rolls'][number]['options']> = {},
+    readonly formula = '',
   ) {
     if (total !== undefined) this.total = total;
   }
 }
+
+/** Foundry's rolls, as far as the most that `2d4 + 2` and the like can give. Tests install it as `Roll`. */
+export const FakeRoll = {
+  create: (formula: string) => ({
+    evaluateSync: ({ maximize }: { maximize?: boolean }): { total: number } => {
+      const [, count, faces, bonus = 0] = /^(\d+)d(\d+)(?: \+ (\d+))?$/.exec(formula) ?? [];
+      if (!maximize || count === undefined) throw new Error(`Cannot roll ${formula}`);
+      return { total: Number(count) * Number(faces) + Number(bonus) };
+    },
+  }),
+};

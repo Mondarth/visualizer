@@ -4,8 +4,9 @@ import { nestedId } from '@module/model/compose';
 import type { MachineDefinition } from '@module/model/definition';
 import { concentration2024 } from '@module/model/definitions/hold-person-2024';
 import { CONCENTRATION_DC } from '@module/model/definitions/formulas-5e';
+import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
 import { formulaOf } from '@module/model/formulas';
-import { vocabularyOf } from '@module/model/vocabulary';
+import { budgetIn, vocabularyOf } from '@module/model/vocabulary';
 import { describeFormula } from '@module/diagram/describe-formula';
 import type { ConcentrationFinding } from './concentration';
 import type { DamageFinding, EffectsFinding, Finding, OutcomeFinding, Reason } from './compare';
@@ -142,6 +143,7 @@ function describeConcentration(finding: ConcentrationFinding, words: Words): str
 function describeSides(finding: Finding, words: Words): string[] {
   switch (finding.step) {
     case 'damage':
+    case 'healing':
       return describeDamage(finding, words);
     case 'effects':
       return describeEffects(finding, words);
@@ -165,7 +167,12 @@ export function describeFinding(finding: Finding, words: Words): Mark['lines'][n
   const reasons: string[] = finding.reasons;
   const spared: string[] = SPARED;
   const sides = describeSides(finding, words);
-  const why = reasons.filter(reason => !spared.includes(reason)).map(reason => text(`${PREFIX}.Reason.${reason}`));
+  const house = 'house' in finding ? finding.house : undefined;
+  const cost = house && (budgetIn(dnd5e2024, house.cost)?.label ?? house.cost);
+  const data = house && { set: text(house.set), cost: text(cost ?? '') };
+  const why = reasons
+    .filter(reason => !spared.includes(reason))
+    .map(reason => text(`${PREFIX}.Reason.${reason}`, data));
   if (result === 'differs') why.push(text(`${PREFIX}.NoReason`));
   if (result === 'unknown') why.unshift(text(`${PREFIX}.Unknown`));
   return { label: text(`${PREFIX}.Step.${step}`, { name: nameOf(target) }), value: [...sides, ...why].join(' · ') };
