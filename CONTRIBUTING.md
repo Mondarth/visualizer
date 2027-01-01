@@ -9,6 +9,17 @@ pnpm install   # also installs the git hooks (husky)
 
 The Node.js version is in `.nvmrc`, and the pnpm version is pinned by `packageManager` in `package.json`. The module source is TypeScript only.
 
+The repository is a workspace of packages:
+
+| Folder                | Holds                                                                    |
+| --------------------- | ------------------------------------------------------------------------ |
+| `packages/visualizer` | The module: its manifest, source, tests, and the scripts that package it |
+| `packages/release`    | What lets semantic-release release each package by itself                |
+| `docs`                | The documentation                                                        |
+| The root              | Tools and settings that all packages share                               |
+
+Run the commands in the root. `pnpm build`, `pnpm test` and the like then run in each package that has them. To run one in a single package, name it, such as `pnpm --filter @mondarth/visualizer test`.
+
 ## Workflow
 
 1. Create a short-lived branch from **`dev`**, named for the change: `feat/...`, `fix/...`, `docs/...`.
@@ -28,7 +39,7 @@ set up the GitHub repository for them.
 | `pnpm run eslint`        | Lints the whole repository (Prettier formatting is reported by ESLint) |
 | `pnpm test`              | Runs the unit tests                                                    |
 | `pnpm run test:coverage` | Runs the unit tests and enforces the coverage thresholds               |
-| `pnpm build`             | Builds the bundle and type declarations into `dist/`                   |
+| `pnpm build`             | Builds the bundle and type declarations into its `dist/`               |
 | `pnpm docs:guide:build`  | Builds the documentation, in Docker                                    |
 
 Every bug fix needs a regression test: write the failing test first, then the fix.
@@ -85,7 +96,7 @@ to `main` and merge it, with a merge commit, once **CI passed** and **E2E passed
 
 1. The push to `main` runs the **Release** workflow, which first runs the whole of Dev CI.
 2. When CI passes, [semantic-release](https://semantic-release.gitbook.io/) reads the commits since the last `v*` tag
-   and decides the next version: `fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major, and a runtime
+   that change the module, `packages/visualizer`, and decides the next version: `fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major, and a runtime
    dependency's bump, `build(deps)`, → patch. Other types (`docs`, `test`, `ci`, `build(deps-dev)`, …) do not trigger a release. Versions start from `0.0.0`: on its first run the workflow tags
    the repository's first commit `v0.0.0`, so the first `feat` is released as `0.1.0`. (A `fix` before any `feat`
    would be `0.0.1`, and a breaking change moves to `1.0.0`.)
@@ -95,9 +106,9 @@ to `main` and merge it, with a merge commit, once **CI passed** and **E2E passed
    let the token put a tag on a commit with older workflow files. To count from the first commit all the same, push the
    tag yourself before the first release: `git tag v0.0.0 <first commit> && git push origin v0.0.0`.
 
-3. `scripts/release/package.ts` stamps the version into `module.json`, builds from a clean `dist/` and
-   creates `releases/module-v<version>.zip`.
-4. `CHANGELOG.md` and `module.json` are committed back to `main` as `chore(release): <version>`, the
+3. `packages/visualizer/scripts/release/package.ts` stamps the version into the module's `module.json`, builds from a clean `dist/` and
+   creates `releases/module-v<version>.zip`, both in `packages/visualizer`.
+4. The module's `CHANGELOG.md` and `module.json` are committed back to `main` as `chore(release): <version>`, the
    commit is tagged, and a GitHub release is published with the zip and `module.json` attached.
 5. The documentation is rebuilt and deployed, and `dev` is fast-forwarded to the release commit (or, if `dev` has moved
    on, a pull request from `main` to `dev` is opened; merge it with a merge commit).
@@ -105,15 +116,15 @@ to `main` and merge it, with a merge commit, once **CI passed** and **E2E passed
 The workflow pushes to the protected branches as a GitHub App, whose credentials are the `RELEASE_APP_CLIENT_ID`
 variable and the `RELEASE_APP_PRIVATE_KEY` secret.
 
-Foundry installs and updates the module from the stable manifest URL
-`https://github.com/Mondarth/visualizer/releases/latest/download/module.json`.
+Foundry installs and updates the module from the manifest on `main`, which each release updates. Its address is
+`https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json`.
 
 To try the packaging step locally, run `node scripts/release/package.ts <version>` and then discard the changes it makes
-to `module.json`.
+to `packages/visualizer/module.json`.
 
 ## End-to-end tests
 
-The Playwright tests in `tests/e2e` run against a real Foundry VTT server and are meant to run in CI (the **E2E**
+The Playwright tests in `packages/visualizer/tests/e2e` run against a real Foundry VTT server and are meant to run in CI (the **E2E**
 workflow, on pull requests to `main`, which are the release pull requests from `dev`, and on manual dispatch). The workflow needs four repository secrets:
 `FOUNDRY_USERNAME`, `FOUNDRY_PASSWORD`, `FOUNDRY_LICENSE_KEY` and `FOUNDRY_ADMIN_KEY`.
 
@@ -133,9 +144,9 @@ pnpm run e2e:server:stop
 ```
 
 The first test run accepts the licence agreement, creates and launches a world, enables the module and creates a
-player user. Delete `tests/e2e/.data` to start again from nothing.
+player user. Delete `packages/visualizer/tests/e2e/.data` to start again from nothing.
 Tests run with Foundry's canvas turned off: without a GPU, as in CI, it is drawn in software, which is very slow. A test
-that needs the canvas goes in `tests/e2e/specs/canvas`, which only the projects `chromium-canvas`, `firefox-canvas` and
+that needs the canvas goes in `packages/visualizer/tests/e2e/specs/canvas`, which only the projects `chromium-canvas`, `firefox-canvas` and
 `webkit-canvas` run. Write a test there only for what cannot be tested without the canvas. There are none yet; the first
 also needs a job of its own in `.github/workflows/e2e.yml`, so that the others do not wait for it.
 
@@ -149,7 +160,7 @@ create as root, and runs Foundry VTT as you, so that it can write to them; other
 server left running, so a hung one is not reused.
 
 Every test fails on an unexpected `console.error` or uncaught exception in the browser. Accepted messages go in the
-allowlist in `tests/e2e/support/fixtures.ts`, each with a comment explaining it.
+allowlist in `packages/visualizer/tests/e2e/support/fixtures.ts`, each with a comment explaining it.
 
 ## AI Disclosure
 

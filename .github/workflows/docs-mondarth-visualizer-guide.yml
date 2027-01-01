@@ -3,7 +3,7 @@
 # shown, unless it is given --force.
 #
 # Mondarth Visualizer, published to this repository's GitHub Pages: its current documentation, not versioned.
-# Published when a push to main changes it, or the package it documents (module.json), or by hand
+# Published when a push to main changes it, or the package it documents (packages/visualizer/module.json), or by hand
 # (Actions > Docs: Mondarth Visualizer > Run workflow). Pull requests that change the set build it.
 #
 # Settings > Pages > Source must be GitHub Actions, and the github-pages environment must allow main
@@ -19,7 +19,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'module.json'
+      - 'packages/visualizer/module.json'
       - '.github/workflows/docs-mondarth-visualizer-guide.yml'
   workflow_call:
     inputs:
@@ -92,7 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Build the documentation
         run: |
-          version="$(node -p "require('./module.json').version")"
+          version="$(node -p "require('./packages/visualizer/module.json').version")"
           DOCS_VERSION="${version}" DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html
       - uses: actions/configure-pages@v6
       # A re-run deploys an artifact of its own: GitHub Pages names a deployment after its commit.

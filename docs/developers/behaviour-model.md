@@ -1,6 +1,6 @@
 # The behaviour model
 
-How the module describes what an activity does, and how it follows one in play. The model is in `src/module/model`.
+How the module describes what an activity does, and how it follows one in play. The model is in `packages/visualizer/src/module/model`.
 **Show State Diagram**, in the menus of a dnd5e item, draws the item's activities from it. Following play is
 designed, but not built yet.
 
@@ -34,13 +34,13 @@ translation, so a definition does not change with the modules installed.
 ### The vocabulary
 
 A definition refers to budgets, resources, events, their properties and rolls by ID. What those mean is in a `Vocabulary`
-(`src/module/model/vocabulary.ts`), which the definition names as its `ruleset`. The one for 5e is in `definitions/vocabulary-5e.ts`, for both
+(`packages/visualizer/src/module/model/vocabulary.ts`), which the definition names as its `ruleset`. The one for 5e is in `definitions/vocabulary-5e.ts`, for both
 editions. It gives each ID its label, and says for example that the activation `bonus` takes one of the budget `bonusAction`. The diagram's words,
 `factsAt` and the turn all read it, so such a thing is written down once.
 
 - `validateDefinitions` reports whatever a definition names that its vocabulary does not have.
-- `registerVocabulary` adds one for another game. The tests do so with a made-up game (`tests/unit/mocks/three-actions.ts`), to make sure
-  that the model, the engine and the diagrams know no particular one. A change that only works for 5e belongs in its vocabulary, or in `src/module/dnd5e`.
+- `registerVocabulary` adds one for another game. The tests do so with a made-up game (`packages/visualizer/tests/unit/mocks/three-actions.ts`), to make sure
+  that the model, the engine and the diagrams know no particular one. A change that only works for 5e belongs in its vocabulary, or in `packages/visualizer/src/module/dnd5e`.
 - What dnd5e defines itself, such as conditions and damage types, is not repeated.
 
 ### What cannot be translated
@@ -158,7 +158,7 @@ kill.
 
 ## Naming what happens
 
-The event catalogue (`src/module/events`) turns what Foundry, dnd5e and midi-qol signal into events in the game's terms, such as
+The event catalogue (`packages/visualizer/src/module/events`) turns what Foundry, dnd5e and midi-qol signal into events in the game's terms, such as
 `roll.attack`. It is the first part of [](./event-driven-design.md). Charts follow these events, which are also written to the
 console while `CONFIG.debug.hooks` is on.
 
@@ -195,7 +195,7 @@ without a DC, or an attack that hit only some of its targets.
 
 ## Running a chart
 
-The engine (`src/module/engine`) runs any `MachineDefinition` by following observed events. It never acts on the game, and knows
+The engine (`packages/visualizer/src/module/engine`) runs any `MachineDefinition` by following observed events. It never acts on the game, and knows
 nothing of Foundry. The [live view](#bm-following-play) uses it for whatever is being used, and for the turn itself.
 
 - `startRun` begins a machine for given actors, and `advance` lets it follow one event. Both are pure functions, and a `Run` is plain
@@ -226,7 +226,7 @@ sources ──reports──▶ channel ──▶ recorder ──▶ store ──
 ```
 
 Source
-: Observes play in one particular way and reports it in this module's own terms (`src/module/live/record.ts`). Each client
+: Observes play in one particular way and reports it in this module's own terms (`packages/visualizer/src/module/live/record.ts`). Each client
   runs the sources, and reports only what its own user did.
 
 Channel
@@ -239,11 +239,11 @@ Store
 : Holds the record where every client can read it: the flag `flags.mondarth-visualizer.record` of the combat. It covers the
   last two rounds, and is deleted with the combat.
 
-Views read the record and nothing else. `followTurn` (`src/module/live/follow-turn.ts`) works out the state of a turn from
-it, by letting the engine follow what was done on the chart of the turn, with a least and most for whatever is uncertain. The interfaces are in `src/module/live/ports.ts`, and `src/index.ts` puts the parts together.
+Views read the record and nothing else. `followTurn` (`packages/visualizer/src/module/live/follow-turn.ts`) works out the state of a turn from
+it, by letting the engine follow what was done on the chart of the turn, with a least and most for whatever is uncertain. The interfaces are in `packages/visualizer/src/module/live/ports.ts`, and `packages/visualizer/src/index.ts` puts the parts together.
 
-**Other modules are optional.** `src/module/live/sources.ts` is the only place that knows of them all. dnd5e's chat cards
-are read completely without them; an adapter in a folder of its own, such as `src/module/midi-qol`, adds or corrects what a
+**Other modules are optional.** `packages/visualizer/src/module/live/sources.ts` is the only place that knows of them all. dnd5e's chat cards
+are read completely without them; an adapter in a folder of its own, such as `packages/visualizer/src/module/midi-qol`, adds or corrects what a
 module changes about them. When this module comes to do itself what another does now, it becomes one more source.
 
 | What                              | dnd5e and core                               | Optional modules                                      |
@@ -257,12 +257,12 @@ module changes about them. When this module comes to do itself what another does
 
 **What is being used is drawn inside the turn.** A recorded use names its activity, and `waitsFor` says what has to happen
 for it to go on; without that, it is over. `followTurn` finds the state that the latest use is carried out in,
-`translateActivity` makes the activity's machines, and `nestMachines` (`src/module/model/compose.ts`) puts them in that state.
+`translateActivity` makes the activity's machines, and `nestMachines` (`packages/visualizer/src/module/model/compose.ts`) puts them in that state.
 `runStanding` finds their active nodes from a run of them, described next. Without one, as while no GM is connected,
 `activityStanding` infers them from `waitsFor`. All but the translation are pure functions, so another view, such
 as one that switches to whatever is running, can use them as they are.
 
-**What is being used is run as a chart.** On the active GM's client, `Watcher` (`src/module/live/watcher.ts`) begins the charts of each
+**What is being used is run as a chart.** On the active GM's client, `Watcher` (`packages/visualizer/src/module/live/watcher.ts`) begins the charts of each
 activity as it is used, lets them follow the events of the catalogue, and records where they stand. The record keeps the latest run
 of each actor, and with `keepRun` up to 20 before it that something still lasts of (`lastingOf`): an effect, or Concentration. A few things to know about it:
 
@@ -283,7 +283,7 @@ of each actor, and with `keepRun` up to 20 before it that something still lasts 
 - **Outside combat** it works the same. An actor that takes no part in a started combat has its uses and runs recorded in the setting
   `mondarth-visualizer.outsideCombat` of the world, in a record like that of a combat, with everything done in the one turn `NO_TURN`.
   Only the latest use of each of the last 20 actors is kept. The window draws the activity alone, with `standAlone`. What the GM allows
-  (`src/module/outside/rules.ts`) is applied as the GM's client records a use. One that is not allowed is recorded with `refused`, as it is
+  (`packages/visualizer/src/module/outside/rules.ts`) is applied as the GM's client records a use. One that is not allowed is recorded with `refused`, as it is
   still the latest of its actor, and not shown. The basic choice and general exceptions are in the setting
   `mondarth-visualizer.outsideRules`, the exception for a single item in the flag `outsideCombat` of the item, and what was spent of a
   limit in the record. A reset starts another `grant`, so that a player's client never has to be trusted with one.
@@ -292,15 +292,15 @@ of each actor, and with `keepRun` up to 20 before it that something still lasts 
 (`feature`) or something else (`needs`, a `Capability`). `capabilitiesOf` finds the latter on the actor. They decide only what
 is shown: what an attack was made with is found by the rules alone, and `TurnState.accessible` includes whatever was seen to be used.
 
-**A Multiattack is a plan, not a number.** `readMultiattack` (`src/module/dnd5e/read-multiattack.ts`) turns the description
+**A Multiattack is a plan, not a number.** `readMultiattack` (`packages/visualizer/src/module/dnd5e/read-multiattack.ts`) turns the description
 into a `MultiattackPlan`: routines of pools of attacks, and replacements that cost one or more of them. `followedMultiattack`
 (`definitions/followed-multiattack.ts`) makes the transitions that following it takes, one for each way to use up a part, and the engine keeps every
 explanation that fits. The uses it explains are paid for by one Action. `multiattackMachine` draws it, inside the state of the Attack action, once
 `TurnState.multiattackEngaged` says that it is being carried out. `multiattackChart` puts the same into a chart of its own, which the item's window
 shows, as dnd5e's activity for it says no more than that it is used.
 
-**What matters to a state is read from the machine.** `factsAt` (`src/module/model/facts.ts`) collects what a state's
-transitions depend on and change, and `readFact` (`src/module/dnd5e/read-fact.ts`) says how that stands. A new guard therefore
+**What matters to a state is read from the machine.** `factsAt` (`packages/visualizer/src/module/model/facts.ts`) collects what a state's
+transitions depend on and change, and `readFact` (`packages/visualizer/src/module/dnd5e/read-fact.ts`) says how that stands. A new guard therefore
 needs a case in `readFact` only if it reads something new.
 
 Hooks around rolls and damage run only on the client that made them, so what is known only there must be reported to reach
@@ -309,14 +309,14 @@ used yet.
 
 ## Who may see it
 
-`src/module/access/access.ts` alone decides who may see something: whoever is an Observer or Owner of the actor or item, or
+`packages/visualizer/src/module/access/access.ts` alone decides who may see something: whoever is an Observer or Owner of the actor or item, or
 is listed in its `flags.mondarth-visualizer.viewers`, or in that of the actor it belongs to. Every view must ask `canView`,
 above all one that chooses by itself what to show. It is about what is shown, not a secret: the flags, like all of an
 actor's data and chat, reach every client.
 
 ## Translating dnd5e
 
-`src/module/dnd5e` is the only place that reads dnd5e's documents. `translateActivity` returns the machines of one
+`packages/visualizer/src/module/dnd5e` is the only place that reads dnd5e's documents. `translateActivity` returns the machines of one
 activity: the source's, each target's, one for each effect, and concentration. It describes attack, damage, heal, save and
 utility activities. What the others do, such as summoning, exists only as dnd5e's code, and is shown as opaque.
 

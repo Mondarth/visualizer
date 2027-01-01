@@ -6,7 +6,7 @@
   "author": "Ulenar of Mondarth",
   "source": "https://github.com/Mondarth/visualizer",
   "version": {
-    "from": "module.json"
+    "from": "packages/visualizer/module.json"
   },
   "substitutions": {
     "HMR": "{abbr}`HMR (Hot Module Reload)`",

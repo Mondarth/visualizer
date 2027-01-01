@@ -20,9 +20,10 @@ import type { Vocabulary } from '@module/model/vocabulary';
 import { registerVocabulary } from '@module/model/vocabulary';
 import { english } from '../mocks/dnd5e';
 
+/** The module's package. */
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const read = (file: string): string => readFileSync(path.join(ROOT, file), 'utf8');
-const PAGE = read('docs/developers/schemas.md');
+const PAGE = read('../../docs/developers/schemas.md');
 
 /** The files whose types the page describes, with those it leaves out on purpose. */
 const FILES: Record<string, string[]> = {

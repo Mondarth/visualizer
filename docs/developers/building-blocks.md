@@ -197,7 +197,7 @@ A **game system** is a package of the four blocks, and an adapter where Foundry 
 | Part | For 5e | For another system |
 | --- | --- | --- |
 | **Blocks** | D&D 2024, as data | Its own, as data |
-| **Adapter** | `src/module/dnd5e`: turns dnd5e's documents, rolls and hooks into named values and events | One for that system's package. The only part that needs code |
+| **Adapter** | `packages/visualizer/src/module/dnd5e`: turns dnd5e's documents, rolls and hooks into named values and events | One for that system's package. The only part that needs code |
 | **Engine, display, editor, comparison** | Shared | The same, unchanged |
 
 D&D 2014 is the mildest case: a second package of blocks with the same adapter.
@@ -211,7 +211,7 @@ D&D 2014 is the mildest case: a second package of blocks with the same adapter.
 | `turn-state.ts`, `follow-turn.ts` | Read their budgets from the vocabulary, but only from that of 5e |
 | `watcher.ts` | Which events belong to which step of an activity |
 | `compare.ts` | The order of resistance, vulnerability and saves |
-| `src/index.ts` | Does nothing unless the system is dnd5e |
+| `packages/visualizer/src/index.ts` | Does nothing unless the system is dnd5e |
 
 General events stay in the engine: turns, movement, effects, time, and one machine telling another. Everything else belongs to a system.
 
@@ -291,7 +291,7 @@ A turn that the game system does not allow still shows. An attack that nothing e
 
 ### What changed
 
-The engine has all three, for any chart (see [](schemas.md)), and `followTurn` (`src/module/live/follow-turn.ts`) works out a turn with them. It comes to the same
+The engine has all three, for any chart (see [](schemas.md)), and `followTurn` (`packages/visualizer/src/module/live/follow-turn.ts`) works out a turn with them. It comes to the same
 as the code before it, but for these, which are intended:
 
 | Where | The code before | The engine |
@@ -334,7 +334,7 @@ below replaces something that exists and is worth it without the next, and nothi
 Each is a pull request of its own, and only watches:
 
 1. **Vocabulary**: tables for budgets, activations, values and events, replacing the copies in code and the built-in words of 5e. The small test system
-   begins here. Nothing looks different. **Built**: `src/module/model/vocabulary.ts` has the tables' form, and `definitions/vocabulary-5e.ts` the rows for
+   begins here. Nothing looks different. **Built**: `packages/visualizer/src/module/model/vocabulary.ts` has the tables' form, and `definitions/vocabulary-5e.ts` the rows for
    5e. Questions follow with the rules in step 3.
 2. **Formulas** that are calculated and explain themselves. The DC for Concentration is the first.
 3. **Rules**: the attack grants, their modifiers and the conditional regions of the turn in the new form.

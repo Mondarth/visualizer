@@ -9,7 +9,7 @@
   "files": {
     "docs/.gitignore": "e9aff3f7032a34e4517698b8d8131cd832a54da954630519c436c1fb451b47d5",
     "docs/compose.yaml": "6d3e330138bea14e01b3749a721eff17113752d0a5454caeffc7db8f407c88a2",
-    ".github/workflows/docs-mondarth-visualizer-guide.yml": "47bb652b529dd2efa2b403f683e7c481d97a49dc8e72c68918989c46bc13f6a9"
+    ".github/workflows/docs-mondarth-visualizer-guide.yml": "2e07286212fe1997cb8e094c83ee85580c5403d375ccbecab297afcdc6ae273b"
   },
   "scripts": {
     "docs:guide:build": "pnpm run --if-present docs:guide:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html",

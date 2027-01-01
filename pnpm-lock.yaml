@@ -200,6 +200,9 @@ importers:
       '@mondarth/create-docs':
         specifier: ^1.2.0
         version: 1.2.0
+      '@mondarth/visualizer-release':
+        specifier: workspace:*
+        version: link:packages/release
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -251,9 +254,6 @@ importers:
       cz-conventional-changelog:
         specifier: 6.1.3
         version: 6.1.3(@types/node@26.6.12)(@typescript/typescript6@6.0.2)
-      elkjs:
-        specifier: ^0.12.2
-        version: 0.12.2
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
@@ -323,6 +323,24 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/release:
+    dependencies:
+      '@semantic-release/commit-analyzer':
+        specifier: ^14.0.0
+        version: 14.0.0(@semantic-release/core@1.0.0(supports-color@7.2.0))(supports-color@7.2.0)
+      '@semantic-release/github':
+        specifier: ^13.0.2
+        version: 13.0.2(@semantic-release/core@1.0.0(supports-color@7.2.0))(supports-color@7.2.0)
+      '@semantic-release/release-notes-generator':
+        specifier: ^15.0.1
+        version: 15.0.1(@semantic-release/core@1.0.0(supports-color@7.2.0))(supports-color@7.2.0)
+
+  packages/visualizer:
+    devDependencies:
+      elkjs:
+        specifier: ^0.12.2
+        version: 0.12.2
 
 packages:
 

@@ -69,7 +69,7 @@ jobs:
       - uses: ./.github/actions/setup
       # svelte-check warns (and so fails) when the project has no components at all, so only run it once one exists.
       - name: Run svelte-check
-        if: ${{ hashFiles('src/**/*.svelte') != '' }}
+        if: ${{ hashFiles('packages/*/src/**/*.svelte') != '' }}
         run: pnpm run svelte-check
 
   test:
@@ -78,14 +78,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      # Fails when coverage drops below the thresholds in vite.config.ts.
+      # Fails when coverage drops below the thresholds in each package's vite.config.ts.
       - run: pnpm run test:coverage
       # Without a CODECOV_TOKEN secret the upload is skipped and CI still passes.
       - name: Upload coverage to Codecov
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
-          files: coverage/lcov.info
+          files: packages/visualizer/coverage/lcov.info,packages/release/coverage/lcov.info
           flags: unit
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
@@ -94,7 +94,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: coverage/
+          path: packages/*/coverage/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -110,8 +110,8 @@ jobs:
         with:
           name: module-bundle
           path: |
-            dist/
-            module.json
+            packages/visualizer/dist/
+            packages/visualizer/module.json
           if-no-files-found: error
           retention-days: 7
 
