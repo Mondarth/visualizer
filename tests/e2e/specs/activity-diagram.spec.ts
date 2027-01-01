@@ -82,3 +82,28 @@ test("the diagram opens from the item's menu on a character sheet, and fits a sm
     });
   }
 });
+
+test('the diagram of a Multiattack shows what it allows, without a combat', async ({ page }, testInfo) => {
+  await joinAs(page, USERS.gm);
+  const open = (actor: string): Promise<void> =>
+    page.evaluate(async wanted => {
+      const pack = game.packs.get('dnd5e.actors24');
+      const entry = (await pack?.getIndex())?.find(({ name }) => name === wanted);
+      const source = entry && (await pack?.getDocument(entry._id));
+      const sheet = source instanceof Actor ? source.items.getName('Multiattack')?.sheet : undefined;
+      if (!(sheet instanceof foundry.applications.api.ApplicationV2)) throw new Error(`No Multiattack of ${wanted}`);
+      await sheet.render({ force: true });
+    }, actor);
+
+  await open('Black Bear');
+  await page.getByRole('button', { name: 'Toggle Controls' }).last().click();
+  await page.getByText('Show State Diagram').click();
+
+  const diagram = page.locator('[id^="mondarth-visualizer-activity-"]');
+  await expect(diagram.getByRole('img', { name: 'Multiattack', exact: true })).toBeVisible();
+  for (const label of ['Rend', '2 left', '1 left']) {
+    await expect(diagram.getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(diagram.getByText('could not be read')).toHaveCount(0);
+  await testInfo.attach('multiattack', { body: await diagram.screenshot(), contentType: 'image/png' });
+});

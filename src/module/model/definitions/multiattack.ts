@@ -1,11 +1,35 @@
 import type { Localize } from '@module/lib/localize';
 import type { Expression, MachineDefinition, MachineNode, Transition } from '../definition';
 import type { MultiattackItem, MultiattackPlan, Pool, Progress, Routine } from '../multiattack';
+import { canAct } from './conditions';
 
 /** The state that a Multiattack is carried out in, inside that of the Attack action. */
 export const MULTIATTACK = 'action.multiattack';
 
 const LANG = 'MONDARTH-VISUALIZER.Turn';
+
+/** Whether what is used is the Multiattack itself. */
+export const isMultiattack: Expression = {
+  op: 'compare',
+  left: { event: 'identifier' },
+  is: '=',
+  right: { value: 'multiattack' },
+};
+
+/**
+ * How a Multiattack begins, which pays for all of its attacks at once.
+ * @param from - The state it begins in
+ * @param to - The state it is carried out in
+ * @returns The transition, but for its ID
+ */
+export const beginMultiattack = (from: string, to: string): Omit<Transition, 'id'> => ({
+  from,
+  to,
+  trigger: { event: 'activity.use', role: 'self' },
+  guard: { op: 'all', of: [canAct, isMultiattack] },
+  operations: [{ do: 'spend', role: 'self', resource: 'turn.actions', amount: { value: 1 } }],
+  provenance: { origin: 'rules', ref: 'XMM, Multiattack' },
+});
 
 const routineId = (routine: number): string => `${MULTIATTACK}.${routine}`;
 
@@ -116,11 +140,13 @@ function poolRegion(
  * What goes on in the Attack action while a Multiattack is carried out.
  * @param plan - What the Multiattack allows
  * @param text - Provides localized text
- * @returns The nodes and transitions, to go into the state of the Attack action
+ * @param around - The state to put it in. `null` for none, in a chart of its own
+ * @returns The nodes and transitions, to go into that state
  */
 export function multiattackMachine(
   plan: MultiattackPlan,
   text: Localize,
+  around: string | null = 'action.attacking',
 ): Pick<MachineDefinition, 'nodes' | 'transitions'> {
   const choice = plan.routines.length > 1;
   const parts = plan.routines.map((routine, number) => {
@@ -129,7 +155,7 @@ export function multiattackMachine(
     const label = text(`${LANG}.Routine`, { number: `${number + 1}` });
     return {
       nodes: [
-        ...(choice ? [{ id: parent, type: 'state', label, parent: MULTIATTACK } satisfies MachineNode] : []),
+        ...(choice ? [{ id: parent, type: 'parallel', label, parent: MULTIATTACK } satisfies MachineNode] : []),
         ...regions.flatMap(({ nodes }) => nodes),
       ],
       transitions: [
@@ -142,9 +168,10 @@ export function multiattackMachine(
     nodes: [
       {
         id: MULTIATTACK,
-        type: 'state',
+        // The parts of the only routine there is are directly in it.
+        type: choice ? 'state' : 'parallel',
         label: text('MONDARTH-VISUALIZER.Grant.multiattack'),
-        parent: 'action.attacking',
+        ...(around !== null && { parent: around }),
       },
       ...(choice
         ? [{ id: `${MULTIATTACK}.initial`, type: 'initial', label: '', parent: MULTIATTACK } satisfies MachineNode]
@@ -152,6 +179,38 @@ export function multiattackMachine(
       ...parts.flatMap(({ nodes }) => nodes),
     ],
     transitions: parts.flatMap(({ transitions }) => transitions),
+  };
+}
+
+/**
+ * The chart of a Multiattack by itself. What goes on in it is the same as in the chart of the turn.
+ * @param plan - What the Multiattack allows
+ * @param text - Provides localized text
+ * @returns The machine
+ */
+export function multiattackChart(plan: MultiattackPlan, text: Localize): MachineDefinition {
+  const { nodes, transitions } = multiattackMachine(plan, text, null);
+  return {
+    id: 'multiattack-2024',
+    label: text('MONDARTH-VISUALIZER.Grant.multiattack'),
+    kind: 'lifecycle',
+    ruleset: '2024',
+    roles: ['self'],
+    provenance: { origin: 'rules', ref: 'XMM, Multiattack' },
+    nodes: [
+      { id: 'initial', type: 'initial', label: '' },
+      { id: 'available', type: 'state', label: text(`${LANG}.Available`) },
+      ...nodes,
+      { id: 'over', type: 'final', label: '' },
+    ],
+    transitions: [
+      { id: 'begin', from: 'initial', to: 'available' },
+      { id: 'use', ...beginMultiattack('available', MULTIATTACK) },
+      // Its states count what is left. The sum of them matters to the Attack action alone.
+      ...transitions.map(({ operations: _ofTheAttackAction, ...transition }): Transition => transition),
+      // What is left of it then is lost.
+      { id: 'end', from: MULTIATTACK, to: 'over', trigger: { event: 'turn.end', role: 'self' } },
+    ],
   };
 }
 

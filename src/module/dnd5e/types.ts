@@ -54,6 +54,8 @@ export interface Dnd5eItem {
   type?: string;
   name: string;
   img?: string;
+  /** Whoever has it. Nobody, in a compendium or the sidebar. */
+  actor?: { items: Iterable<Dnd5eActorItem> } | null;
   /** `cachedFor` is on a spell that another item's activity casts. */
   flags?: { dnd5e?: { cachedFor?: string } };
   system: {
@@ -63,6 +65,7 @@ export interface Dnd5eItem {
     activities?: Iterable<Dnd5eActivity> & { size: number };
     source?: { rules?: string };
     identifier?: string;
+    description?: { value?: string };
     /** On weapons. */
     attackType?: string | null;
     mastery?: string;
@@ -71,14 +74,24 @@ export interface Dnd5eItem {
 }
 
 /**
+ * Tell whether an item is a Multiattack. What it allows is in its description alone.
+ * @param item - The item
+ * @param item.system - Its data
+ * @param item.system.identifier - What dnd5e calls it, whatever its name
+ * @returns Whether it is
+ */
+export const isMultiattackItem = ({ system }: { system: { identifier?: string } }): boolean =>
+  system.identifier === 'multiattack';
+
+/**
  * View a document as a dnd5e item.
  * @param document - Any document
- * @returns The same document, or `undefined` if it is not an item with activities
+ * @returns The same document, or `undefined` if it is not an item with activities or a Multiattack, which needs none
  */
 export function asDnd5eItem(document: unknown): Dnd5eItem | undefined {
   if (!(document instanceof Item)) return undefined;
   const candidate = document as unknown as Dnd5eItem;
-  return (candidate.system.activities?.size ?? 0) > 0 ? candidate : undefined;
+  return (candidate.system.activities?.size ?? 0) > 0 || isMultiattackItem(candidate) ? candidate : undefined;
 }
 
 /** The message types that show something being used are `usage`, for its card, and `attack`, for a roll. */
@@ -142,31 +155,34 @@ export interface Dnd5eDamageTrait {
   custom?: string;
 }
 
+/** What is read of an actor's items. */
+export interface Dnd5eActorItem {
+  id?: string;
+  name?: string;
+  flags?: { dnd5e?: { cachedFor?: string } };
+  type?: string;
+  system: {
+    identifier?: string;
+    description?: { value?: string };
+    activities?: Iterable<{ activation?: { type: string | null } }>;
+    /** On weapons, as are those that follow. */
+    attackType?: string | null;
+    /** The masteries the actor can use with it. Nothing, if it has not mastered it. */
+    masteryOptions?: readonly { value: string }[] | null;
+    properties?: ReadonlySet<string>;
+    quantity?: number;
+    /** On spells, as are those that follow. 0 for a cantrip. */
+    level?: number;
+    /** How it is cast, such as `spell` or `pact` for the ways that spend slots. */
+    method?: string;
+    /** 0 while it is not prepared. */
+    prepared?: number;
+  };
+}
+
 export interface Dnd5eActor {
   uuid: string;
-  items: Iterable<{
-    id?: string;
-    name?: string;
-    flags?: { dnd5e?: { cachedFor?: string } };
-    type?: string;
-    system: {
-      identifier?: string;
-      description?: { value?: string };
-      activities?: Iterable<{ activation?: { type: string | null } }>;
-      /** On weapons, as are those that follow. */
-      attackType?: string | null;
-      /** The masteries the actor can use with it. Nothing, if it has not mastered it. */
-      masteryOptions?: readonly { value: string }[] | null;
-      properties?: ReadonlySet<string>;
-      quantity?: number;
-      /** On spells, as are those that follow. 0 for a cantrip. */
-      level?: number;
-      /** How it is cast, such as `spell` or `pact` for the ways that spend slots. */
-      method?: string;
-      /** 0 while it is not prepared. */
-      prepared?: number;
-    };
-  }>;
+  items: Iterable<Dnd5eActorItem>;
   statuses?: ReadonlySet<string>;
   getRollData?: () => Record<string, unknown>;
   effects: Iterable<{
