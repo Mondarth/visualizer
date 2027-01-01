@@ -176,7 +176,7 @@ describe('Concentration', () => {
   });
 });
 
-test('name the house rule that explains healing', () => {
+test('name the change set that explains healing', () => {
   const healing = damage({
     step: 'healing',
     expected: 7,
@@ -188,9 +188,9 @@ test('name the house rule that explains healing', () => {
     house: { set: 'Potions', formula: '@healing.most', cost: 'action', paid: true },
   });
   expect(at([healing], 'saved.apply')?.lines).toEqual([
-    { label: 'Bear, healing', value: 'expected 7 · applied 10 · house rule: Potions' },
+    { label: 'Bear, healing', value: 'expected 7 · applied 10 · change set: Potions' },
   ]);
   expect(said({ ...healing, result: 'unknown', reasons: ['houseRuleUnpaid'] })).toBe(
-    'expected 7 · applied 10 · cannot be told for certain · fits the house rule “Potions” if it was used with: Action',
+    'expected 7 · applied 10 · cannot be told for certain · fits the change set “Potions” if it was used with: Action',
   );
 });

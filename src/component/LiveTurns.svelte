@@ -18,7 +18,7 @@
     live: { read: () => LiveView };
     preferences: PreferenceStore;
     differences: Pick<DifferencesStore, keyof DifferencesStore>;
-    /** Opens the window to choose house rules in, for a GM. */
+    /** Opens the window to choose change sets in, for a GM. */
     onhouserules?: (() => void) | undefined;
     text: Localize;
   }

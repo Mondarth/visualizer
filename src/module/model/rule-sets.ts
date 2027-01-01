@@ -1,7 +1,7 @@
 import type { Budget } from './definitions/vocabulary-5e';
 
 /*
- * House rules come in sets that a GM turns on and off as a whole. A set holds only what differs from the charts, rules, formulas
+ * Changes come in sets that a GM turns on and off as a whole. A set holds only what differs from the charts, rules, formulas
  * and vocabulary of the game system. It is plain data, whoever made it.
  */
 
@@ -45,7 +45,7 @@ export interface HealingChange {
 /** Something that a set changes. */
 export type RuleChange = AmountChange | UseChange | HealingChange;
 
-/** House rules that belong together. */
+/** Changes to the game system that belong together. */
 export interface RuleSet {
   id: string;
   /** What it is called. Text, or a localization key. */
@@ -59,14 +59,14 @@ export interface RuleSet {
   changes: readonly RuleChange[];
 }
 
-/** How many of a budget there are under house rules, and the set that says so. */
+/** How many of a budget there are under change sets, and the set that says so. */
 export interface ChangedAmount {
   amount: number;
   set: RuleSet;
 }
 
 /**
- * Find how many of each budget there are under house rules.
+ * Find how many of each budget there are under change sets.
  * @param sets - The sets that are on. The first that changes something decides it
  * @returns What they change, by the ID of the budget
  */
@@ -79,13 +79,13 @@ export function amountsUnder(sets: readonly RuleSet[]): Partial<Record<Budget, C
   return found;
 }
 
-/** A way to use an item under house rules, and the set that it comes from. */
+/** A way to use an item under change sets, and the set that it comes from. */
 export interface ChangedUse {
   cost: Budget;
   set: RuleSet;
 }
 
-/** How much an item heals under house rules if it is used in a certain way. */
+/** How much an item heals under change sets if it is used in a certain way. */
 export interface ChangedHealing extends ChangedUse {
   formula: string;
 }
@@ -99,7 +99,7 @@ const firstOfEach = <Change extends ChangedUse>(changes: Change[]): Change[] =>
   changes.filter(({ cost }, index) => changes.findIndex(other => other.cost === cost) === index);
 
 /**
- * Find the ways to use an item that house rules add.
+ * Find the ways to use an item that change sets add.
  * @param sets - The sets that are on. The first that changes something decides it
  * @param item - The identifier of the item
  * @returns The ways
@@ -114,7 +114,7 @@ export const usesUnder = (sets: readonly RuleSet[], item: string): ChangedUse[] 
   );
 
 /**
- * Find how much an item heals under house rules.
+ * Find how much an item heals under change sets.
  * @param sets - The sets that are on. The first that changes something decides it
  * @param item - The identifier of the item
  * @returns What they change, for each way to use it

@@ -29,7 +29,7 @@ beforeEach(async () => {
   vi.stubGlobal('Roll', FakeRoll);
 });
 
-test('a house rule on healing concerns the items it names, and says which use it is for', async () => {
+test('a change set on healing concerns the items it names, and says which use it is for', async () => {
   const change = { set: SET, formula: '@healing.most', cost: 'action' };
   expect(houseHealingOf(drink('action'), potion())).toEqual({ ...change, paid: true });
   expect(houseHealingOf(drink('bonus'), potion())).toEqual({ ...change, paid: false });

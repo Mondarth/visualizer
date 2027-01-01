@@ -155,7 +155,7 @@ test('the turns of a combat show as people play, to a player only for their own 
     // A chart can be hidden from its menu, by this user only, until it is shown again.
     const movement = gmDiagram.locator('[data-node="movement.remaining"]');
     await movement.click({ button: 'right' });
-    await page.getByText('Hide this state chart').click();
+    await page.getByText('Hide this state diagram').click();
     await expect(movement).toHaveCount(0);
     await expect(playerTurns.locator('[data-node="movement.remaining"]')).toHaveCount(1);
     await hero.getByText(/^Hidden states/).click();
@@ -163,7 +163,7 @@ test('the turns of a combat show as people play, to a player only for their own 
     // What is hidden stays hidden after a reload.
     const reaction = hero.locator('[data-chart="reaction"]');
     await reaction.click({ button: 'right' });
-    await page.getByText('Hide this state chart').click();
+    await page.getByText('Hide this state diagram').click();
     await expect(reaction).toHaveCount(0);
     await page.reload();
     await page.waitForFunction(() => typeof game !== 'undefined' && game.ready);

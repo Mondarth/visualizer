@@ -19,7 +19,7 @@ These are not a public interface yet, and still change from version to version. 
 | [Rules](#schema-rules) | `Rule` | `registerRules` | The IDs of questions, capabilities and properties |
 | [Charts](#schema-charts) | `MachineDefinition` | Nothing yet: they are made by code, and checked by `validateDefinitions` | The IDs of events, budgets, resources, properties, rolls and formulas |
 
-The ID of the vocabulary, such as `2024`, is the **ruleset**. Formulas and rules are registered for one, and each chart names its own. Registering
+The ID of the vocabulary, such as `2024`, is called the `ruleset` in the code. Formulas and rules are registered for one, and each chart names its own. Registering
 something that refers to what the vocabulary does not have is refused, with a list of the problems.
 
 A `label` is a localization key. Text that is no key is shown as it is.
@@ -135,7 +135,7 @@ conditions and damage types, is read from dnd5e and not listed.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `id` | text | The ruleset, such as `2024` |
+| `id` | text | Such as `2024`. Charts name it as their `ruleset` |
 | `budgets` | list of `BudgetEntry` | What there is a limited amount of, that comes back by itself |
 | `activations` | list of `ActivationEntry` | What using something takes |
 | `resources` | list of `ResourceEntry` | What is spent, but is not a budget |
@@ -253,7 +253,7 @@ The type is in `formulas.ts`, and the formulas of 5e in `definitions/formulas-5e
 | --- | --- | --- |
 | `id` | text | How charts refer to it, such as `concentration.dc` |
 | `formula` | text | Such as `min(30, max(10, floor(@damage / 2)))` |
-| `provenance` | `Provenance` | Where the rules have it |
+| `provenance` | `Provenance` | Where the game system has it |
 
 A formula can contain:
 
@@ -269,7 +269,7 @@ The result is not known if a value is missing, if there are dice, or if somethin
 
 ## Rules
 
-The types are in `rules.ts`, and the rules of 5e in `definitions/rules-2024.ts`.
+The types are in `rules.ts`, and those for D&D 2024 in `definitions/rules-2024.ts`.
 
 ### `Rule`
 
@@ -283,7 +283,7 @@ The types are in `rules.ts`, and the rules of 5e in `definitions/rules-2024.ts`.
 | `unlockedBy?` | `{ when, answering? }` | An earlier event that it depends on. `when` reads that event. `answering` gives question IDs with the answers that must have applied to it |
 | `optional?` | `{ limit? }` | Whoever has it chooses each time whether to use it. With `limit: "turn"`, once in a turn |
 | `gives` | operands, by question ID | Its answers. They come together |
-| `provenance` | `Provenance` | Where the rules have it |
+| `provenance` | `Provenance` | Where the game system has it |
 
 `ask` answers a question, and tells which rules the answer comes from. If it is not known whether a rule applies, neither is the answer.
 
@@ -384,7 +384,7 @@ A value. It has exactly one of these forms:
 | `event` | | A property of the event |
 | `unlock` | | A property of the earlier event that unlocked this one. Only in rules |
 | `formula` | | A formula, written out |
-| `calculated` | | The ID of a [formula](#schema-formulas) of the ruleset |
+| `calculated` | | The ID of a [formula](#schema-formulas) registered for the same vocabulary |
 
 ### `Expression`
 
@@ -434,7 +434,7 @@ shown.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `origin` | `rules`, `foundry`, `dnd5e`, `midi-qol`, `dae`, `cat`, `chris-premades` or `user` | Where it comes from |
+| `origin` | `rules`, `foundry`, `dnd5e`, `midi-qol`, `dae`, `cat`, `chris-premades` or `user` | Where it comes from. `rules` is the game system as published |
 | `ref` | text | A page, UUID, flag or macro there |
 
 ## Multiattack
@@ -479,9 +479,11 @@ What a monster's Multiattack allows, as read from its description. It is a plan,
 | `name` | text | |
 | `ids` | list of text | The items that stand for it |
 
-## House rules
+(schema-change-sets)=
 
-A set of house rules holds only what differs from the game system. A GM turns it on and off as a whole. The types are in `rule-sets.ts`, and the sets that
+## Change sets
+
+A change set holds only what differs from the game system. A GM turns it on and off as a whole. The types are in `rule-sets.ts`, and the sets that
 come with the module in `definitions/house-rules-5e.ts`.
 
 ### `RuleSet`
@@ -616,7 +618,7 @@ All under `mondarth-visualizer`. Flags and world settings can be read by every c
 | --- | --- |
 | `outsideCombat` | `{ record? }`: the `CombatRecord` of what is done outside combat |
 | `outsideRules` | `OutsideRules`: what the GM allows there |
-| `houseRules` | The IDs of the sets of house rules that are on, the one that decides first |
+| `houseRules` | The IDs of the change sets that are on, the one that decides first |
 | `holdCasting` | Whether long casting times wait for their last turn |
 | `keptCases` | The unexpected results that a GM kept, in their browser. See [](finding-faults.md) |
 | `show`, `focusOnAction`, `doNotFollow`, `trackActivity`, `holdTime`, `hideInaccessible`, `markDifferences`, `hiddenCharts` | What a user chose for the window. See [](../usage.md) |
@@ -661,7 +663,7 @@ In `src/module/live/record.ts`, as are the next four. Only the active GM's clien
 | `attack?` | `{ data, recorded? }` | What rules can read of an attack, and the way it was made, if another module noted that |
 | `waitsFor?` | `Wait` | What has to happen for it to go on. Left out once it is over |
 | `outside?` | `OutsideTraits` | Only outside combat |
-| `refused?` | `true` | The GM's rules for outside combat did not allow it |
+| `refused?` | `true` | What the GM set for outside combat did not allow it |
 
 ### `RecordedSpending`
 

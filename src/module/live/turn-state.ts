@@ -74,7 +74,7 @@ export interface TurnInput {
   casting?: Casting;
   /** What an action begun in an earlier turn took in the latest one, such as casting for a minute. */
   continued?: Budget | undefined;
-  /** How many of a budget there are, where house rules change that. */
+  /** How many of a budget there are, where change sets change that. */
   amounts?: Partial<Record<Budget, number>>;
   /** What another module recorded as spent. */
   recorded: Partial<Record<Budget, number>>;

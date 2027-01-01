@@ -107,7 +107,7 @@ matter to the catalogue:
   as well has to turn that off for the damage it applies, or there would be two.
 - **Nobody may answer.** A save can wait forever, so the chart shows for whom it waits, and the GM can roll it instead.
 
-One check can also set the DC of others. In the 2024 rules, the total of a successful Hide is the DC for finding the hider with
+One check can also set the DC of others. In D&D 2024, the total of a successful Hide is the DC for finding the hider with
 Perception. So a result has to stay readable for as long as the state that it led to.
 
 ### Tying a change to its cause
@@ -138,7 +138,7 @@ flowchart LR
 ```
 
 Signals
-: Thin listeners. They turn hook arguments into plain values and document UUIDs, and know nothing of the rules.
+: Thin listeners. They turn hook arguments into plain values and document UUIDs, and know nothing of the game system.
 
 Event catalogue
 : Combines signals into named events. This replaces reading cards.
@@ -166,7 +166,7 @@ a chart does not change when midi-qol is added or removed.
 Not every operation can be done everywhere. Each performer states what it supports. The editor shows where an
 operation would not work, and in play such a step falls back to a person.
 
-The display stays as it is: the turn, nested activities, hover boxes, hidden charts and access rules.
+The display stays as it is: the turn, nested activities, hover boxes, hidden diagrams, and who may see what.
 
 ### The event catalogue
 
@@ -216,7 +216,7 @@ last known value of everything that a running machine watches.
 
 ### The engine
 
-The engine follows UML's rules, which settle questions we have so far answered case by case:
+The engine works as UML prescribes, which settles questions we have so far answered case by case:
 
 - **One event at a time.** Each is processed completely before the next. Events that arrive meanwhile queue up.
 - **Inner states first.** A nested activity may handle an event before the turn does.
@@ -286,14 +286,14 @@ stored, shared and approved in the same way.
 It is written in the game's terms and never mentions midi-qol, so that it means the same without it. There are two
 kinds, and the editor asks which one is meant:
 
-- **A rule**, such as a house rule or a feature that nobody automates. It applies whoever does the work, also when midi-qol
+- **A change to the game**, such as homebrew, or a feature that nobody automates. It applies whoever does the work, also when midi-qol
   is absent.
 - **A repair** of a fault in another module. It is bound to that module and to the versions that have the fault. Without the module,
   there is nothing to repair, and applying it would introduce a fault instead.
 
 **Finding the fault** comes first, and needs no correction at all:
 
-- The chart shows what the rules lead one to expect, beside what the other module did. The first step where they differ is
+- The chart shows what the game system leads one to expect, beside what the other module did. The first step where they differ is
   marked, with the values on both sides.
 - Each change is shown with its cause as far as that can be known: midi-qol's state, or the CPR feature that acts there. CPR's features
   state at which points they act, so these can be drawn, even though what they do there is code.
@@ -435,11 +435,11 @@ turn. It has the same steps, holds, corrections and undo everywhere. Only what t
 
 | | In combat | Outside combat |
 | --- | --- | --- |
-| Whether something may be used | The turn's Action, Bonus Action and Reaction | The GM's rule, below |
+| Whether something may be used | The turn's Action, Bonus Action and Reaction | What the GM allows, below |
 | Lasting effects | End with turns and rounds | End with world time. Foundry treats passing time as reaching the end of a turn or round there |
-| What is shown | The turn, with the activity inside it | The activity alone, beside the rule that applies |
+| What is shown | The turn, with the activity inside it | The activity alone, beside what the GM allows |
 
-**The GM decides what is allowed**, with one basic rule and exceptions to it:
+**The GM decides what is allowed**, with one basic choice and exceptions to it:
 
 1. **Nothing**: no attacks or spells.
 2. **Switches**: attacks and spells are each turned on or off, at any moment.
@@ -450,7 +450,7 @@ These are guards of a small machine that stands where the turn otherwise does, s
 corrected like any other. In *Watch*, a use that is not allowed is simply not shown. In *Step* and *Run* it is refused before
 anything is spent, and the player is told why.
 
-For now the rules are applied to what is recorded, and the window shows them in words. The machine comes with *Step*.
+For now this is applied to what is recorded, and the window shows it in words. The machine comes with *Step*.
 
 **When combat starts**, running activities continue where they are recorded, and the turn's budgets begin fresh. **When it ends**,
 what lasts of them, such as Concentration, moves to the record outside combat. The rest ends with the combat's own record. An
@@ -549,7 +549,7 @@ Players cannot edit charts by default, not even those of their own characters. A
 for seeing a chart: on one document, or on an actor with everything it has. Being allowed to edit includes being allowed to see.
 
 Being allowed to edit is not being allowed to act: what a player changed is only watched until a GM approves it. So a player and GM
-can work on a chart together, and the GM has the last word. The rule belongs in the same place that decides who may see a
+can work on a chart together, and the GM has the last word. This belongs in the same place that decides who may see a
 chart, so that every view and the editor ask the same question.
 
 ### Safety
@@ -557,7 +557,7 @@ chart, so that every view and the editor ask the same question.
 The editor can refuse, but Foundry lets players change the flags of items they own by other means, such as a macro. If the GM's client ran whatever it found there, any player could act with
 the GM's rights. Therefore:
 
-- Operations come from a fixed list, and code runs only as a macro, never from a flag. Foundry's rules for macros then apply:
+- Operations come from a fixed list, and code runs only as a macro, never from a flag. Foundry's permissions for macros then apply:
   who may write scripts, and which need a GM's approval.
 - Foundry's approval is not enough by itself. A trusted player's macro counts as approved, and could then run on the GM's
   client. The same goes for most macros in an Adventure, as the GM who imports it becomes their author. So ours covers the chart *and* the exact text of its macro, and is asked for again when either changes.
@@ -694,8 +694,8 @@ Each stage is useful by itself, and nothing acts on a game before stage 5.
 7. *Run*, for one kind of roll at a time, each compared with midi-qol in play before it is offered.
 8. *Run* as the usual mode, with charts for the most used features that now need CPR.
 
-Stage 2 also covers the "auto" view, now the choice *Only what is being used*, since the engine knows what is running. The GM's rules for
-[outside combat](#edd-outside-combat) start there, deciding what is shown. From stage 6 they also decide what is allowed. Seeing what affects a roll needs
+Stage 2 also covers the "auto" view, now the choice *Only what is being used*, since the engine knows what is running. What the GM allows
+[outside combat](#edd-outside-combat) starts there, deciding what is shown. From stage 6 it also decides what is allowed. Seeing what affects a roll needs
 the catalogue's roll events, so it fits after stage 2.
 
 ## Decisions

@@ -15,6 +15,32 @@ https://github.com/Mondarth/visualizer/releases/latest/download/module.json
 
 Then enable **Mondarth Visualizer** in your world under **Manage Modules**.
 
+## Words used here
+
+The game system
+: What Foundry runs for your game, here `dnd5e`, with the game as it is published.
+
+Chart
+: What can happen next, and when: the states that something goes through, and the transitions between them. It is the part that a GM will
+  be able to edit.
+
+State diagram
+: The picture of a chart on screen, with the current states coloured while it is followed in play.
+
+Rule
+: One statement of the form *when … then …*, such as *when the weapon has Nick, then the extra attack of Light costs nothing*.
+  Nothing else is called a rule here. In particular, what a published game says as a whole is *the game system*.
+
+Change set
+: Changes that belong together, under one name, and that a GM turns on and off as a whole. They can be to charts, rules, formulas and
+  vocabulary, so a set need not contain a rule. See [](#change-sets). There are two kinds:
+
+  - **Homebrew**: your table plays differently from the game system. Many call these house rules.
+  - **Correction**: this module did not read the game system correctly, and the change puts that right. There are none yet.
+
+Charts, rules, formulas and vocabulary are the four parts that describe a game here: what can happen next, what applies, how much
+it is, and what there is. They cannot be edited yet.
+
 ## State diagrams
 
 Right-click an item that can be used, such as a spell, weapon or feature, on a character's sheet, and choose **Show State
@@ -102,7 +128,7 @@ when they began.
 
 ### Unexpected results
 
-For a GM, the module compares what becomes of each attack, save, damage roll, effect and Concentration with what the rules lead one to expect. That helps to
+For a GM, the module compares what becomes of each attack, save, damage roll, effect and Concentration with what the game system leads one to expect. That helps to
 find out why midi-qol, or another module that automates play, did something odd.
 
 A state where the two differ gets a red outline and a mark, with a number if more than one result differs. Point at it to see both sides for each
@@ -119,7 +145,7 @@ For Concentration, it checks after damage whether a save was asked for, and agai
 and whether its effects ended with it. It allows five seconds for what should happen by itself. If Concentration goes on when it should have ended,
 that is marked only if midi-qol is set to end it, as with dnd5e alone the player does that.
 
-It compares with the game system's own rules, also if house rules are on. If a [house rule](#house-rules) accounts for the whole difference, it names that rule and
+It compares with the game system, also if change sets are on. If a [change set](#change-sets) with homebrew accounts for the whole difference, it names that set and
 marks nothing.
 
 Nothing is corrected, and players do not see any of it.
@@ -158,12 +184,12 @@ A number of Actions
 : Each character has that many Actions, until the GM resets them, for one character or for all. An Extra Attack belongs to the
   same Action. Bonus Actions and Reactions do not count. Deleting the chat card does not give an Action back.
 
-A GM can make exceptions, which go before the rule and do not count towards a number of Actions. Open the state diagram of
+A GM can make exceptions, which go before that choice and do not count towards a number of Actions. Open the state diagram of
 an item, and **Use outside combat** in it. *This item* is about that one item of that actor. *Every item of this kind* is about
 all of them, whoever has them: Mage Armor can be allowed for everybody although spells are not. The Turns window
 lists the latter, and can remove them.
 
-For now the module prevents nothing. **What is not allowed is not shown**, for anybody. The rules apply to every actor that takes
+For now the module prevents nothing. **What is not allowed is not shown**, for anybody. The choice and its exceptions apply to every actor that takes
 no part in a started combat, also if a GM uses it. A change applies to what is used from then on.
 
 (long-casting-times)=
@@ -181,10 +207,10 @@ combat, whatever takes a minute or longer then takes effect, and costs its spell
 
 A GM has to be connected as you begin. Outside combat nothing waits.
 
-### Hiding a state chart
+### Hiding a state diagram
 
 Right-click a part of the turn, such as the Bonus Action or Movement, or the diagram of the Reaction, and choose **Hide this
-state chart**. It moves to **Hidden states** as *Hidden by player*, where **Show** brings it back. Only you stop seeing it. It
+state diagram**. It moves to **Hidden states** as *Hidden by player*, where **Show** brings it back. Only you stop seeing it. It
 stays hidden in later combats, and for every token of the same actor. Action, Bonus Action and Reaction still show at the
 top whether they are available.
 
@@ -194,7 +220,7 @@ A monster's Multiattack opens the Attack action, which stays open until the atta
 engaged, each kind of attack counts down inside it: *2 left*, *1 left*, *Spent*. Something that takes the place of two attacks counts for two. Where the
 monster has a choice, the options are shown until its attacks tell which it took.
 
-What a Multiattack allows is read from its description, which has to be worded as in the 2024 rules. The number of attacks is
+What a Multiattack allows is read from its description, which has to be worded as in D&D 2024. The number of attacks is
 *not known* if it cannot be read. Multiattack itself need not be used: the attacks show it as well.
 
 To see beforehand what a monster can do with its Multiattack, choose **Show State Diagram** from the menu of the item. This shows the same diagram by
@@ -223,7 +249,7 @@ The module only watches. It never prevents anything, so more can be spent than t
 Good to know:
 
 - A GM has to be connected, as the GM's Foundry keeps the record. What happens without one is not recorded.
-- It follows the 2024 rules. Movement and object interactions are not followed.
+- It follows D&D 2024. Movement and object interactions are not followed.
 - Without midi-qol, an activity counts as over once its damage is rolled, as dnd5e does not record whether it was applied. A
   save counts as waiting until as many saves as there are targets were rolled from the card.
 - What was used in a private roll is not shown, so its diagrams are not either.
@@ -250,12 +276,14 @@ keep them from somebody who goes looking there.
 The options of the **Turns** window are also in Foundry's **Configure Settings**, under Mondarth Visualizer. Each user has
 their own.
 
-(house-rules)=
+(change-sets)=
 
-## House rules
+## Change sets
 
-A GM can turn sets of house rules on and off: open **Configure Settings**, choose Mondarth Visualizer, and then **Choose House Rules**. Each set says what it
-changes. All are off at first. A change applies to everybody in the world at once, also to the turn being taken.
+A change set holds changes that belong together: homebrew, or corrections of what this module did not read correctly. A GM can turn sets on and off: open **Configure Settings**, choose Mondarth Visualizer, and then **Choose Change Sets**. Each set says what it
+changes. All are off at first. Turning one on or off applies to everybody in the world at once, also to the turn being taken.
+
+The sets that come with the module are all homebrew:
 
 | Set | What it does |
 | --- | --- |
@@ -264,7 +292,7 @@ changes. All are off at first. A change applies to everybody in the world at onc
 
 The **Turns** window names the sets that are on, and has the same button for a GM. In a diagram, pointing at the state of a Reaction says which set its number comes from.
 
-**Turning on the healing potion rule does not make a potion ask how to use it.** This module only watches so far, so that question comes from dnd5e or midi-qol.
+**Turning on the healing potion set does not make a potion ask how to use it.** This module only watches so far, so that question comes from dnd5e or midi-qol.
 They ask only if the potion has more than one activity, and a standard potion has one, for a Bonus Action: it is rolled at once. To have the choice,
 give the potion a second activity:
 
@@ -278,7 +306,7 @@ Using the potion then asks which of the two to use. Shift-click skips the questi
 midi-qol uses for a normal roll, Advantage and Disadvantage. The turn counts the Action or the Bonus Action by
 that choice. The potion's diagram shows both ways as soon as the set is on, also before it has the second activity.
 
-House rules change what this module shows. They do not change the game system, or what other modules do: midi-qol, for example, may still warn
+Change sets change what this module shows. They do not change the game system, or what other modules do: midi-qol, for example, may still warn
 about a second Reaction.
 
 ## The API

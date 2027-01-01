@@ -1,5 +1,5 @@
 /**
- * The vocabulary for describing how an activity, effect or turn behaves: statecharts whose guards, triggers and
+ * The vocabulary for describing how an activity, effect or turn behaves: charts whose guards, triggers and
  * operations are data rather than code, so that they can be drawn, matched against what is observed in play, edited,
  * and eventually run. Definitions are plain JSON values and know nothing of Foundry VTT: adapters translate.
  */

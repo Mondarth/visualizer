@@ -334,7 +334,7 @@ function hold({ id }: Way, machine: string): { nodes: [MachineNode, MachineNode]
  * @param options.text - Provides localized text
  * @param options.long - What it takes, for each way of using it that takes several turns
  * @param options.held - Whether the module makes it wait for the last of those turns. dnd5e does everything at once
- * @param options.damages - Its damage or healing, if a house rule makes it another than its own
+ * @param options.damages - Its damage or healing, if a change set makes it another than its own
  * @returns The machines, the source's own first
  */
 export async function translateActivity(

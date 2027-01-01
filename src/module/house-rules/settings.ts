@@ -4,7 +4,7 @@ import { MODULE_ID } from '@module/lib/constants';
 import { houseRules5e } from '@module/model/definitions/house-rules-5e';
 import type { RuleSet } from '@module/model/rule-sets';
 
-/** What a GM uses to see the sets of house rules, and to turn them on and off. */
+/** What a GM uses to see the change sets, and to turn them on and off. */
 export interface HouseRulesControl {
   /** The sets there are for this game system. Whatever reads them in a Svelte component is told when that changes. */
   read: () => { set: RuleSet; isOn: boolean }[];
@@ -21,7 +21,7 @@ const chosen = (): string[] => game.settings.get(MODULE_ID, 'houseRules');
 const available = (): RuleSet[] => houseRules5e.filter(({ system }) => system === game.system.id);
 
 /**
- * Find the sets of house rules that are on.
+ * Find the change sets that are on.
  * @returns The sets, the one that decides first
  */
 export const activeRuleSets = (): RuleSet[] => {
@@ -30,7 +30,7 @@ export const activeRuleSets = (): RuleSet[] => {
 };
 
 /**
- * Let a GM turn house rules on and off.
+ * Let a GM turn change sets on and off.
  * @returns The control
  */
 export function houseRulesControl(): HouseRulesControl {

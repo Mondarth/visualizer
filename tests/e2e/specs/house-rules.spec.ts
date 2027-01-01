@@ -60,7 +60,7 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
     );
     const settings = page.locator('#settings-config');
     await settings.getByRole('button', { name: /Mondarth Visualizer/ }).click();
-    await settings.getByRole('button', { name: 'Choose House Rules' }).click();
+    await settings.getByRole('button', { name: 'Choose Change Sets' }).click();
     const rules = page.locator('#mondarth-visualizer-house-rules');
     await expect(rules.getByText('Reactions: 2 instead of 1')).toBeVisible();
     await rules.getByRole('checkbox', { name: 'Two Reactions each round' }).check();
@@ -78,22 +78,22 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
     await settings.getByRole('button', { name: 'Close Window' }).click();
 
     // At once, for the turn being taken as well.
-    await expect(turns.getByText('House rules: Two Reactions each round')).toBeVisible();
+    await expect(turns.getByText('Change sets: Two Reactions each round')).toBeVisible();
     await expect(hero.getByText('Reaction: 1 of 2 spent', { exact: true })).toBeVisible();
     await hero.locator('summary').first().click();
     await hero.locator('details > summary', { hasText: /^Reaction$/ }).click();
     const diagram = hero.getByRole('img', { name: 'Reaction', exact: true });
     await diagram.locator('[data-node="available"]').hover();
-    await expect(turns.getByRole('tooltip')).toContainText(/1 of 2\s*House rule\s*Two Reactions each round/);
+    await expect(turns.getByRole('tooltip')).toContainText(/1 of 2\s*Change set\s*Two Reactions each round/);
     await testInfo.attach('two-reactions', { body: await turns.screenshot(), contentType: 'image/png' });
     await page.mouse.move(0, 0);
     await react();
     await expect(hero.getByText('Reaction: 2 of 2 spent', { exact: true })).toBeVisible();
 
     // The turns have a shorter way there.
-    await turns.getByRole('button', { name: 'Choose House Rules' }).click();
+    await turns.getByRole('button', { name: 'Choose Change Sets' }).click();
     await rules.getByRole('checkbox', { name: 'Two Reactions each round' }).uncheck();
-    await expect(turns.getByText('House rules: none')).toBeVisible();
+    await expect(turns.getByText('Change sets: none')).toBeVisible();
   } finally {
     await page.evaluate(async name => {
       if (!game.ready) throw new Error('Foundry is not ready');
@@ -179,7 +179,7 @@ test('a healing potion drunk as an Action can heal the most', async ({ page }, t
     const diagrams = page.locator('[id^="mondarth-visualizer-activity-"]');
     await diagrams
       .getByRole('combobox', { name: 'Activity' })
-      .selectOption('Drink (Bonus Action) (Action, house rule)');
+      .selectOption('Drink (Bonus Action) (Action, change set)');
     await expect(diagrams.getByText(/The item has no activity for this yet/)).toBeVisible();
     await expect(diagrams.getByRole('img', { name: 'Each target' })).toContainText(/\b10\b/);
     await testInfo.attach('potion-diagram', { body: await diagrams.screenshot(), contentType: 'image/png' });
@@ -215,12 +215,12 @@ test('a healing potion drunk as an Action can heal the most', async ({ page }, t
     await expect(turns.getByText('Bonus Action: available', { exact: true })).toBeVisible();
     await region.locator('[data-node$="/apply"]').hover();
     await expect(turns.getByRole('tooltip')).toContainText(
-      /expected \d+ · applied 10 · house rule: Healing potions heal the most as an Action/,
+      /expected \d+ · applied 10 · change set: Healing potions heal the most as an Action/,
     );
     await testInfo.attach('potion-explained', { body: await turns.screenshot(), contentType: 'image/png' });
     await expect(region.locator('.mark')).toHaveCount(0);
 
-    // Without the house rule, the same is unexpected.
+    // Without the change set, the same is unexpected.
     await page.evaluate(() => game.settings.set('mondarth-visualizer', 'houseRules', []));
     await drink();
     await expect(region.locator('.mark')).toHaveCount(1);

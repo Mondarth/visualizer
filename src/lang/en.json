@@ -336,7 +336,7 @@
         }
       },
       "Hidden": "Hidden states ({count})",
-      "HideChart": "Hide this state chart",
+      "HideChart": "Hide this state diagram",
       "HiddenByPlayer": "Hidden by player",
       "Show": "Show",
       "ShowChart": "Show {name}"
@@ -375,7 +375,7 @@
       },
       "markDifferences": {
         "Name": "Mark unexpected results",
-        "Hint": "In the Turns window, mark the step where an attack, a save or damage did not turn out as the rules lead to expect, and list such differences above. Only GMs see this."
+        "Hint": "In the Turns window, mark the step where an attack, a save or damage did not turn out as the game system leads one to expect, and list such differences above. Only GMs see this."
       }
     },
     "Status": {
@@ -419,19 +419,19 @@
       "spell-slots": "needs spell slots."
     },
     "HouseRules": {
-      "Title": "House Rules",
-      "Open": "Choose House Rules",
-      "Hint": "What is on changes the rules of the game system for everybody in this world, as far as this module shows them. It does not change the game system itself, or what other modules do.",
-      "Active": "House rules: {sets}",
+      "Title": "Change Sets",
+      "Open": "Choose Change Sets",
+      "Hint": "A change set holds changes that belong together, such as homebrew. A set that is on applies to everybody in this world, as far as this module shows it. It does not change the game system itself, or what other modules do.",
+      "Active": "Change sets: {sets}",
       "None": "none",
-      "One": "House rule",
+      "One": "Change set",
       "Changes": "What it changes",
       "Amount": "{what}: {amount} instead of {usual}",
       "AlsoTakes": "{what}: {cost} as another way to use one",
       "Heals": "{what} ({cost}): each heals {amount}",
-      "Applies": "House rule: {set}",
-      "Use": "{name} ({cost}, house rule)",
-      "Missing": "House rule: {set}. The item has no activity for this yet. To use it this way, give it a second one that heals and takes: {cost}.",
+      "Applies": "Change set: {set}",
+      "Use": "{name} ({cost}, change set)",
+      "Missing": "Change set: {set}. The item has no activity for this yet. To use it this way, give it a second one that heals and takes: {cost}.",
       "Items": {
         "healingPotions": "Healing potions"
       },
@@ -476,7 +476,7 @@
       "ItemTitle": "Use outside combat",
       "OwnItem": "This item",
       "EveryItem": "Every item of this kind",
-      "ByRule": "By the general rule",
+      "ByRule": "As set for everything",
       "Always": "Always allowed",
       "Never": "Never allowed"
     },
@@ -560,8 +560,8 @@
         "waived": "the save was left out on purpose, such as by a setting",
         "choice": "a condition, a choice or a macro decides over it",
         "full": "fully healed",
-        "houseRule": "house rule: {set}",
-        "houseRuleUnpaid": "fits the house rule “{set}” if it was used with: {cost}"
+        "houseRule": "change set: {set}",
+        "houseRuleUnpaid": "fits the change set “{set}” if it was used with: {cost}"
       }
     },
     "Differences": {

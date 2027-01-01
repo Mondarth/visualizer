@@ -376,7 +376,7 @@ describe('healing', () => {
     expect(heal({ applied: -5, defences: odd })).toMatchObject([{ result: 'unknown', reasons: ['modifier'] }]);
   });
 
-  test('is explained by a house rule only if that makes up the whole difference', () => {
+  test('is explained by a change set only if that makes up the whole difference', () => {
     expect(heal({ applied: -10 })).toMatchObject([{ result: 'differs' }]);
     expect(heal({ applied: -10 }, { house })).toMatchObject([
       { expected: 7, actual: 10, result: 'explained', reasons: ['houseRule'], house },
@@ -384,11 +384,11 @@ describe('healing', () => {
     expect(heal({ applied: -8, full: true }, { house })).toMatchObject([{ result: 'explained' }]);
     expect(heal({ applied: -9 }, { house })).toMatchObject([{ result: 'differs' }]);
     expect(heal({ applied: -7 }, { house })).toMatchObject([{ result: 'expected' }]);
-    // Without the most that it could have been, the house rule explains nothing.
+    // Without the most that it could have been, the change set explains nothing.
     expect(heal({ applied: -10 }, { house }, [part(7, 'healing')])).toMatchObject([{ result: 'differs' }]);
   });
 
-  test('is not certain if the house rule needs another way to use it', () => {
+  test('is not certain if the change set needs another way to use it', () => {
     expect(heal({ applied: -10 }, { house: { ...house, paid: false } })).toMatchObject([
       { result: 'unknown', reasons: ['houseRuleUnpaid'] },
     ]);

@@ -22,7 +22,7 @@ export interface FactContext {
   state: TurnState;
   /** What the actor's latest use is aimed at. Empty for whoever may not know about them. */
   targets: readonly { name: string; actor: Dnd5eActor }[];
-  /** What house rules change, by the ID of the budget. */
+  /** What change sets change, by the ID of the budget. */
   changed?: Partial<Record<Budget, ChangedAmount>>;
   text: Localize;
 }
