@@ -107,6 +107,7 @@ function readProperty(path: string, actor: Dnd5eActor, text: Localize): Info[] {
  */
 export function readFact(fact: Fact, context: FactContext): Info[] {
   const { actor, targets, text } = context;
+  if (fact.about === 'set') return [{ label: text(`${LANG}.HouseRules.One`), value: text(fact.label) }];
   const own = fact.role !== 'target';
   const about = own ? [{ name: undefined, actor }] : targets;
   return about.flatMap(({ name, actor: subject }) => {

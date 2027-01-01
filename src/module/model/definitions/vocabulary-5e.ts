@@ -104,6 +104,9 @@ export const dnd5e2024 = {
     { id: 'concentration.damaged', label: event('concentration-damaged') },
     // Somebody is asked for a save to keep Concentration.
     { id: 'save.requested', label: event('save-requested') },
+    { id: 'disengage', label: event('disengage') },
+    // In its own turn, without teleporting.
+    { id: 'reach.left', label: event('reach-left') },
   ],
   properties: [
     { ...property('hit'), dependsOn: { role: 'target', path: 'system.attributes.ac.value' } },

@@ -17,6 +17,7 @@ import { evaluate } from '@module/model/evaluate';
 import type { Casting, GrantOption } from '@module/model/grants';
 import { grantOptions, grantsIn } from '@module/model/grants';
 import { rulesOf } from '@module/model/rules';
+import { withTransitions } from '@module/model/rule-sets';
 import type { MultiattackPlan, Progress } from '@module/model/multiattack';
 import { attacksLeftIn } from '@module/model/multiattack';
 import type { Configuration, MachineInstance, Observation, Run } from '@module/model/runtime';
@@ -257,7 +258,10 @@ function chartsFor(input: TurnInput): Followed['charts'] {
   const accessible = accessibleRegions({ features });
   if (hasSurged(uses)) accessible.add('surge');
   return {
-    turn: turn2024({ features }, { accessible, incapacitated, followed: { casting: { costs }, multiattack } }),
+    turn: withTransitions(
+      turn2024({ features }, { accessible, incapacitated, followed: { casting: { costs }, multiattack } }),
+      input.added,
+    ),
     reaction: followedReaction2024(incapacitated, features, input.amounts?.reaction),
   };
 }
@@ -589,9 +593,11 @@ class Following {
 
   /** Begins the turn. */
   begin(): void {
-    const { continued } = this.#input;
+    const { continued, events = [] } = this.#input;
     this.turn.see('turn.start');
     if (continued) this.#spend(continued);
+    // What they lead to does not depend on what was used, nor the other way round.
+    for (const event of events) this.turn.see(event);
   }
 
   /**

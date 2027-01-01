@@ -1,3 +1,4 @@
+import type { MachineDefinition, Transition } from './definition';
 import type { Budget } from './definitions/vocabulary-5e';
 
 /*
@@ -42,8 +43,17 @@ export interface HealingChange {
   formula: string;
 }
 
+/** Adds a transition to a chart, between states that it has. */
+export interface TransitionChange {
+  block: 'charts';
+  table: 'transitions';
+  /** The ID of the chart. */
+  chart: string;
+  transition: Transition;
+}
+
 /** Something that a set changes. */
-export type RuleChange = AmountChange | UseChange | HealingChange;
+export type RuleChange = AmountChange | UseChange | HealingChange | TransitionChange;
 
 /** Changes to the game system that belong together. */
 export interface RuleSet {
@@ -129,3 +139,33 @@ export const healingUnder = (sets: readonly RuleSet[], item: string): ChangedHea
       ),
     ),
   );
+
+/**
+ * Find the transitions that change sets add to a chart.
+ * @param sets - The sets that are on. Of two with the same ID, the first counts
+ * @param chart - The ID of the chart
+ * @returns The transitions, each with the set that it comes from
+ */
+export function transitionsUnder(sets: readonly RuleSet[], chart: string): Transition[] {
+  const found = sets.flatMap(({ label, changes }) =>
+    changes.flatMap((change): Transition[] =>
+      change.table === 'transitions' && change.chart === chart
+        ? [{ ...change.transition, provenance: { origin: 'set', ref: label } }]
+        : [],
+    ),
+  );
+  return found.filter(({ id }, index) => found.findIndex(other => other.id === id) === index);
+}
+
+/**
+ * Add transitions to a chart.
+ * @param machine - The chart
+ * @param added - The transitions. Those between states that it does not have, or whose ID it has already, are left out
+ * @returns The chart with them
+ */
+export function withTransitions(machine: MachineDefinition, added: readonly Transition[] = []): MachineDefinition {
+  const states = new Set(machine.nodes.map(({ id }) => id));
+  const taken = new Set(machine.transitions.map(({ id }) => id));
+  const fitting = added.filter(({ id, from, to }) => states.has(from) && states.has(to) && !taken.has(id));
+  return fitting.length === 0 ? machine : { ...machine, transitions: [...machine.transitions, ...fitting] };
+}

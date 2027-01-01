@@ -534,6 +534,27 @@ function followedSlot(barred: Expression): Region {
   return { nodes, transitions: [...transitions, ...anyway] };
 }
 
+/** Whether moving away from enemies lets them make Opportunity Attacks. */
+const leaving: Region = {
+  nodes: [
+    { id: 'leaving', type: 'region', label: text('Leaving'), parent: 'acting' },
+    { id: 'leaving.initial', type: 'initial', label: '', parent: 'leaving' },
+    { id: 'leaving.provoking', type: 'state', label: text('Provoking'), parent: 'leaving' },
+    { id: 'leaving.disengaged', type: 'state', label: text('Disengaged'), parent: 'leaving' },
+  ],
+  // It lasts for the rest of the turn, so nothing leads back.
+  transitions: [
+    { id: 'leaving.begin', from: 'leaving.initial', to: 'leaving.provoking' },
+    {
+      id: 'leaving.disengage',
+      from: 'leaving.provoking',
+      to: 'leaving.disengaged',
+      trigger: { event: 'disengage', role: 'self' },
+      provenance: rules('XPHB p366, Disengage'),
+    },
+  ],
+};
+
 /** What to show of a turn. */
 export interface TurnOptions {
   /** The conditional regions the actor can use. */
@@ -633,6 +654,7 @@ export function turn2024(
       { id: 'movement', type: 'region', label: text('Movement'), parent: 'acting' },
       { id: 'movement.initial', type: 'initial', label: '', parent: 'movement' },
       { id: 'movement.remaining', type: 'state', label: text('MovementRemaining'), parent: 'movement' },
+      ...leaving.nodes,
     ],
     transitions: [
       { id: 'begin', from: 'initial', to: 'waiting' },
@@ -661,6 +683,7 @@ export function turn2024(
         operations: [{ do: 'spend', role: 'self', resource: 'movement', amount: { event: 'cost' } }],
         provenance: rules('XPHB p23, Your Turn'),
       },
+      ...leaving.transitions,
     ],
   };
 }

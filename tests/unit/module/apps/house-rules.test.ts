@@ -1,13 +1,17 @@
-import { screen } from '@testing-library/svelte';
+import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
+import HouseRules from '@component/HouseRules.svelte';
 import { HouseRulesApp, registerHouseRulesMenu } from '@module/apps/house-rules-app';
 import { activeRuleSets, registerHouseRules } from '@module/house-rules/settings';
 import { houseRules5e } from '@module/model/definitions/house-rules-5e';
+import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
+import { factsAt } from '@module/model/facts';
 import { parseFormula } from '@module/model/formula';
 import type { RuleSet } from '@module/model/rule-sets';
-import { amountsUnder, healingUnder, usesUnder } from '@module/model/rule-sets';
+import { validateDefinitions } from '@module/model/validate';
+import { amountsUnder, healingUnder, transitionsUnder, usesUnder, withTransitions } from '@module/model/rule-sets';
 import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 
@@ -104,4 +108,41 @@ test('a healing potion can be used with an Action, and then heals the most', asy
   expect(screen.getByText('Healing potions: Action as another way to use one')).toBeInTheDocument();
   expect(screen.getByText('Healing potions (Action): each heals the most that the dice can give')).toBeInTheDocument();
   await app.close();
+});
+
+describe('transitions that a set adds', () => {
+  const [once] = houseRules5e.filter(({ id }) => id === 'disengage-once');
+  if (!once) throw new Error('No set');
+  const added = transitionsUnder([once], 'turn-2024');
+
+  test('come from the first set that has them, which the state says', () => {
+    const other = { ...once, label: 'Other' };
+    expect(transitionsUnder([other, once], 'turn-2024')).toEqual([
+      expect.objectContaining({ id: 'leaving.used', provenance: { origin: 'set', ref: 'Other' } }),
+    ]);
+    expect(transitionsUnder([once], 'reaction-2024')).toEqual([]);
+    const chart = withTransitions(turn2024(), added);
+    expect(validateDefinitions([chart])).toEqual([]);
+    const fact = { about: 'set', role: 'self', label: once.label };
+    expect(factsAt(chart, 'leaving.disengaged')).toEqual([fact]);
+    expect(factsAt(turn2024(), 'leaving.disengaged')).toEqual([]);
+  });
+
+  test('are left out where they do not fit', () => {
+    const chart = turn2024();
+    expect(withTransitions(chart)).toBe(chart);
+    expect(withTransitions(reaction2024, added)).toBe(reaction2024);
+    const twice = withTransitions(chart, added);
+    expect(withTransitions(twice, added)).toBe(twice);
+  });
+
+  test('are put into words, also for a chart that is not known', () => {
+    const control = { read: () => [{ set: once, isOn: false }], turn: () => undefined };
+    const { rerender } = render(HouseRules, { control, text: english });
+    const line = "“Disengaged” also leads to “Provokes Opportunity Attacks”: Self leaves an enemy's reach";
+    expect(screen.getByText(`Turn: ${line}`)).toBeInTheDocument();
+    const lost = once.changes.map(change => ({ ...change, chart: 'gone' })) as RuleSet['changes'];
+    void rerender({ control: { ...control, read: () => [{ set: { ...once, changes: lost }, isOn: false }] } });
+    return expect.poll(() => screen.queryByText(/^gone: “leaving.disengaged” also leads/)).not.toBeNull();
+  });
 });

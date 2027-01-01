@@ -434,7 +434,7 @@ shown.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `origin` | `rules`, `foundry`, `dnd5e`, `midi-qol`, `dae`, `cat`, `chris-premades` or `user` | Where it comes from. `rules` is the game system as published |
+| `origin` | `rules`, `foundry`, `dnd5e`, `midi-qol`, `dae`, `cat`, `chris-premades`, `user` or `set` | Where it comes from. `rules` is the game system as published, and `set` a change set |
 | `ref` | text | A page, UUID, flag or macro there |
 
 ## Multiattack
@@ -495,7 +495,7 @@ come with the module in `definitions/house-rules-5e.ts`.
 | `hint` | text or key | What it does, for a person |
 | `system` | text | The ID of the game system that it changes, such as `dnd5e`. It cannot be used with another |
 | `source` | text | What it came with, such as the ID of a module |
-| `changes` | list of changes | What it changes: each an `AmountChange`, a `UseChange` or a `HealingChange` |
+| `changes` | list of changes | What it changes: each an `AmountChange`, a `UseChange`, a `HealingChange` or a `TransitionChange` |
 
 If several sets that are on change the same thing, the first decides.
 
@@ -532,6 +532,19 @@ How much items heal if they are used in a certain way.
 | `items` | `ItemGroup` | The items that it is about |
 | `cost` | text | The ID of the budget that the use takes one of |
 | `formula` | formula | How much each part of the healing is. It can read `@healing.most`, the most that the dice can give |
+
+### `TransitionChange`
+
+Another transition in a chart, between states that it has.
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `block` | `charts` | The building block that it changes |
+| `table` | `transitions` | The table in it |
+| `chart` | text | The ID of the chart, such as `turn-2024`. Only that of the turn can be changed so far |
+| `transition` | `Transition` | What is added. Its `provenance` is filled in with the set |
+
+It is left out where the chart does not have one of its states, or has a transition with that ID already.
 
 ### `ItemGroup`
 
@@ -625,7 +638,7 @@ All under `mondarth-visualizer`. Flags and world settings can be read by every c
 
 ### `CombatRecord`
 
-In `src/module/live/record.ts`, as are the next four. Only the active GM's client writes it.
+In `src/module/live/record.ts`, as are the next five. Only the active GM's client writes it.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
@@ -633,6 +646,7 @@ In `src/module/live/record.ts`, as are the next four. Only the active GM's clien
 | `complete` | `true` or `false` | Whether it goes back to the start of the combat, or as far as records are kept |
 | `turns` | list of `Turn` | |
 | `uses` | list of `RecordedUse` | |
+| `events?` | list of `RecordedEvent` | What happened in a turn besides. Left out if nothing did |
 | `spending` | list of `RecordedSpending` | |
 | `runs` | list of `RecordedRun` | Of each actor the latest, and earlier ones that something still lasts of |
 | `spent?` | list of `OutsideSpending` | Only outside combat |
@@ -664,6 +678,15 @@ In `src/module/live/record.ts`, as are the next four. Only the active GM's clien
 | `waitsFor?` | `Wait` | What has to happen for it to go on. Left out once it is over |
 | `outside?` | `OutsideTraits` | Only outside combat |
 | `refused?` | `true` | What the GM set for outside combat did not allow it |
+
+### `RecordedEvent`
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | text | The ID of the chat card, the effect or the move that it came of |
+| `event` | `disengage` or `reach.left` | What the chart of the turn hears |
+| `combatant` | text | Whose turn it was |
+| `turn` | `Turn` | |
 
 ### `RecordedSpending`
 

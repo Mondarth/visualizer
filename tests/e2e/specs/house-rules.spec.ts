@@ -69,7 +69,7 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
     await page.evaluate(() => {
       foundry.applications.instances.get('mondarth-visualizer-house-rules')?.setPosition({ height: 200 });
     });
-    const last = rules.getByText(/^Healing potions \(Action\): each heals the most/);
+    const last = rules.getByText(/^Turn: “Disengaged” also leads to/);
     await expect(last).not.toBeInViewport({ ratio: 1 });
     await rules.getByRole('checkbox', { name: 'Two Reactions each round' }).hover();
     await page.mouse.wheel(0, 500);
@@ -231,6 +231,110 @@ test('a healing potion drunk as an Action can heal the most', async ({ page }, t
       await game.settings.set('mondarth-visualizer', 'holdTime', 3);
       await Combat.deleteDocuments(game.combats.map(({ id }) => id));
       await Actor.deleteDocuments(game.actors.filter(actor => actor.name === hero).map(({ id }) => id));
+    }, name);
+  }
+});
+
+test('Disengage can end with the first move away from an enemy', async ({ page }, testInfo) => {
+  const name = 'Disengage Hero';
+  await joinAs(page, USERS.gm);
+  await page.evaluate(async hero => {
+    if (!game.ready) throw new Error('Foundry is not ready');
+    await Combat.deleteDocuments(game.combats.map(({ id }) => id));
+    await game.settings.set('mondarth-visualizer', 'show', 'turns');
+    await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
+    await game.settings.set('mondarth-visualizer', 'houseRules', []);
+    const create = async (data: object): Promise<string> =>
+      ((await Actor.create(data as never)) as { id: string } | undefined)?.id ?? '';
+    const system = { attributes: { hp: { value: 20, max: 20 } } };
+    const disengage = { type: 'utility', name: 'Disengage', activation: { type: 'action' } };
+    const items = [{ name: 'Retreat', type: 'feat', system: { activities: { disengage0000000: disengage } } }];
+    const actorId = await create({ name: hero, type: 'character', system, items });
+    const foe = await create({ name: `${hero}'s Foe`, type: 'npc', system });
+    // The scene is not shown, as drawing it takes long and is not needed.
+    const scene = (await Scene.create({
+      name: hero,
+      width: 1000,
+      height: 1000,
+      grid: { type: 1, size: 100, distance: 5, units: 'ft' },
+      tokens: [
+        { name: hero, actorId, actorLink: true, x: 300, y: 300, disposition: 1 },
+        { name: 'Foe', actorId: foe, x: 400, y: 300, disposition: -1 },
+      ],
+    } as never)) as { id: string; tokens: Iterable<{ id: string; name: string }> } | undefined;
+    const token = [...(scene?.tokens ?? [])].find(known => known.name === hero);
+    const combat = await Combat.create({ active: true });
+    await combat?.createEmbeddedDocuments('Combatant', [
+      { actorId, tokenId: token?.id ?? '', sceneId: scene?.id ?? '', name: hero, initiative: 10 },
+    ] as never);
+    await combat?.startCombat();
+  }, name);
+  /**
+   * Move the hero to another column, or undo its last move.
+   * @param column - The column
+   * @returns When it is done
+   */
+  const move = (column?: number): Promise<unknown> =>
+    page.evaluate(
+      async ({ hero, to }) => {
+        if (!game.ready) throw new Error('Foundry is not ready');
+        const token = game.scenes.getName(hero)?.tokens.getName(hero) as unknown as {
+          move: (waypoint: object) => Promise<unknown>;
+          movementHistory: { movementId: string }[];
+          revertRecordedMovement: (id?: string) => Promise<unknown>;
+        };
+        const last = token.movementHistory.at(-1)?.movementId;
+        await (to === undefined ? token.revertRecordedMovement(last) : token.move({ x: to * 100, y: 300 }));
+      },
+      { hero: name, to: column },
+    );
+
+  try {
+    await page.getByRole('tab', { name: 'Combat Encounters' }).click();
+    await page.getByRole('button', { name: 'Show Turns' }).click();
+    const turns = page.locator('#mondarth-visualizer-turns');
+    const state = (id: string): ReturnType<typeof turns.locator> => turns.locator(`[data-node="leaving.${id}"]`);
+    await expect(state('provoking')).toHaveAttribute('aria-current', 'step');
+
+    await page.evaluate(async hero => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      const retreat = game.actors.getName(hero)?.items.getName('Retreat');
+      const { activities } = retreat?.system as unknown as {
+        activities: Iterable<{ use: (...options: object[]) => Promise<unknown> }>;
+      };
+      const [activity] = activities;
+      await activity?.use({}, { configure: false }, {});
+    }, name);
+    await expect(state('disengaged')).toHaveAttribute('aria-current', 'step');
+    await move(2);
+    await move(1);
+    await expect(state('disengaged')).toHaveAttribute('aria-current', 'step');
+
+    // By change set, the move already made ended it. The state says why.
+    await turns.getByRole('button', { name: 'Choose Change Sets' }).click();
+    const sets = page.locator('#mondarth-visualizer-house-rules');
+    await sets.getByRole('checkbox', { name: 'Disengage ends after the first move away' }).check();
+    await expect(sets.getByText(/^Turn: “Disengaged” also leads to/)).toBeVisible();
+    await testInfo.attach('disengage-set', { body: await sets.screenshot(), contentType: 'image/png' });
+    await sets.getByRole('button', { name: 'Close Window' }).click();
+    await expect(state('provoking')).toHaveAttribute('aria-current', 'step');
+
+    // The second move was out of reach all along, the first was not.
+    await move();
+    await expect(state('provoking')).toHaveAttribute('aria-current', 'step');
+    await move();
+    await expect(state('disengaged')).toHaveAttribute('aria-current', 'step');
+    await state('disengaged').hover();
+    await expect(turns.getByRole('tooltip')).toContainText(/Change set\s*Disengage ends after the first move away/);
+    await testInfo.attach('disengaged', { body: await turns.screenshot(), contentType: 'image/png' });
+  } finally {
+    await page.evaluate(async hero => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      await game.settings.set('mondarth-visualizer', 'houseRules', []);
+      await Combat.deleteDocuments(game.combats.map(({ id }) => id));
+      await game.scenes.getName(hero)?.delete();
+      const made = game.actors.filter(actor => actor.name.startsWith(hero));
+      await Actor.deleteDocuments(made.map(({ id }) => id));
     }, name);
   }
 });

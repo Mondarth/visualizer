@@ -2,8 +2,10 @@
   import type { HouseRulesControl } from '@module/house-rules/settings';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
+  import { turn2024 } from '@module/model/definitions/turn-2024';
   import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
   import type { RuleChange } from '@module/model/rule-sets';
+  import { createDescriber, describeTransition } from '@module/diagram/describe';
   import { describeFormula } from '@module/diagram/describe-formula';
   import { parseFormula } from '@module/model/formula';
   import { budgetIn } from '@module/model/vocabulary';
@@ -15,6 +17,9 @@
 
   const { control, text }: Props = $props();
 
+  /** The charts that a set can change. */
+  const CHARTS = [turn2024()];
+
   const sets = $derived(control.read());
 
   /**
@@ -23,6 +28,17 @@
    * @returns What there is, and what there was
    */
   function describe(change: RuleChange): string {
+    if (change.table === 'transitions') {
+      const chart = CHARTS.find(({ id }) => id === change.chart);
+      const named = (id: string): string => text(chart?.nodes.find(node => node.id === id)?.label ?? id);
+      const { from, to } = change.transition;
+      return text(`${LANG}.HouseRules.Leads`, {
+        chart: text(chart?.label ?? change.chart),
+        from: named(from),
+        to: named(to),
+        when: describeTransition(change.transition, createDescriber(CHARTS, text)),
+      });
+    }
     if (change.table !== 'budgets') {
       const what = text(change.items.label);
       const cost = text(budgetIn(dnd5e2024, change.cost)?.label ?? change.cost);

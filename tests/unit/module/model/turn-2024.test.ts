@@ -22,6 +22,7 @@ describe('turn2024', () => {
       'slot',
       'interaction',
       'movement',
+      'leaving',
     ]);
     expect(attacksOpened(turn2024())).toEqual([{ value: 1 }]);
   });
@@ -38,6 +39,7 @@ describe('turn2024', () => {
       'slot',
       'interaction',
       'movement',
+      'leaving',
     ]);
     expect(attacksOpened(machine)).toEqual([{ value: 2 }]);
   });
@@ -52,7 +54,7 @@ describe('turn2024', () => {
 
   test('leaves out what the actor cannot use, or shows it as unavailable', () => {
     const abilities = { features: new Set<string>(), capabilities: new Set<Capability>() };
-    expect(regions(turn2024(abilities))).toEqual(['action', 'interaction', 'movement']);
+    expect(regions(turn2024(abilities))).toEqual(['action', 'interaction', 'movement', 'leaving']);
     const whole = turn2024(abilities, { accessible: accessibleRegions(abilities), showInaccessible: true });
     expect(regions(whole)).toEqual(
       expect.arrayContaining(['bonus', 'grant.cleave', 'grant.polearm-master', 'surge', 'slot']),

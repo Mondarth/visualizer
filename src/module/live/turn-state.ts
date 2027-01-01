@@ -2,8 +2,9 @@ import type { Activity } from '@module/model/compose';
 import type { AttackGrant, Casting } from '@module/model/grants';
 import type { Budget, Capability } from '@module/model/definitions/vocabulary-5e';
 import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-5e';
+import type { Transition } from '@module/model/definition';
 import type { MultiattackPlan } from '@module/model/multiattack';
-import type { RecordedUse, Turn } from './record';
+import type { RecordedEvent, RecordedUse, Turn } from './record';
 
 /** A way an attack could have been made. */
 export interface AttackWay {
@@ -62,6 +63,10 @@ export interface LatestUse {
 export interface TurnInput {
   /** What the combatant did since its latest turn began, in order. */
   uses: readonly RecordedUse[];
+  /** What happened to it in that turn besides, in order, by the ID of the event. */
+  events?: readonly RecordedEvent['event'][];
+  /** What change sets add to the chart of the turn. */
+  added?: readonly Transition[];
   /** The identifiers of its features. */
   features: ReadonlySet<string>;
   /** What it can do besides. Nothing is ruled out, if left out. */

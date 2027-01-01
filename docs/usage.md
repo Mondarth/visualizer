@@ -214,6 +214,23 @@ state diagram**. It moves to **Hidden states** as *Hidden by player*, where **Sh
 stays hidden in later combats, and for every token of the same actor. Action, Bonus Action and Reaction still show at the
 top whether they are available.
 
+### Leaving an enemy's reach
+
+The turn shows whether moving away from enemies *provokes Opportunity Attacks*. After Disengage it shows *Disengaged*, for the rest of the turn.
+The module takes note of Disengage if somebody uses an activity or item of that name, such as that of Cunning Action, or has the effect *Disengaged*.
+dnd5e has no Disengage action that everybody has, so most characters need an item for it, or that effect.
+
+With the [change set](#change-sets) *Disengage ends after the first move away*, it protects only the first move that leaves an enemy's reach:
+
+- Dragging the token once is one move, however many enemies it leaves, and also if it is paused on the way.
+- The whole way counts, not only its ends. Teleporting does not, and neither does being moved in somebody else's turn.
+- Enemies are tokens of the opposite disposition, friendly and hostile, that are neither hidden nor unable to act. A hidden one is left out as
+  its being there would show.
+- An enemy reaches as far as the longest-reaching melee weapon that it has equipped, and at least 5 feet.
+- Undoing the move gives the protection back.
+
+Nobody is asked whether to make an Opportunity Attack, and walls and whether the enemy can see are not considered.
+
 ### Multiattack
 
 A monster's Multiattack opens the Attack action, which stays open until the attacks it allows are made. Once it is
@@ -249,7 +266,7 @@ The module only watches. It never prevents anything, so more can be spent than t
 Good to know:
 
 - A GM has to be connected, as the GM's Foundry keeps the record. What happens without one is not recorded.
-- It follows D&D 2024. Movement and object interactions are not followed.
+- It follows D&D 2024. Object interactions are not followed, and neither is how far somebody can still move.
 - Without midi-qol, an activity counts as over once its damage is rolled, as dnd5e does not record whether it was applied. A
   save counts as waiting until as many saves as there are targets were rolled from the card.
 - What was used in a private roll is not shown, so its diagrams are not either.
@@ -289,6 +306,7 @@ The sets that come with the module are all homebrew:
 | --- | --- |
 | **Two Reactions each round** | Everybody has two Reactions, and regains both at the start of their turn |
 | **Healing potions heal the most as an Action** | Whoever takes an Action to drink or give one regains the most that its dice can give. With a Bonus Action, it is rolled as usual |
+| **Disengage ends after the first move away** | Disengage protects the first move that leaves an enemy's reach, and ends with it. In the game system it lasts for the rest of the turn |
 
 The **Turns** window names the sets that are on, and has the same button for a GM. In a diagram, pointing at the state of a Reaction says which set its number comes from.
 

@@ -178,6 +178,8 @@ console while `CONFIG.debug.hooks` is on.
 | `area.placed`                                        | A region that dnd5e made for an activity                               |
 | `area.skipped`                                       | A mark that the user's client puts on the card, as dnd5e does not tell |
 | `targets.chosen`                                     | `targetToken`, for the user's latest card, once their targets stop changing |
+| `disengage` | The chat card of an activity or item for it, or the effect *Disengaged* |
+| `reach.left` | `moveToken`, in the combatant's own turn. Each step of the way is measured against the enemies on the scene |
 
 **Only signals that reach every client are used.** So the GM's client learns the same whoever acts, and no event has to be put together
 from several clients. A roll for which nothing is stored, such as one made by a macro without a chat message, is not seen.

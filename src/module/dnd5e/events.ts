@@ -7,8 +7,10 @@ import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-
 import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';
 import { watchConcentration } from './concentration';
+import { watchDisengage } from './disengage';
 import { mostOf } from './healing';
 import { watchCasting } from './hold-casting';
+import { watchReach } from './reach';
 import { isRitual } from './ritual';
 import type { Dnd5eActivity, Dnd5eMessage } from './types';
 
@@ -192,6 +194,8 @@ export const dnd5eEvents: PlaySource = {
     watchAppliedDamage(announce);
     watchConcentration(announce);
     watchTargeting(announce);
+    watchDisengage(announce);
+    watchReach(announce);
     Hooks.on('createRegion', region => {
       const flags = region.flags as { dnd5e?: { item?: string } };
       const item = flags.dnd5e?.item;

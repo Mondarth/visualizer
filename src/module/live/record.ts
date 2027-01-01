@@ -1,5 +1,5 @@
 import type { Wait } from '@module/model/definition';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
+import type { Budget, DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Run } from '@module/model/runtime';
 import type { OutsideRules, OutsideSpending, OutsideTraits } from '@module/outside/rules';
 import { addSpending, DEFAULT_RULES, isAllowed } from '@module/outside/rules';
@@ -59,6 +59,16 @@ export interface RecordedUse {
   refused?: true;
 }
 
+/** Something that happened to a combatant in its own turn, besides what it used. */
+export interface RecordedEvent {
+  /** Identifies it, such as by the ID of the move or the chat card that it came of. */
+  id: string;
+  /** What the chart of the turn can hear. */
+  event: Extract<DomainEvent, 'disengage' | 'reach.left'>;
+  combatant: string;
+  turn: Turn;
+}
+
 /** How much a source knows a combatant to have spent. */
 export interface RecordedSpending {
   source: string;
@@ -88,6 +98,7 @@ export type TurnReport =
   /** A turn has begun. `first`: it is the combat's first, so nothing came before it. */
   | { type: 'turn'; turn: Turn; first: boolean }
   | { type: 'use'; use: RecordedUse }
+  | { type: 'event'; event: RecordedEvent }
   /** Something reported before did not happen, or no longer counts. */
   | { type: 'retract'; id: string }
   | { type: 'spending'; spending: RecordedSpending }
@@ -101,6 +112,8 @@ export interface CombatRecord {
   complete: boolean;
   turns: Turn[];
   uses: RecordedUse[];
+  /** What happened besides, in order. Absent, if nothing did. */
+  events?: RecordedEvent[];
   spending: RecordedSpending[];
   /** Of each actor the latest, and those before it that something still lasts of. */
   runs: RecordedRun[];
@@ -166,10 +179,13 @@ function beginTurn(record: CombatRecord, turn: Turn, first: boolean): CombatReco
   const turns = (earlier === -1 ? [...base.turns, turn] : base.turns.slice(0, earlier + 1)).filter(
     ({ round }) => round > turn.round - ROUNDS_KEPT,
   );
+  const { events, ...rest } = base;
+  const kept = events?.filter(event => turns.some(known => sameTurn(known, event.turn))) ?? [];
   return {
-    ...base,
+    ...rest,
+    ...(kept.length > 0 && { events: kept }),
     turns,
-    uses: base.uses.filter(use => turns.some(kept => sameTurn(kept, use.turn))),
+    uses: base.uses.filter(use => turns.some(known => sameTurn(known, use.turn))),
     // Everything is regained at the start of one's own turn.
     spending: base.spending.filter(({ combatant }) => combatant !== turn.combatant),
     runs: base.runs.filter(({ round, lasting }) => lasting === 'ongoing' || round > turn.round - ROUNDS_KEPT),
@@ -221,8 +237,21 @@ export function applyReport(
       const placed = record.turns.some(turn => sameTurn(turn, use.turn));
       return placed ? { ...record, uses: [...record.uses, use] } : record;
     }
-    case 'retract':
-      return { ...record, uses: record.uses.filter(({ id }) => id !== report.id) };
+    case 'event': {
+      const { event } = report;
+      const { events = [], turns } = record;
+      const isKnown = events.some(({ id, event: kind }) => id === event.id && kind === event.event);
+      const placed = turns.some(turn => sameTurn(turn, event.turn));
+      return isKnown || !placed ? record : { ...record, events: [...events, event] };
+    }
+    case 'retract': {
+      const { events } = record;
+      return {
+        ...record,
+        uses: record.uses.filter(({ id }) => id !== report.id),
+        ...(events && { events: events.filter(({ id }) => id !== report.id) }),
+      };
+    }
     case 'spending': {
       const { source, combatant } = report.spending;
       const others = record.spending.filter(known => known.source !== source || known.combatant !== combatant);
@@ -242,12 +271,17 @@ export function applyReport(
  * What a combatant did since its latest turn began, which is the span of what it can spend.
  * @param record - The record
  * @param combatant - The combatant's ID
- * @returns Its uses, in order, and whether earlier ones may be missing
+ * @returns Its uses and what happened in its turn besides, in order, and whether earlier ones may be missing
  */
-export function sinceLatestTurn(record: CombatRecord, combatant: string): { uses: RecordedUse[]; partial: boolean } {
+export function sinceLatestTurn(
+  record: CombatRecord,
+  combatant: string,
+): { uses: RecordedUse[]; events: RecordedEvent['event'][]; partial: boolean } {
   const start = record.turns.findLastIndex(turn => turn.combatant === combatant);
   const span = record.turns.slice(Math.max(start, 0));
+  const own = record.turns[start];
   return {
+    events: (record.events ?? []).flatMap(({ event, turn }) => (own && sameTurn(turn, own) ? event : [])),
     uses: record.uses.filter(use => use.combatant === combatant && span.some(turn => sameTurn(turn, use.turn))),
     partial: start === -1 && !record.complete,
   };

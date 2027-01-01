@@ -249,7 +249,8 @@ stateDiagram-v2
 What they show:
 
 - **The second Reaction** is the simplest: the engine counts Reactions, so only the chart had to learn to become available again while one is left. **Built.**
-- **Disengage** needs an event that does not exist yet, *leaves reach*. It is the same one that Opportunity Attacks need.
+- **Disengage** needed a new event, `reach.left`, which Opportunity Attacks need too. The set itself is only that one transition, as data, and any other
+  set can add one to the chart of the turn in the same way. **Built.** It shows whether Disengage still protects, but nobody is offered an Opportunity Attack yet.
 - **The potion** can be described, but not carried out while the module only watches: dnd5e gives an activity one activation. Until the module acts,
   the player needs a second activity on the potion, and the higher healing then counts as *explained*. Healing is compared since then. Once the module acts, which of
   the two to take can be an option state. **Built.**
@@ -340,7 +341,7 @@ Each is a pull request of its own, and only watches:
 3. **Rules**: the attack grants, their modifiers and the conditional regions of the turn in the new form.
 4. **The engine runs the turn**, beside the code before it at first, and then instead of it. **Built**, but for the test system's turn in the live view. The test system's turn runs on the same engine.
 5. **Layers and sets**, with the three change sets written as plain data. There is no editor yet, but play goes by them. One pull request each: the
-   sets with the second Reaction (**built**), the healing potion (**built**), and Disengage. Importing sets, and putting them in order, comes with the editor.
+   sets with the second Reaction (**built**), the healing potion (**built**), and Disengage (**built**). Importing sets, and putting them in order, comes with the editor.
 6. **The editor**, starting with the forms and tables, as they are simpler than charts.
 
 ## Decisions
