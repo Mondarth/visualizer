@@ -8,7 +8,7 @@ import { activeNodes, advance, startRun } from '@module/engine/run';
 import type { ActiveNodes } from '@module/model/compose';
 import { NESTED, nestedId, nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
 import type { MachineDefinition, Wait } from '@module/model/definition';
-import { hostWithin, multiattackChart } from '@module/model/definitions/multiattack';
+import { multiattackChart } from '@module/model/definitions/multiattack';
 import { turn2024 } from '@module/model/definitions/turn-2024';
 import type { Observation } from '@module/model/runtime';
 import { validateDefinitions } from '@module/model/validate';
@@ -101,13 +101,6 @@ describe('a Multiattack', () => {
     expectWhole(before);
     expect(before.nodes.filter(({ parent }) => parent === 'action.attacking')).toEqual([]);
     expect(before.transitions.find(({ id }) => id === 'action.multiattack-begin')?.to).toBe('action.attacking');
-  });
-
-  test('an attack held after it shows in the Attack action instead', () => {
-    const after = turn2024(undefined, { accessible: new Set(), multiattack: { plan, engaged: false, text: english } });
-    expect(hostWithin(machine, first)).toBe(first);
-    expect(hostWithin(after, first)).toBe('action.attacking');
-    expect(hostWithin(after, 'reaction.available')).toBe('reaction.available');
   });
 
   test('is a chart of its own too, with the same in it as in the turn', () => {

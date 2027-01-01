@@ -1,3 +1,6 @@
+import type { GameSystem } from '@module/api/game-system';
+import type { TurnReader } from '@module/api/turns';
+import { activeNodes, advance, startRun } from '@module/engine/run';
 import type { Expression, MachineDefinition, Operation } from '@module/model/definition';
 import { generalEvents } from '@module/model/definitions/general-events';
 import type { Rule } from '@module/model/rules';
@@ -131,3 +134,73 @@ export const threeActionTurn: MachineDefinition = {
     { id: 'rest', from: 'done', to: 'waiting', trigger: { event: 'turn.end', role: 'self' } },
   ],
 };
+
+/** Follows its turn: every use is a strike, and there is only one chart. */
+const threeActionTurns: TurnReader = {
+  charts: [threeActionTurn],
+  read: ({ uses, current }) => {
+    const surroundings = { definitions: [threeActionTurn] };
+    const see = (before: ReturnType<typeof startRun>, event: string): typeof before =>
+      advance(
+        before,
+        { event, subject: 'self', targets: [], certainty: 'inferred', provenance, data: { landed: true } },
+        surroundings,
+      );
+    let run = see(startRun(threeActionTurn.id, { self: ['self'], target: ['target'] }, surroundings), 'turn.start');
+    uses.forEach(() => {
+      run = see(run, 'strike');
+    });
+    if (!current) run = see(run, 'turn.end');
+    const [instance] = run.instances;
+    const last = uses.at(-1);
+    return {
+      charts: [
+        {
+          id: 'whole-turn',
+          machine: threeActionTurn,
+          whole: threeActionTurn,
+          active: instance ? activeNodes(instance) : new Map(),
+          ownTurn: true,
+        },
+      ],
+      budgets: [
+        { id: 'effort', label: 'Efforts', min: uses.length, max: uses.length, of: 3, useless: false, barred: false },
+      ],
+      missing: [],
+      notes: [`The next strike is at −${5 * uses.length}`],
+      lists: [],
+      ways: new Map(uses.map(({ id }, position) => [id, `strike ${position + 1}`])),
+      ...(last && { latest: { use: last, chart: 'whole-turn', hosts: ['acting'], certainty: 'certain' } }),
+      inform: () => [{ label: 'Guard', value: '4' }],
+    };
+  },
+};
+
+/**
+ * Describe the game as its module would.
+ * @param more - What differs
+ * @returns The description
+ */
+export const describeThreeActions = (more: Partial<GameSystem> = {}): GameSystem => ({
+  system: 'three-actions',
+  blocks: [{ vocabulary: threeActions, rules: threeActionRules }],
+  sets: [],
+  events: [],
+  sources: [],
+  documents: {
+    asItem: () => undefined,
+    itemOf: () => undefined,
+    identifierOf: () => '',
+    chartsOf: () => Promise.resolve([]),
+    machinesOf: () => Promise.resolve([]),
+  },
+  turns: threeActionTurns,
+  comparison: {
+    defencesOf: () => undefined,
+    ruleOf: () => undefined,
+    careOf: () => ({ asks: false, endsOnFailure: false, endsOnDrop: false, clears: false }),
+    remnantsOf: () => [],
+    damageTypeName: String,
+  },
+  ...more,
+});

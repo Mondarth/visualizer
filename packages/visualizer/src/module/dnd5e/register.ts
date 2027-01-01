@@ -14,6 +14,7 @@ import { remnantsOf } from './concentration';
 import { damageTypeName, defencesOf, ruleOf } from './defences';
 import { documents5e } from './documents';
 import { dnd5eEvents } from './events';
+import { createTurnReader } from './turns';
 import { castings, registerHoldCasting, startHoldingCasting } from './hold-casting';
 
 /** The ID of the module that this is going to be. Until then it is part of Visualizer, but gets in through the API alone. */
@@ -48,6 +49,7 @@ export const describeDnd5e = (api: Pick<VisualizerApi, 'itemMenuEntry'>): GameSy
     ...[midiSpendingSource].filter(isActive),
   ],
   documents: documents5e,
+  turns: createTurnReader(),
   comparison: { defencesOf, ruleOf, judge: midiJudgement, careOf, remnantsOf, damageTypeName },
   castings,
   start: listen => {

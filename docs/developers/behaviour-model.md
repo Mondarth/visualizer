@@ -239,7 +239,7 @@ Store
 : Holds the record where every client can read it: the flag `flags.mondarth-visualizer.record` of the combat. It covers the
   last two rounds, and is deleted with the combat.
 
-Views read the record and nothing else. `followTurn` (`packages/visualizer/src/module/live/follow-turn.ts`) works out the state of a turn from
+Views read the record and nothing else. `followTurn` (`packages/visualizer/src/module/dnd5e/follow-turn.ts`) works out the state of a turn from
 it, by letting the engine follow what was done on the chart of the turn, with a least and most for whatever is uncertain. The interfaces are in `packages/visualizer/src/module/live/ports.ts`, and `packages/visualizer/src/index.ts` puts the parts together.
 
 **Other modules are optional.** `packages/visualizer/src/module/dnd5e/register.ts` is the only place that knows of them all, and passes them on through [the API](api.md). dnd5e's chat cards

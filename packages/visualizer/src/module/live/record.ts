@@ -59,6 +59,16 @@ export interface RecordedUse {
   refused?: true;
 }
 
+/**
+ * Tell whether something was used in the turn of whoever used it.
+ * @param use - The use
+ * @param use.combatant - Who used it
+ * @param use.turn - The turn
+ * @returns Whether it was
+ */
+export const inOwnTurn = ({ combatant, turn }: Pick<RecordedUse, 'combatant' | 'turn'>): boolean =>
+  combatant === turn.combatant;
+
 /** Something that happened to a combatant in its own turn, besides what it used. */
 export interface RecordedEvent {
   /** Identifies it, such as by the ID of the move or the chat card that it came of. */

@@ -3,8 +3,8 @@ import { describe, expect, test } from 'vitest';
 import { houseRules5e } from '@module/model/definitions/house-rules-5e';
 import { readMultiattack } from '@module/dnd5e/read-multiattack';
 import { activeNodes, advance, startRun } from '@module/engine/run';
-import { followTurn } from '@module/live/follow-turn';
-import type { TurnState } from '@module/live/turn-state';
+import { followTurn } from '@module/dnd5e/follow-turn';
+import type { TurnState } from '@module/dnd5e/turn-state';
 import {
   accessibleRegions,
   conditionalRegions2024,

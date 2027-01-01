@@ -22,10 +22,10 @@ import type { MultiattackPlan, Progress } from '@module/model/multiattack';
 import { attacksLeftIn } from '@module/model/multiattack';
 import type { Configuration, MachineInstance, Observation, Run } from '@module/model/runtime';
 import { valueKey } from '@module/model/values';
-import type { RecordedUse } from './record';
-import { sameTurn } from './record';
+import type { RecordedUse } from '@module/live/record';
+import { inOwnTurn, sameTurn } from '@module/live/record';
 import type { AttackWay, LatestUse, Spent, TurnInput, TurnState } from './turn-state';
-import { costOf, hostOf, inOwnTurn, isMultiattack, MULTIATTACK_WAY } from './turn-state';
+import { costOf, hostOf, isMultiattack, MULTIATTACK_WAY } from './turn-state';
 
 /*
  * Works out where a turn stands by letting the engine follow what was seen on the chart of the turn.

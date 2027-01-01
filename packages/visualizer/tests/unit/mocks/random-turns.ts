@@ -1,5 +1,5 @@
 import type { RecordedUse } from '@module/live/record';
-import type { TurnInput } from '@module/live/turn-state';
+import type { TurnInput } from '@module/dnd5e/turn-state';
 import type { MultiattackPlan } from '@module/model/multiattack';
 import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
 import { createAttack, createUse } from './live';

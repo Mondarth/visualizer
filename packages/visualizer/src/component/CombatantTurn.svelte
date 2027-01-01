@@ -1,10 +1,10 @@
 <script lang="ts">
+  import type { TurnBudget } from '@module/api/turns';
+  import { inOwnTurn } from '@module/live/record';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { CombatantView } from '@module/live/live-turns';
   import type { TurnPreferences } from '@module/live/preferences';
-  import type { AttackWay, Spent } from '@module/live/turn-state';
-  import { conditionalRegions2024, reaction2024 } from '@module/model/definitions/turn-2024';
   import type { Wait } from '@module/model/definition';
   import AccessPanel from './AccessPanel.svelte';
   import TurnDiagrams from './TurnDiagrams.svelte';
@@ -20,50 +20,32 @@
 
   let { combatant, preferences, text, onshow, expanded = $bindable() }: Props = $props();
 
-  const { state: turn, current, name, targets, access } = $derived(combatant);
+  const { turn, uses, current, name, targets, access } = $derived(combatant);
 
-  const bonusAction = $derived.by(() => {
-    const label = text(`${LANG}.Turn.BonusAction`);
-    if (turn.accessible.has('bonus')) return [{ id: 'bonus', label, ...standing(turn.budgets.bonusAction) }];
-    if (preferences.hideInaccessible) return [];
-    return [{ id: 'bonus', label, kind: 'spent', words: text(`${LANG}.Live.Unavailable`) }];
-  });
-  // What the diagram leaves out, with what the combatant lacks for it.
-  const lacking = $derived(
-    preferences.hideInaccessible
-      ? conditionalRegions2024
-          .filter(({ id }) => !turn.accessible.has(id))
-          .map(({ id, label, feature, needs }) => {
-            const title = text(label);
-            const reason =
-              feature === undefined
-                ? text(`${LANG}.Lacks.${needs ?? ''}`)
-                : text(`${LANG}.Lacks.Feature`, { feature: title });
-            return { id, title, reason };
-          })
-      : [],
-  );
+  // What the diagrams leave out, with what the combatant lacks for it.
+  const lacking = $derived(preferences.hideInaccessible ? turn.missing : []);
   // What the user left out, unless it is missing anyway.
   const chosen = $derived(
-    [...combatant.wholeMachine.nodes, { ...reaction2024, id: 'reaction' }]
+    turn.charts
+      .flatMap(({ id, whole }) => [...whole.nodes, { id, label: whole.label }])
       .filter(({ id }) => preferences.hiddenCharts[combatant.actor]?.includes(id) && !lacking.some(o => o.id === id))
       .map(({ id, label }) => ({ id, title: text(label) })),
   );
   const leftOut = $derived(lacking.length + chosen.length);
-  const budgets = $derived([
-    { id: 'action', label: text(`${LANG}.Turn.Action`), ...standing(turn.budgets.action) },
-    ...bonusAction,
-    { id: 'reaction', label: text(`${LANG}.Turn.Reaction`), ...standing(turn.budgets.reaction) },
-  ]);
+  const budgets = $derived(
+    turn.budgets
+      .filter(({ useless }) => !useless || !preferences.hideInaccessible)
+      .map(budget => ({ id: budget.id, label: budget.label, ...standing(budget) })),
+  );
 
   /**
    * Say how a budget stands.
-   * @param spent - The budget
+   * @param budget - The budget
    * @returns A class to colour it by, and words for whoever cannot tell the colours apart
    */
-  function standing(spent: Spent): { kind: string; words: string } {
-    const { min, max, of } = spent;
-    if (turn.incapacitated && min < of) return { kind: 'spent', words: text(`${LANG}.Live.Unavailable`) };
+  function standing(budget: TurnBudget): { kind: string; words: string } {
+    const { min, max, of, useless, barred } = budget;
+    if (useless || (barred && min < of)) return { kind: 'spent', words: text(`${LANG}.Live.Unavailable`) };
     if (of > 1 || min > of) {
       const count = min === max ? `${min}` : `${min}–${max}`;
       const words = text(`${LANG}.Live.Over`, { spent: count, of: `${of}` });
@@ -72,23 +54,6 @@
     if (min >= of) return { kind: 'spent', words: text(`${LANG}.Live.Spent`) };
     if (max >= of) return { kind: 'maybe', words: text(`${LANG}.Live.Maybe`) };
     return { kind: 'available', words: text(`${LANG}.Live.Available`) };
-  }
-
-  /**
-   * Name every way an attack could have been made.
-   * @param ways - The ways
-   * @returns The description
-   */
-  function describeWays(ways: AttackWay[]): string {
-    if (ways.length === 0) return text(`${LANG}.Live.Unexplained`);
-    return ways
-      .map(({ grant, modifier, verified }) => {
-        const way = [grant, ...(modifier === undefined ? [] : [modifier])]
-          .map(id => text(`${LANG}.Grant.${id}`))
-          .join(' + ');
-        return verified ? way : text(`${LANG}.Live.Unverified`, { way });
-      })
-      .join(` ${text(`${LANG}.Live.Or`)} `);
   }
 
   const describeWait = ({ role, for: what }: Wait): string =>
@@ -100,12 +65,6 @@
       turn: `${taken}`,
       of: `${of}`,
     });
-
-  const left = $derived.by(() => {
-    if (!turn.attacksLeft) return undefined;
-    const { min, max } = turn.attacksLeft;
-    return text(`${LANG}.Live.AttacksLeft`, { count: min === max ? `${min}` : `${min}–${max}` });
-  });
 </script>
 
 <details class={{ current }} data-actor={combatant.actor} bind:open={expanded}>
@@ -137,8 +96,8 @@
             </button>
           </li>
         {/each}
-        {#each lacking as { id, title, reason } (id)}
-          <li><strong>{title}</strong>: {reason}</li>
+        {#each lacking as { id, label, reason } (id)}
+          <li><strong>{label}</strong>: {reason}</li>
         {/each}
       </ul>
     </details>
@@ -148,28 +107,28 @@
     <p class="long-action">{describeLongAction(combatant.longAction)}</p>
   {/if}
 
-  {#if current && left}<p>{left}</p>{/if}
+  {#each turn.notes as note (note)}<p>{note}</p>{/each}
 
-  {#if turn.extras.length > 0}
-    <h3>{text(`${LANG}.Live.Extras`)}</h3>
+  {#each turn.lists as { title, lines } (title)}
+    <h3>{title}</h3>
     <ul>
-      {#each turn.extras as { grant, state: standingOf, certainty } (grant)}
-        <li>{text(`${LANG}.Grant.${grant}`)}: {text(`${LANG}.Live.Extra.${standingOf}.${certainty}`)}</li>
+      {#each lines as { label, value } (label)}
+        <li>{label}: {value}</li>
       {/each}
     </ul>
-  {/if}
+  {/each}
 
   <h3>{text(`${LANG}.Live.Uses`)}</h3>
   <ol>
-    {#each turn.uses as { id, name: used, ways, ownTurn, waitsFor } (id)}
+    {#each uses as use (use.id)}
       <li>
-        <strong>{used ?? text(`${LANG}.Live.Private`)}</strong>
-        {#if targets.get(id)?.length}
-          {text(`${LANG}.Live.Against`, { targets: targets.get(id)?.join(', ') ?? '' })}
+        <strong>{use.name ?? text(`${LANG}.Live.Private`)}</strong>
+        {#if targets.get(use.id)?.length}
+          {text(`${LANG}.Live.Against`, { targets: targets.get(use.id)?.join(', ') ?? '' })}
         {/if}
-        {#if !ownTurn}<em>({text(`${LANG}.Live.OffTurn`)})</em>{/if}
-        {#if ways}<span class="ways">– {describeWays(ways)}</span>{/if}
-        {#if waitsFor}<span class="wait">{describeWait(waitsFor)}</span>{/if}
+        {#if !inOwnTurn(use)}<em>({text(`${LANG}.Live.OffTurn`)})</em>{/if}
+        {#if turn.ways.has(use.id)}<span class="ways">– {turn.ways.get(use.id)}</span>{/if}
+        {#if use.waitsFor}<span class="wait">{describeWait(use.waitsFor)}</span>{/if}
       </li>
     {:else}
       <li class="nothing">{text(`${LANG}.Live.Nothing`)}</li>

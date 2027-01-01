@@ -135,7 +135,7 @@ describe('transitions that a set adds', () => {
 
   test('are put into words, also for a chart that is not known', () => {
     const control = { read: () => [{ set: once, isOn: false }], turn: () => undefined };
-    const { rerender } = render(HouseRules, { control, text: english });
+    const { rerender } = render(HouseRules, { charts: [turn2024()], control, text: english });
     const line = "“Disengaged” also leads to “Provokes Opportunity Attacks”: Self leaves an enemy's reach";
     expect(screen.getByText(`Turn: ${line}`)).toBeInTheDocument();
     const lost = once.changes.map(change => ({ ...change, chart: 'gone' })) as RuleSet['changes'];

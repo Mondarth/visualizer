@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import type { TurnInput, TurnState } from '@module/live/turn-state';
-import { followTurn } from '@module/live/follow-turn';
+import type { TurnInput, TurnState } from '@module/dnd5e/turn-state';
+import { followTurn } from '@module/dnd5e/follow-turn';
 import type { RecordedUse } from '@module/live/record';
 import { readMultiattack } from '@module/dnd5e/read-multiattack';
 import type { MultiattackPlan } from '@module/model/multiattack';

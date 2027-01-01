@@ -213,15 +213,3 @@ export function multiattackChart(plan: MultiattackPlan, text: Localize): Machine
     ],
   };
 }
-
-/**
- * Find where to show what was used in a state. It can be held after the turn, and so outlast the Multiattack it was part
- * of, but not the Attack action around that.
- * @param definition - The machine of the turn
- * @param host - The state it was used in
- * @returns The state to show it in
- */
-export function hostWithin(definition: MachineDefinition, host: string): string {
-  const gone = host.startsWith(`${MULTIATTACK}.`) && !definition.nodes.some(({ id }) => id === host);
-  return gone ? 'action.attacking' : host;
-}
