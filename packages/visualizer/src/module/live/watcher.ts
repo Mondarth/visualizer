@@ -1,20 +1,14 @@
-import { machinesOf } from '@module/api/systems';
+import { currentSystem, machinesOf, progressOf } from '@module/api/systems';
+import type { FollowedUse } from '@module/api/uses';
 import type { Surroundings } from '@module/engine/run';
 import { advance, assign, lastingOf, startRun, waitsOf } from '@module/engine/run';
 import { log } from '@module/lib/logger';
-import type { MachineDefinition, Wait } from '@module/model/definition';
+import type { Wait } from '@module/model/definition';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import { concentration2024 } from '@module/model/definitions/hold-person-2024';
-import { isLongAction, progressOf } from '@module/model/definitions/long-action';
 import type { Observation, Run } from '@module/model/runtime';
 import type { Castings, RecordStore } from './ports';
 import type { RecordedRun } from './record';
 import { keepRun, NO_TURN, OUTSIDE } from './record';
-
-/** The charts of something an actor used. */
-interface Watched extends RecordedRun {
-  definitions: readonly MachineDefinition[];
-}
 
 /**
  * Tell whether an actor has a condition.
@@ -38,63 +32,19 @@ function placeOf(actor: string, combat: string | undefined): string {
 }
 
 /**
- * Tell whether an event is about the effect that keeps charts waiting until all their turns are taken.
- * @param watched - The charts
- * @param watched.casting - The ID of that effect
- * @param observation - The event
- * @returns Whether it is
- */
-const isCasting = ({ casting }: Watched, observation: Observation): boolean =>
-  casting !== undefined && String(observation.data['effect']).endsWith(`.${casting}`);
-
-/**
- * Tell whether an event is about a machine, where the actor alone does not say so. An actor can be under several effects,
- * and roll for several things.
- * @param watched - The charts that the machine is one of
- * @param definition - The machine
- * @param observation - The event
- * @returns Whether it is
- */
-function concerns(watched: Watched, definition: MachineDefinition, observation: Observation): boolean {
-  const { event, card, data } = observation;
-  const { item } = watched.activity;
-  const sources = (data['sources'] ?? []) as string[];
-
-  if (definition.id === concentration2024.id) {
-    // It starts before the card is made, or after it. Either way, a spell does not end the Concentration on itself.
-    if (event === 'concentration.start') return !sources.includes(item);
-    if (event === 'effect.removed' || event === 'duration.expired') {
-      // The Concentration for casting makes way for that on the spell itself.
-      if (isCasting(watched, observation)) return progressOf(watched.run)?.underway === true;
-      return ((data['statuses'] ?? []) as string[]).includes('concentrating') && sources.includes(item);
-    }
-    return event !== 'roll.save' || data['kind'] === 'concentration';
-  }
-  // What begins it takes the Action for it, not from it.
-  if (isLongAction(definition.id)) {
-    if (event === 'effect.removed') return isCasting(watched, observation);
-    return event !== 'activity.use' || card !== watched.card;
-  }
-  if (definition.kind === 'effect') {
-    return !['effect.removed', 'duration.expired'].includes(event) || sources.includes(definition.id);
-  }
-  if (event === 'effect.applied') {
-    return watched.definitions.some(({ id, kind }) => kind === 'effect' && sources.includes(id));
-  }
-  if (event === 'area.placed') return data['item'] === item;
-  return card === undefined || card === watched.card;
-}
-
-/**
- * Tell whether the Concentration that belongs to charts goes on.
+ * Tell whether what an actor is only ever in one of, and belongs to charts, goes on, such as Concentration.
  * @param watched - The charts
  * @param watched.run - Their run
  * @param watched.definitions - Their definitions
  * @returns Whether it does
  */
-const concentrates = ({ run, definitions }: Pick<Watched, 'run' | 'definitions'>): boolean =>
+const sustains = ({ run, definitions }: Pick<FollowedUse, 'run' | 'definitions'>): boolean =>
   lastingOf(
-    { instances: run.instances.filter(({ definition }) => definition === concentration2024.id) },
+    {
+      instances: run.instances.filter(({ definition }) =>
+        definitions.some(({ id, single }) => single && id === definition),
+      ),
+    },
     definitions,
   ) === 'ongoing';
 
@@ -107,7 +57,13 @@ const concentrates = ({ run, definitions }: Pick<Watched, 'run' | 'definitions'>
  * @param surroundings - What the engine works with
  * @returns The run after it. The same object, if it is not in that step
  */
-function passStep(step: Wait['for'], event: DomainEvent, run: Run, watched: Watched, surroundings: Surroundings): Run {
+function passStep(
+  step: Wait['for'],
+  event: DomainEvent,
+  run: Run,
+  watched: FollowedUse,
+  surroundings: Surroundings,
+): Run {
   if (!waitsOf(run, watched.definitions).some(wait => wait.for === step)) return run;
   const { actor, card } = watched;
   const passed: Observation = {
@@ -129,7 +85,7 @@ function passStep(step: Wait['for'], event: DomainEvent, run: Run, watched: Watc
  * @param surroundings - What the engine works with
  * @returns The run
  */
-const passTargeting = (run: Run, watched: Watched, surroundings: Surroundings): Run =>
+const passTargeting = (run: Run, watched: FollowedUse, surroundings: Surroundings): Run =>
   (run.instances[0]?.participants['target'] ?? []).length > 0
     ? passStep('targets', 'targets.chosen', run, watched, surroundings)
     : run;
@@ -143,7 +99,7 @@ export class Watcher {
   readonly #report: (place: string, run: RecordedRun) => void;
   readonly #castings: Castings | undefined;
   /** By the place of their record, as they are kept there. */
-  readonly #watched = new Map<string, Watched[]>();
+  readonly #watched = new Map<string, FollowedUse[]>();
   /** Making charts can take a while, and what happens meanwhile has to wait its turn. */
   #work: Promise<void> = Promise.resolve();
 
@@ -249,8 +205,8 @@ export class Watcher {
         definitions: watched.definitions,
         hasStatus,
         concerns: (happened, _instance, definition) =>
-          concerns(watched, definition, happened) &&
-          !(definition.id === concentration2024.id && event === 'effect.removed' && released.has(spell)),
+          currentSystem()?.uses.concerns(watched, definition, happened) === true &&
+          !(definition.single && event === 'effect.removed' && released.has(spell)),
       };
       const isOurs = event !== 'activity.use' && event !== 'action.begun' && card === watched.card;
       let run = isOurs ? this.#target(watched, observation, surroundings) : watched.run;
@@ -259,8 +215,7 @@ export class Watcher {
       if (event === 'area.placed' || event === 'area.skipped') run = passTargeting(run, watched, surroundings);
       const begins = isNew && place === own && watched.actor === subject && watched.card === card;
       const isChanged = run !== watched.run || begins;
-      if (event === 'effect.removed' && concentrates(watched) && !concentrates({ ...watched, run }))
-        released.add(spell);
+      if (event === 'effect.removed' && sustains(watched) && !sustains({ ...watched, run })) released.add(spell);
       if (isChanged) this.#keep(place, { ...watched, run });
       this.#act(watched, run);
     }
@@ -285,7 +240,7 @@ export class Watcher {
           actor === subject &&
           activity.item === data['item'] &&
           activity.id === data['activity'] &&
-          standing.instances[0]?.possible.some(({ active }) => active.some(id => id.endsWith('.ready'))),
+          currentSystem()?.uses.isReady(standing),
       );
     if (!watched || card === undefined) return false;
     const { definitions } = watched;
@@ -302,7 +257,7 @@ export class Watcher {
    * @param before.run - Their run as it was
    * @param run - Their run now
    */
-  #act({ casting, actor, run: before }: Watched, run: Run): void {
+  #act({ casting, actor, run: before }: FollowedUse, run: Run): void {
     if (casting === undefined || !progressOf(before)?.underway) return;
     const progress = progressOf(run);
     if (progress?.underway) return;
@@ -316,7 +271,7 @@ export class Watcher {
    * @param surroundings - What the engine works with
    * @returns The run
    */
-  #target(watched: Watched, observation: Observation, surroundings: Surroundings): Run {
+  #target(watched: FollowedUse, observation: Observation, surroundings: Surroundings): Run {
     const { event, subject, targets } = observation;
     const [source] = watched.definitions;
     const each = `${source?.id ?? ''}.target`;
@@ -325,7 +280,7 @@ export class Watcher {
 
     if (event === 'targets.chosen') {
       // Without an area the card says whom it is about. With one they can be changed, until anything is rolled.
-      const isOpen = source?.nodes.some(({ id }) => id === 'targeting') === true;
+      const isOpen = source?.nodes.some(({ waitsFor }) => waitsFor?.for === 'targets') === true;
       const isRolled = run.instances.some(({ trace }) => trace.some(entry => entry.event?.startsWith('roll.')));
       return isOpen && !isRolled ? assign(run, each, 'target', targets, surroundings) : run;
     }
@@ -357,7 +312,7 @@ export class Watcher {
     this.#put(place, { actor: subject, card, round, activity, definitions, run, ...casting });
   }
 
-  #keep(place: string, watched: Watched): void {
+  #keep(place: string, watched: FollowedUse): void {
     const { actor, card, round, activity, definitions, run, casting } = watched;
     const lasting = lastingOf(run, definitions);
     const recorded: RecordedRun = {
@@ -373,12 +328,12 @@ export class Watcher {
     this.#report(place, recorded);
   }
 
-  #put(place: string, watched: Watched): void {
+  #put(place: string, watched: FollowedUse): void {
     this.#watched.set(place, keepRun(this.#watched.get(place) ?? [], watched));
   }
 
-  async #restore(runs: readonly RecordedRun[] = []): Promise<Watched[]> {
-    const watched: Watched[] = [];
+  async #restore(runs: readonly RecordedRun[] = []): Promise<FollowedUse[]> {
+    const watched: FollowedUse[] = [];
     for (const recorded of runs) {
       const definitions = await machinesOf(recorded.activity, {
         inTurns: recorded.round !== NO_TURN.round,

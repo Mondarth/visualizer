@@ -259,7 +259,7 @@ module changes about them. When this module comes to do itself what another does
 for it to go on; without that, it is over. `followTurn` finds the state that the latest use is carried out in,
 `translateActivity` makes the activity's machines, and `nestMachines` (`packages/visualizer/src/module/model/compose.ts`) puts them in that state.
 `runStanding` finds their active nodes from a run of them, described next. Without one, as while no GM is connected,
-`activityStanding` infers them from `waitsFor`. All but the translation are pure functions, so another view, such
+`standingOf` infers them from `waitsFor`. All but the translation are pure functions, so another view, such
 as one that switches to whatever is running, can use them as they are.
 
 **What is being used is run as a chart.** On the active GM's client, `Watcher` (`packages/visualizer/src/module/live/watcher.ts`) begins the charts of each

@@ -148,6 +148,8 @@ export interface MachineDefinition {
   label: string;
   /** `activity` runs to completion; `effect` persists on a participant; `lifecycle` belongs to a combatant or turn. */
   kind: 'activity' | 'effect' | 'lifecycle';
+  /** Whether a participant is only ever in one of it, so that beginning another ends it. */
+  single?: true;
   ruleset: Ruleset;
   roles: Role[];
   nodes: MachineNode[];

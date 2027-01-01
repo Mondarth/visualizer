@@ -2,7 +2,6 @@ import type { Localize } from '@module/lib/localize';
 import { LANG } from '@module/lib/localize';
 import { nestedId } from '@module/model/compose';
 import type { MachineDefinition } from '@module/model/definition';
-import { concentration2024 } from '@module/model/definitions/hold-person-2024';
 import { CONCENTRATION_DC } from '@module/model/definitions/formulas-5e';
 import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
 import { formulaOf } from '@module/model/formulas';
@@ -192,8 +191,8 @@ export function marksOf(
 ): Map<string, Mark> {
   const marks = new Map<string, Mark>();
   for (const finding of findings) {
-    const machine = 'chart' in finding ? concentration2024.id : `${machines[0]?.id ?? ''}.target`;
-    const chart = machines.find(({ id }) => id === machine);
+    const each = `${machines[0]?.id ?? ''}.target`;
+    const chart = machines.find(({ id, single }) => ('chart' in finding ? single : id === each));
     const node = finding.nodes.find(name => chart?.nodes.some(({ id }) => id === name));
     if (!chart || node === undefined) continue;
     const place = nestedId(chart.id, node);

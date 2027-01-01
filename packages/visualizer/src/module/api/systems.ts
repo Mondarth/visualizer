@@ -1,7 +1,9 @@
 import { replaceBlocks } from '@module/model/blocks';
-import type { MachineDefinition } from '@module/model/definition';
+import type { MachineDefinition, Wait } from '@module/model/definition';
+import type { Run } from '@module/model/runtime';
 import type { ActivityAddress, Circumstances } from './documents';
 import type { GameSystem } from './game-system';
+import type { Progress, Standing } from './uses';
 
 /** What modules registered, by their IDs. Nothing of it is used before it is loaded. */
 const offered = new Map<string, GameSystem>();
@@ -56,3 +58,19 @@ export const machinesOf = async (
  * @returns Its name
  */
 export const damageTypeName = (type: string): string => loaded?.system.comparison.damageTypeName(type) ?? type;
+
+/**
+ * Read how far an action that takes several turns has got.
+ * @param run - The run that it is part of
+ * @returns Its progress, or `undefined` if there is no such action in it
+ */
+export const progressOf = (run: Run): Progress | undefined => loaded?.system.uses.progressOf(run);
+
+/**
+ * Work out where the charts of a use stand without a run of them.
+ * @param machines - The charts, the source's own first
+ * @param waitsFor - What it is waiting for. Nothing, once it is done
+ * @returns Where they stand
+ */
+export const standingOf = (machines: readonly MachineDefinition[], waitsFor: Wait | undefined): Standing =>
+  loaded?.system.uses.standingOf(machines, waitsFor) ?? { active: new Map() };

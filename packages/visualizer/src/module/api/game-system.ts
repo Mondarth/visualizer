@@ -8,6 +8,7 @@ import type { RuleSet } from '@module/model/rule-sets';
 import type { DocumentReaders } from './documents';
 import type { Listen } from './listeners';
 import type { TurnReader } from './turns';
+import type { UseReader } from './uses';
 
 /** Reads what the comparison needs to know of the game at the moment. */
 export interface ComparisonReaders extends Notes {
@@ -37,6 +38,8 @@ export interface GameSystem {
   documents: DocumentReaders;
   /** Follows the turns of a combat. */
   turns: TurnReader;
+  /** Knows the charts of what is used. */
+  uses: UseReader;
   comparison: ComparisonReaders;
   /** Acts on what is made to wait for its last turn. */
   castings?: Castings;

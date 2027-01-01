@@ -1,16 +1,15 @@
 import { createSubscriber } from 'svelte/reactivity';
 
 import type { Info, LatestUse, TurnReading } from '@module/api/turns';
+import type { Progress } from '@module/api/uses';
 import type { GameSystem } from '@module/api/game-system';
-import { currentSystem, damageTypeName, machinesOf } from '@module/api/systems';
+import { currentSystem, damageTypeName, machinesOf, progressOf } from '@module/api/systems';
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
 import { localize } from '@module/lib/localize';
 import { nameOfDocument } from '@module/lib/names';
 import { log } from '@module/lib/logger';
 import type { MachineDefinition } from '@module/model/definition';
-import type { Progress } from '@module/model/definitions/long-action';
-import { progressOf } from '@module/model/definitions/long-action';
 import type { Fact } from '@module/model/facts';
 import { activeRuleSets } from '@module/house-rules/settings';
 import type { RuleSet } from '@module/model/rule-sets';

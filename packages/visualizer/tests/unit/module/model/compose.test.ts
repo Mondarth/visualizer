@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { createDescriber } from '@module/diagram/describe';
 import { layoutMachine } from '@module/diagram/layout';
-import { activityStanding } from '@module/live/activity-standing';
+import { uses5e } from '@module/dnd5e/uses';
 import { translateActivity } from '@module/dnd5e/translate-activity';
 import { activeNodes, advance, startRun } from '@module/engine/run';
 import type { ActiveNodes } from '@module/model/compose';
@@ -183,7 +183,7 @@ describe('where an activity stands', () => {
   ];
   test.each(cases)('%s', async (_case, activity, wait, step) => {
     const machines = await translate(activity);
-    const { active, focus: shown } = activityStanding(machines, wait);
+    const { active, focus: shown } = uses5e.standingOf(machines, wait);
     expect(shown?.split('/').at(-1)).toBe(step);
     const nodes = nestMachines(turn, { host, label: '', machines }).nodes.map(({ id }) => id);
     expect([...active.keys()].filter(id => !nodes.includes(id))).toEqual([]);
@@ -192,11 +192,11 @@ describe('where an activity stands', () => {
   test('concentration lasts while the activity goes on', async () => {
     const machines = await translate(bless);
     const concentration = machines.find(({ id }) => id.includes('concentration')) ?? expect.fail();
-    const { active } = activityStanding(machines, { role: 'target', for: 'application' });
+    const { active } = uses5e.standingOf(machines, { role: 'target', for: 'application' });
     expect(active.get(nestedId(concentration.id, 'concentrating'))).toBe('certain');
   });
 
   test('there is nothing to stand in without machines', () => {
-    expect(activityStanding([], undefined)).toEqual({ active: new Map() });
+    expect(uses5e.standingOf([], undefined)).toEqual({ active: new Map() });
   });
 });

@@ -132,7 +132,7 @@ describe('Concentration', () => {
     expected: 12,
   } as const;
   const say = (finding: object): string | undefined => {
-    const machines = [...MACHINES, chart('concentration-2024', 'tested')];
+    const machines = [...MACHINES, { ...chart('concentration-2024', 'tested'), single: true as const }];
     const [mark] = marksOf([finding as ConcentrationFinding], machines, words).values();
     return mark?.lines.map(({ label, value }) => `${label}: ${value}`).join();
   };
