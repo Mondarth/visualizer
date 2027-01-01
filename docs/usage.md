@@ -264,13 +264,18 @@ changes. All are off at first. A change applies to everybody in the world at onc
 
 The **Turns** window names the sets that are on, and has the same button for a GM. In a diagram, pointing at the state of a Reaction says which set its number comes from.
 
-**To use a healing potion with an Action**, give it a second activity: dnd5e lets each activity take one thing only.
+**Turning on the healing potion rule does not make a potion ask how to use it.** This module only watches so far, so that question comes from dnd5e or midi-qol.
+They ask only if the potion has more than one activity, and a standard potion has one, for a Bonus Action: it is rolled at once. To have the choice,
+give the potion a second activity:
 
 1. On the potion, duplicate its activity, and set the activation of the copy to *Action*.
 2. Name both for what they take, such as *Drink (Bonus Action)* and *Drink (Action)*.
 3. In the copy, replace the dice with the most that they can give, such as 10 for 2d4 + 2. Or leave them, and give the most by hand.
 
-Using the potion then asks which of the two to use. Shift-click skips the question and takes the first. The turn counts the Action or the Bonus Action by
+Every potion item needs this. A potion that is set up once can be copied to other characters.
+
+Using the potion then asks which of the two to use. Shift-click skips the question and takes the first, and so do the keys that
+midi-qol uses for a normal roll, Advantage and Disadvantage. The turn counts the Action or the Bonus Action by
 that choice. The potion's diagram shows both ways as soon as the set is on, also before it has the second activity.
 
 House rules change what this module shows. They do not change the game system, or what other modules do: midi-qol, for example, may still warn

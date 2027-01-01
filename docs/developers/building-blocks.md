@@ -348,3 +348,5 @@ Decided on 2027-01-01:
 9. **The three house rules above are the test.** The healing potion and Disengage are really played, and the second Reaction completes the test.
 10. **A set comes switched off, and is on for the whole world or not at all.** Choices for a scene or an actor can follow.
 11. **Sets that are on beat charts that came with imported content.**
+12. **No special cases in the interface.** What a rule needs is built from the standard parts that everybody can use and edit, such as a state that offers a choice,
+    and not from a button or window made for that rule. Until such a part exists, the documentation says what to do by hand.
