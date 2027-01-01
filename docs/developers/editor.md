@@ -1,7 +1,7 @@
 # Proposal: the editor, forms and tables
 
 :::{note}
-A design proposal, of which nothing is built. It is step 6 of [](building-blocks.md), and covers vocabulary, formulas and rules. Editing charts gets a proposal of its own.
+A design proposal. What it relies on in Foundry was tried, see [](#ed-tried), but nothing is built. It is step 6 of [](building-blocks.md), and covers vocabulary, formulas and rules. Editing charts gets a proposal of its own.
 :::
 
 ## Summary
@@ -113,7 +113,7 @@ sequenceDiagram
 - **Nothing registered is used before the module's own hook.** A module can take its time, to read a compendium for example.
 - **The module's hook also loads it again.** What the module registered before is replaced as a whole, so nothing of it stays behind, and its old listeners are removed.
 - **All or nothing.** If a module's registration has errors, what was loaded before stays, and the GM is told what is wrong.
-- **An extension waits for what it extends.** Until then, and if that never comes, the Change Sets window says what it is waiting for.
+- **An extension waits for what it extends.** Until then, and if that never comes, the editor says what it is waiting for.
 - **Turns in progress are worked out again** from the chat cards and what was recorded, as after a change to the sets that are on.
 
 (ed-system)=
@@ -277,68 +277,83 @@ Sets of homebrew that come with a module are pages in its compendium, and locked
 
 Journal pages also bring folders, compendiums, and export and import of whole journals, all of which GMs know already.
 
-## The windows
+## The editor
 
-### Change Sets
-
-The present window, with more in it:
+One window for everything, like the development environments that programmers use. Nobody has to look for a journal or page: **a GM edits change sets, and journals are only where they are kept**.
 
 ```text
-┌ Change Sets ──────────────────────────────────────────────┐
-│ [ + New set ]   Search [            ]   ☐ Only those on   │
-│                                                           │
-│ On: the first that changes something decides it           │
-│  ▲▼ ☑ Quick reflexes                      [Edit] [⋮]      │
-│       • Reactions: 2, usually 1                           │
-│  ▲▼ ☑ House combat    Changed since applied  [Apply]      │
-│       • Reactions: 3    Decided by "Quick reflexes"       │
-│                                                           │
-│ Off                                                       │
-│     ☐ Disengage ends after the first move…  [Copy]        │
-│     ☐ Gritty casting         2 problems   [Edit] [⋮]      │
-│                                                           │
-│ Extensions, from active modules                           │
-│     ☑ More Masteries, version 2           [View] [Copy]   │
-│       • 4 rules, 1 budget                                 │
-│     ☐ Sea Travel, version 1               [View] [Copy]   │
-│                                                           │
-│ Game system                                               │
-│       D&D 2024, version 3                 [View] [Copy]   │
-└───────────────────────────────────────────────────────────┘
+┌ Visualizer Editor ────────────────────────────────────────────────────────────────┐
+│ [+ New set]  [Save] [Save and apply]                        Search [            ] │
+├ Sets ───────────────────────┬ House combat ● ┬ Light (House combat) ● ┬───────────┤
+│ My sets                     │                                                     │
+│ ▲▼ ☑ Quick reflexes         │  In House combat        The game system: unchanged  │
+│    ☑ House combat ● ▾       │                                                     │
+│      Rules                  │  Light                                              │
+│        Light        changed │  "The extra attack with a Light weapon costs        │
+│      Vocabulary             │   nothing."                                         │
+│        Reactions  no effect │                                                     │
+│    ☐ Gritty casting    ⚠ 2  │  Who has it  [Everybody                          ]  │
+│ Extensions                  │  After       [an attack with a Light weapon      ]  │
+│    ☑ More Masteries    🔒 ▸ │  When        [Weapon] [is another than before]      │
+│ Game system                 │  Then        [The attack costs] [Nothing]           │
+│      D&D 2024          🔒 ▸ │                                                     │
+├ Toolbox ────────────────────┤                                                     │
+│ for a rule                  │                                                     │
+│  ▾ Questions                │                                                     │
+│      The attack costs       │                                                     │
+│      Attacks allowed        │                                                     │
+│  ▸ Properties               │                                                     │
+│  ▸ Budgets                  ├ Problems (1) ───────────────────────────────────────┤
+│                             │ ⚠ Reactions: "Quick reflexes" decides this already  │
+└─────────────────────────────┴─────────────────────────────────────────────────────┘
 ```
 
-- **The order is shown where it matters**: only sets that are on have one. They can be dragged, or moved with the buttons.
-- **The list reads from the top**: a GM's own sets decide first, then extensions, then the game system. Sets that are off stand between them, out of the way.
-- **Extensions** can be turned off, but not edited. They are on from the start, and their order only matters if two change the same thing. Then they can be moved as well.
-- **The game system stands at the bottom**, without a box to tick, as there is always one. *View* opens it or an extension in the same editor, without the buttons to change it.
-- **A change that has no effect says so**, and names the set that decided instead.
-
-### Editing a set
-
-This is the sheet of the journal page, so it opens from the journal as well.
-
-```text
-┌ House combat ─────────────────────────────────────────────┐
-│ Name [House combat]     Kind (•) Homebrew ( ) Correction  │
-│ Description [                                          ]  │
-│                                                           │
-│ [Changes 2] [Vocabulary] [Formulas] [Rules]   Search [ ]  │
-│                                                           │
-│ Rules                                                     │
-│  Light        costs nothing ← changed    [Edit] [Undo]    │
-│  Dual Wielder costs a Bonus Action              [Change]  │
-│  Cleave       once each turn                    [Change]  │
-│  [ + Add a rule ]                                         │
-│                                                           │
-│ Problems: none                                            │
-└───────────────────────────────────────────────────────────┘
-```
-
-*Changes* lists only what the set changes, in the words that the Change Sets window uses. The other tabs show everything there is in that block, with the set's changes
-marked.
-
-| Block | How it is edited |
+| Part | What it does |
 | --- | --- |
+| **Sets** | A tree of all sets, whichever journal they are in, with their state and everything in them. This replaces the present Change Sets window |
+| **Toolbox** | What can be used in the thing that is being edited, from the vocabulary in force. Anything in it can be dragged into the middle |
+| **The middle** | What is being edited, in tabs. It looks different for each kind of thing: a table, a formula, a form, and later a chart |
+| **Problems** | What is wrong in all sets that are open or on. Each leads to the place |
+
+**It is made for a screen of its own.** Foundry 14 can detach a window, which can then fill another monitor, with the game on the first. So the editor has to be usable both ways: the left side can be folded away and made wider
+or narrower, and nothing opens in Foundry's main window that belongs to the editor.
+
+### The tree of sets
+
+- **It reads from the top**: a GM's own sets decide first, then extensions, then the game system. Those that are on can be moved, as their order matters.
+- **Its marks say how each set stands**: on or off, changed but not saved, saved but not applied, locked, with problems, or waiting for another module.
+- **A change that has no effect says so**, and names the set that decided instead.
+- **Extensions** can be turned off, but not edited. Their order only matters if two change the same thing. Then they can be moved as well.
+- **The game system** has no box to tick, as there is always one. It opens like any other set, but locked. *Change* on something in it asks which set the change goes into, or makes a new one.
+- **Entries can be dragged** from one set to another, which copies them. A journal or page with sets can be dropped in from Foundry to import it.
+
+### The toolbox
+
+- **It only offers what fits**: questions, properties and budgets for a rule, values for a formula. With the editor for charts come states, events and transitions.
+- **It is read from the vocabulary**, so it has the terms of extensions and other game systems without anything being added to the editor.
+- **Foundry's own things can be dropped as well**, such as a feature from a compendium on *Who has it*.
+- **Nothing needs a mouse.** Whatever can be dragged can also be chosen with the keyboard and inserted where the cursor is.
+
+### What is kept where
+
+| | What it does |
+| --- | --- |
+| **The editor** | Works on drafts, and several sets can be open at once |
+| **The journal page** | Stores a set, and shows it: its name, kind, version and description, and its changes in words. Nothing in it can be typed into. **Edit** on it opens the editor there |
+| **The sets in force** | What play goes by |
+
+- **A draft is saved as a whole.** **Save** writes it to its page, and **Save and apply** also puts it in force if the set is on. Closing with unsaved changes asks first.
+- **If the page was changed meanwhile**, by another GM for example, saving says so instead of overwriting it.
+- **New sets go into a journal called *Mondarth Visualizer***, which the editor makes when it is needed. A GM can move them to other journals and folders. The editor finds them wherever they are.
+- **Turning a set on or off takes effect at once**, as it does now. That is not part of a draft.
+
+The Turns window still shows which sets are on, and its button opens the editor. Players can open it from there, but see only the sets that are on, all of them locked.
+
+### What the middle looks like
+
+| What | How it is edited |
+| --- | --- |
+| **A set itself** | Its name, kind and description, and a list of everything it changes, in words |
 | **Vocabulary** | A table. Amounts are numbers, and what an activation takes is picked from the budgets |
 | **Formula** | A text field, and a list of values to insert. Below it stands the formula in words, and **Try it**: type *Damage: 24*, see *DC 12* |
 | **Rule** | A form: **who has it**, **when** it applies, and **what follows** |
@@ -378,8 +393,11 @@ If a set in force no longer fits after an update of a module, what does not fit 
 
 ## Import and updates
 
-Importing is Foundry's own: a journal from a compendium, or from a file. Foundry notes which compendium a page came from. If that original has changed since, the window offers the
+Importing is Foundry's own: a journal from a compendium, or from a file. If the original has changed since, the editor offers the
 update and shows both side by side. Taking it changes the page only, so it still has to be applied.
+
+- **A set keeps its own ID, version and where it came from.** Foundry notes the original of a journal, but not of each page in it.
+- **Importing a journal again replaces it**, with all that a GM changed in it. Foundry's import button asks first, and offers a new journal instead. The editor's own **Make a copy** always makes a new one, with IDs of its own.
 
 ## Not in this part
 
@@ -387,32 +405,48 @@ update and shows both side by side. Taking it changes the page only, so it still
 - **New budgets, events and questions.** A new budget needs a place in a chart before it means anything, so they come with charts.
 - **Changes for one scene, actor or item**, and players who may edit. Both belong to charts of items first.
 - **Snippets.**
-- **Tags for sets.** Folders, searching and *Only those on* come first. If that is not enough, tags can follow.
+- **Tags for sets.** Folders and searching come first. If that is not enough, tags can follow.
 
-## To try first
+(ed-tried)=
 
-In a separate test world, as each of these could change the design:
+## What was tried
 
-1. **Turn the module off and on again.** In its source, Foundry keeps documents that it cannot read and sets them aside. Do our pages come back unharmed, along with the rest of their journal?
-2. **A journal page whose sheet is a Svelte component**, both by itself and inside the journal's window.
-3. **Import a page from a compendium**, and find its original again.
-4. **A second module** whose compendium holds pages of Visualizer's type, built from files. What becomes of them without Visualizer?
-5. **Loading as described above**, with the two modules starting in either order, one that says late that it is ready, and one that is loaded again in the middle of a turn.
-6. **What a player's client receives** of a page that the player may not see. The editor should not promise a secrecy that Foundry does not give.
+On 2027-01-01, in a separate test world with Foundry 14.371, and with three throwaway modules in place of Visualizer, a game system module and an extension:
+
+| Question | Result |
+| --- | --- |
+| **Do pages survive without the module?** | Yes, whether it is switched off or its folder is gone. They are missing from their journal until it is back, and then unchanged, even if the journal was renamed and got a new page meanwhile |
+| **Can a page have a Svelte sheet?** | Yes, by itself and inside the journal's window, and it is removed cleanly |
+| **Is the original of an import known?** | For a journal, yes. For a page in it, only if that page was dragged out by itself |
+| **Can a second module's compendium hold our pages?** | Yes, built from JSON files with Foundry's own command line tool. They can even be read while Visualizer is switched off |
+| **Does the order of starting matter?** | No. A module that started before Visualizer, and an extension that was ready before its game system, were both loaded properly |
+| **What does a player receive?** | Everything, also pages and journals that the player may not see. They are only hidden. A player could not change them |
+| **Does a detached window work?** | Yes: typing, and dragging from one side of it to the other. It also accepted the data of an item from Foundry. The live view is often used like that already |
+
+What follows from it:
+
+- **The editor does not belong in the page.** Foundry renders a page's sheet again at each save, and mounted afresh it forgets its open tab and what is half typed. It can be kept mounted, but a window of its own
+  with a draft does not have the problem at all. The page then only shows the set, which is not affected.
+- **A set is not a secret.** The editor must not say that players cannot read one, only that they are not shown it.
+- **Without Visualizer, errors show.** Foundry lists each of our pages as one that it cannot read, and the journal cannot be copied. The user guide should say that nothing is lost.
+- **Foundry does not start a module whose requirement is not installed.** If it is only switched off, the module starts, hears no signal and does nothing.
+- **Loading again works**: old listeners were gone, and a registration with an error left the earlier one in place.
+
+**Not tried:** opening the editor's window with the pencil that Foundry shows beside each page, which opens the page's own sheet by itself. Nor pulling something with the mouse from Foundry's main window to a detached one: only what arrives there was. Nor loading again in the middle of a turn, as the turn does not go through the API yet. That belongs to the tests of the module for dnd5e. Firefox and WebKit were not tried either.
 
 ## Order of work
 
 Each is a pull request of its own:
 
-1. **The experiments.**
+1. **The experiments.** **Done**, see [](#ed-tried).
 2. **The workspace**, laid out as in EMMA, with releases, documentation and workflows for each package. Only files move.
 3. **The module for dnd5e**, as a package that registers through the API. Nothing looks different, but a GM then installs *Mondarth Visualizer (D&D 5e)*, which brings Visualizer. This needs several pull requests, as 28 files refer to 5e
    directly. It is not shipped as a module of its own until the last of them.
 4. **One form for changes, and blocks in force.** The three homebrew sets are converted. Nothing looks different.
 5. **The game system's vocabulary, formulas and rules** become such a set in the compendium of its module, with a version and the check of what the adapter needs. Nothing looks different.
-6. **Sets as journal pages**: a GM's own to make, copy, rename, describe, order, apply and delete. The first useful step, as the sets in the compendium can be
-   combined into one's own.
-7. **Vocabulary** in the editor. The chart of the turn learns to count more than one Action and Bonus Action, as it did for the Reaction.
+6. **The editor's window with the tree of sets**, and sets as journal pages: make, copy, rename, describe, order, apply and delete. It replaces the Change Sets window. The first useful step, as the sets in
+   the compendium can be combined into one's own.
+7. **Vocabulary**, with the toolbox. The chart of the turn learns to count more than one Action and Bonus Action, as it did for the Reaction.
 8. **Formulas**, with *Try it*.
 9. **Rules**, the largest of the three.
 10. **Charts that are almost data**: Concentration and the Reaction. They can be looked at in the editor.
@@ -439,3 +473,5 @@ Decided on 2027-01-01:
 9. **An extension is on as soon as its module is active** in the world, with a notice. Activating the module is already the GM's choice, and the set can be turned off like any other.
 10. **The repository is modelled on EMMA's**: a workspace of packages, with releases and documentation for each.
 11. **Modules for game systems and extensions are called *Mondarth Visualizer (…)***, with the game system or extension in parentheses, and require Visualizer.
+12. **The editor is separate from the journal page.** The page stores a set and shows it, and editing opens a window of its own.
+13. **That window is a workspace for everything**: a tree of all sets with their state and content, a toolbox to drag from, and a middle that depends on what is being edited. It can be detached, and fill another monitor.
