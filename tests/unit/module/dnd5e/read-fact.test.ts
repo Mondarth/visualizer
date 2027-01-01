@@ -6,7 +6,7 @@ import type { FactContext } from '@module/dnd5e/read-fact';
 import { readFact } from '@module/dnd5e/read-fact';
 import type { Dnd5eActor } from '@module/dnd5e/types';
 import type { TurnInput } from '@module/live/turn-state';
-import { computeTurnState } from '@module/live/turn-state';
+import { followTurn } from '@module/live/follow-turn';
 import type { MachineDefinition } from '@module/model/definition';
 import { concentration2024 } from '@module/model/definitions/hold-person-2024';
 import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
@@ -87,7 +87,7 @@ describe('what matters to a state', () => {
     changes: Partial<FactContext> = {},
     input: Partial<TurnInput> = {},
   ): string[] => {
-    const state = computeTurnState({ uses: [], features: new Set(), recorded: {}, current: true, ...input });
+    const state = followTurn({ uses: [], features: new Set(), recorded: {}, current: true, ...input });
     const actor = createActor({
       items: [halberd] as unknown as Items,
       statuses: new Set(['incapacitated']),

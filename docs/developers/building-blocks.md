@@ -29,7 +29,8 @@ worked out by separate code.
 
 ## Rules that exist twice
 
-Changing a chart only means something if play goes by it. Today that holds for activities, which the engine runs. For the turn it does not:
+Changing a chart only means something if play goes by it. That always held for activities, which the engine runs. For the turn it did not,
+until the engine came to run that too ([](#bb-turn-changed)). Before, these rules existed twice:
 
 | Rule | In the chart | And again in code |
 | --- | --- | --- |
@@ -97,7 +98,7 @@ refer to something unknown, or that contradict each other, are refused as they a
 - **An answer says where it comes from**: `ask` returns the rules that gave it. Nothing shows that yet.
 - **Unknown stays unknown**, as for formulas: if it is not known whether a rule applies, neither is the answer.
 - **Not yet**: *lowest* and *any forbids*, which nothing needs so far, and the GM's exceptions for outside combat. Whether somebody can act, the second Action
-  of Action Surge and the one spell with a slot in a turn are still in the chart and in `turn-state.ts`. They follow as the engine runs the turn.
+  of Action Surge and the one spell with a slot in a turn are in the chart. They are still to become rules.
 
 ### Formula
 
@@ -186,8 +187,8 @@ The 2014 rules are the mildest case: a second package of blocks with the same ad
 
 | In the code | Now |
 | --- | --- |
-| `AttackGrant` | Weapon Mastery, the Attack action, ability modifiers. It is now made from the rules, for `attribute-attacks.ts` |
-| `turn-state.ts`, `attribute-attacks.ts` | Read their budgets from the vocabulary, but only from that of 5e |
+| `AttackGrant` | Weapon Mastery, the Attack action, ability modifiers. It is now made from the rules, for the chart of the turn |
+| `turn-state.ts`, `follow-turn.ts` | Read their budgets from the vocabulary, but only from that of 5e |
 | `watcher.ts` | Which events belong to which step of an activity |
 | `compare.ts` | The order of resistance, vulnerability and saves |
 | `src/index.ts` | Does nothing unless the system is dnd5e |
@@ -236,10 +237,10 @@ What they show:
 
 ## The turn, first
 
-**Can the chart alone say where a turn stands?** The difficulty is that nobody records which feature an attack came from. The present code tries every
+**Can the chart alone say where a turn stands?** The difficulty is that nobody records which feature an attack came from. The code at the time, `computeTurnState`, tried every
 explanation for all attacks of a turn together. A chart that is run would have to do the same step by step.
 
-This was tried on 2026-12-31 with a throwaway script. The engine followed random turns of one to four attacks and actions on the turn's present chart, and the
+This was tried on 2026-12-31 with a throwaway script. The engine followed random turns of one to four attacks and actions on the turn's chart as it was, and the
 result was compared with `computeTurnState`. Of 6000 turns, 2667 were possible under the rules. The engine took each attack to come from every grant in turn, and
 dropped what did not fit.
 
@@ -260,42 +261,41 @@ already begun, and the engine does not. Those need a decision for each case, not
 So it can be done, and needs three things from the engine: **trying each possible cause** of an event, **remembering an earlier event** that a later one
 refers to, and **paying a budget** from any region.
 
-**How it is replaced without breaking the live view:**
+It was replaced without breaking the live view. First both ran side by side in the unit tests, over many random turns, until every difference was either
+fixed or written down as intended. Then the live view changed over, and `computeTurnState` went, and with it the second copy of each rule.
 
-1. Both run side by side in the unit tests, over many random turns. Every difference is either fixed or written down as intended.
-2. The live view changes over once none are left unexplained.
-3. `computeTurnState` goes, and with it the second copy of each rule.
+A turn that breaks the rules still shows. An attack that nothing explains is kept as such.
 
-A turn that breaks the rules must still show. An attack that nothing explains is kept as such, as now.
+(bb-turn-changed)=
 
-### Side by side
+### What changed
 
-The engine now has all three, for any chart (see [](schemas.md)), and `followTurn` (`src/module/live/follow-turn.ts`) works out a turn with them. Nothing but the
-tests uses it yet. They compare it with `computeTurnState` over random turns, now also with Reactions, other combatants' turns, being Incapacitated, spells
-with a slot, long actions, late clicks on Action Surge, and what another module counted.
+The engine has all three, for any chart (see [](schemas.md)), and `followTurn` (`src/module/live/follow-turn.ts`) works out a turn with them. It comes to the same
+as the code before it, but for these, which are intended:
 
-The present code works out a range for each part of the turn by itself, which is less than it knows. So the tests ask it once for every way in which each attack can
-have been made, and put the answers together. The engine comes to the same, but for these, which are intended:
-
-| Where | The present code | The engine |
+| Where | The code before | The engine |
 | --- | --- | --- |
 | An extra attack that may be allowed | Shows only *available*, as possible | Shows *unavailable* as possible too |
 | Two attacks and Action Surge, with Extra Attack | The second attack may have begun another Attack action | The first Attack action is finished before a second is begun, so an Action is left for sure |
 | A second Attack action, with Action Surge | *Light* and *Dual Wielder* stay spent | They can be used once more, as the rules have it |
 | Somebody Incapacitated who may have spent a Bonus Action | Shows only *unavailable* | Shows *spent* as possible too |
 | What another module counted | Raises the count alone | Also rules out explanations that would have cost less |
-| Cleave with an attack in somebody else's turn | Explains it | Does not: the chart of the turn does not run then. No state differs |
+| Attacks of which one must have been an extra one | *Possible*, as each may have been | *Certain*, if all of them together leave no other way |
+| A turn that breaks the rules | May leave every attack unexplained | Explains what it can, in order, and leaves the later ones |
+| A single attack of a monster that did not declare its Multiattack | Part of the Multiattack | That, or an ordinary attack, until another one settles it |
+| An attack of a Multiattack that hits with Cleave | Allows nothing | Allows an attack with Cleave |
 
-A Multiattack is followed too, and each attack comes with what it can have been made with, and the latest use with the state it belongs in:
+How it is done:
 
 - The parts of a Multiattack are drawn side by side, but an attack that fits two of them counts for one only. So following it, every way to use up a part is a
   transition of its own, and the states that are drawn are read from what is counted.
-- To find what an attack was made with, the turn is followed once for each thing it can have been. What leaves nothing more unexplained stays possible.
-- A single attack of a monster that did not declare a Multiattack may be an ordinary one. The engine says so, where the present code always takes it for part of
-  the Multiattack.
+- To find what an attack was made with, each thing it can have been is tried by itself, going on from where the charts stood before it. What leaves nothing more
+  unexplained stays possible.
+- Cleave after an attack in somebody else's turn is followed on the chart of the Reaction, as that of the turn only waits then.
+- What is only needed to follow a turn, such as looking back at an earlier attack, is left out of the chart that is drawn (`TurnOptions.followed`).
 
-**Still to do**: the live view changes over to it, and `computeTurnState` goes. What is only needed to follow a turn, such as looking back at an earlier attack,
-is also left out of the chart that is drawn.
+**A known gap:** an attack that costs a monster a Bonus Action, and comes from none of the rules for extra attacks, shows as unexplained and its Bonus Action as
+not spent. That was so before as well.
 
 ## What stays outside
 
@@ -317,7 +317,7 @@ Each is a pull request of its own, and only watches:
    5e. Questions follow with the rules in step 3.
 2. **Formulas** that are calculated and explain themselves. The DC for Concentration is the first.
 3. **Rules**: the attack grants, their modifiers and the conditional regions of the turn in the new form.
-4. **The engine runs the turn**, beside the present code at first, and then instead of it. The test system's turn runs on the same engine.
+4. **The engine runs the turn**, beside the code before it at first, and then instead of it. **Built**, but for the test system's turn in the live view. The test system's turn runs on the same engine.
 5. **Layers and sets**, with the three house rules written as plain data. There is no editor yet, but play goes by them.
 6. **The editor**, starting with the forms and tables, as they are simpler than charts.
 

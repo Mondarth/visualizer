@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
 import type { TurnInput, TurnState } from '@module/live/turn-state';
-import { computeTurnState } from '@module/live/turn-state';
+import { followTurn } from '@module/live/follow-turn';
 import type { RecordedUse } from '@module/live/record';
 import { readMultiattack } from '@module/dnd5e/read-multiattack';
 import type { MultiattackPlan } from '@module/model/multiattack';
@@ -13,7 +13,7 @@ import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
 import { createAttack, createUse } from '../../mocks/live';
 
 const stateOf = (uses: TurnInput['uses'], features: string[] = [], input: Partial<TurnInput> = {}): TurnState => {
-  const state = computeTurnState({ uses, features: new Set(features), recorded: {}, current: true, ...input });
+  const state = followTurn({ uses, features: new Set(features), recorded: {}, current: true, ...input });
   // Whatever is active has to be in the diagram.
   const { accessible, incapacitated } = state;
   const cannotCast = state.slot === 'unavailable' || state.slot === 'possible';
@@ -118,7 +118,8 @@ describe('budgets', () => {
 
   test('a spell slot used in the own turn shows', () => {
     expect(stateOf([createUse({ spellSlot: true })]).active.get('slot.spent')).toBe('certain');
-    expect(stateOf([createUse({ spellSlot: true, ...during })]).active.get('slot.available')).toBe('certain');
+    // One used in another's turn leaves that of the own turn.
+    expect(stateOf([createUse({ spellSlot: true, ...during })], [], { current: false }).slot).toBe('available');
   });
 
   describe('casting a spell with a slot', () => {
@@ -150,7 +151,10 @@ describe('budgets', () => {
         createAttack({ id: '1' }, { mastery: null, properties: ['lgt'] }),
         createAttack({ id: '2' }, { mastery: 'nick', properties: ['lgt'], weapon: 'dagger' }),
       ];
-      expect(slot(uses, [], casting('bonusAction'))).toEqual(['slot.available possible', 'slot.unavailable possible']);
+      expect(slot(uses, [], casting('bonusAction')).sort()).toEqual([
+        'slot.available possible',
+        'slot.unavailable possible',
+      ]);
     });
 
     test('takes a slot, and being able to act', () => {

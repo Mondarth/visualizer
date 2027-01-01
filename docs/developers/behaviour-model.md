@@ -150,8 +150,8 @@ alters what others say about one. Extra Attack answers how many attacks the Atta
 Light's extra attack, which does not cost the Bonus Action. `turn2024` gives each extra attack a region of the turn, so a new feature adds a rule and leaves
 the rest as it was.
 
-Nothing records which feature an extra attack came from, apart from CAT's Cleave. `attributeAttacks` finds every
-explanation that fits all of a round's attacks at once, and leaves the choice open where there are several: "Nick or the
+Nothing records which feature an extra attack came from, apart from CAT's Cleave. `followTurn` finds every
+explanation that fits with all else that was done in the turn, and leaves the choice open where there are several: "Nick or the
 Bonus Action". An attack that nothing explains is reported as such. It does not check two things: that Cleave's second
 target is within 5 feet of the first, and that Great Weapon Master's attack comes immediately after the critical hit or
 kill.
@@ -194,8 +194,7 @@ without a DC, or an attack that hit only some of its targets.
 ## Running a chart
 
 The engine (`src/module/engine`) runs any `MachineDefinition` by following observed events. It never acts on the game, and knows
-nothing of Foundry. The [live view](#bm-following-play) uses it for whatever is being used. The turn itself is still worked out by
-`computeTurnState`.
+nothing of Foundry. The [live view](#bm-following-play) uses it for whatever is being used, and for the turn itself.
 
 - `startRun` begins a machine for given actors, and `advance` lets it follow one event. Both are pure functions, and a `Run` is plain
   data that can be stored.
@@ -238,8 +237,8 @@ Store
 : Holds the record where every client can read it: the flag `flags.mondarth-visualizer.record` of the combat. It covers the
   last two rounds, and is deleted with the combat.
 
-Views read the record and nothing else. `computeTurnState` works out the state of a turn from it, with a least and most for
-whatever is uncertain. The interfaces are in `src/module/live/ports.ts`, and `src/index.ts` puts the parts together.
+Views read the record and nothing else. `followTurn` (`src/module/live/follow-turn.ts`) works out the state of a turn from
+it, by letting the engine follow what was done on the chart of the turn, with a least and most for whatever is uncertain. The interfaces are in `src/module/live/ports.ts`, and `src/index.ts` puts the parts together.
 
 **Other modules are optional.** `src/module/live/sources.ts` is the only place that knows of them all. dnd5e's chat cards
 are read completely without them; an adapter in a folder of its own, such as `src/module/midi-qol`, adds or corrects what a
@@ -255,7 +254,7 @@ module changes about them. When this module comes to do itself what another does
 | Cleave's extra attack             | Inferred from the attacks                    | CAT: `masteryCleave` on the card                      |
 
 **What is being used is drawn inside the turn.** A recorded use names its activity, and `waitsFor` says what has to happen
-for it to go on; without that, it is over. `computeTurnState` finds the state that the latest use is carried out in,
+for it to go on; without that, it is over. `followTurn` finds the state that the latest use is carried out in,
 `translateActivity` makes the activity's machines, and `nestMachines` (`src/module/model/compose.ts`) puts them in that state.
 `runStanding` finds their active nodes from a run of them, described next. Without one, as while no GM is connected,
 `activityStanding` infers them from `waitsFor`. All but the translation are pure functions, so another view, such
@@ -289,12 +288,12 @@ of each actor, and with `keepRun` up to 20 before it that something still lasts 
 
 **What a combatant cannot use is left out.** `conditionalRegions2024` lists the regions of the turn that take a feature
 (`feature`) or something else (`needs`, a `Capability`). `capabilitiesOf` finds the latter on the actor. They decide only what
-is shown: attacks are attributed by the rules alone, and `TurnState.accessible` includes whatever was seen to be used.
+is shown: what an attack was made with is found by the rules alone, and `TurnState.accessible` includes whatever was seen to be used.
 
 **A Multiattack is a plan, not a number.** `readMultiattack` (`src/module/dnd5e/read-multiattack.ts`) turns the description
-into a `MultiattackPlan`: routines of pools of attacks, and replacements that cost one or more of them. `followMultiattack`
-matches what is used with it, keeping every explanation that fits. The uses it explains are paid for by one Action, and are
-left out of the attribution of attacks. `multiattackMachine` draws it, inside the state of the Attack action, once
+into a `MultiattackPlan`: routines of pools of attacks, and replacements that cost one or more of them. `followedMultiattack`
+(`definitions/followed-multiattack.ts`) makes the transitions that following it takes, one for each way to use up a part, and the engine keeps every
+explanation that fits. The uses it explains are paid for by one Action. `multiattackMachine` draws it, inside the state of the Attack action, once
 `TurnState.multiattackEngaged` says that it is being carried out.
 
 **What matters to a state is read from the machine.** `factsAt` (`src/module/model/facts.ts`) collects what a state's

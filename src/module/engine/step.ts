@@ -316,6 +316,20 @@ function questionsIn(expression: Expression): string[] {
   }
 }
 
+/** Those found before. A turn is followed many times over, always with the same guards. */
+const questions = new WeakMap<Expression, readonly string[]>();
+
+/**
+ * Find the properties of an event that a guard asks a yes or no about. Done once for each.
+ * @param guard - The guard
+ * @returns Their names
+ */
+function questionsOf(guard: Expression): readonly string[] {
+  const found = questions.get(guard) ?? questionsIn(guard);
+  questions.set(guard, found);
+  return found;
+}
+
 /**
  * Suppose every answer to what is asked about an event and not known. An attack hits or misses, even if nobody says which,
  * so it does not stay unrolled.
@@ -324,7 +338,8 @@ function questionsIn(expression: Expression): string[] {
  * @returns The same, once for each answer
  */
 function suppose(guards: readonly Expression[], context: EvaluationContext): EvaluationContext[] {
-  const unanswered = new Set(guards.flatMap(questionsIn).filter(name => context.event?.[name] === undefined));
+  const unanswered = new Set(guards.flatMap(questionsOf).filter(name => context.event?.[name] === undefined));
+  if (unanswered.size === 0) return [context];
   return [...unanswered].reduce<EvaluationContext[]>(
     (contexts, name) =>
       contexts.flatMap(known => [true, false].map(answer => ({ ...known, event: { ...known.event, [name]: answer } }))),
@@ -351,13 +366,19 @@ export function react(
   const start: Outcome = { ...before, taken: [], starts: [] };
   const { active } = before;
   const triggered = new Map(active.map(id => [id, chart.leaving(id).filter(triggers)]));
-  const guards = [...triggered.values()].flat().flatMap(({ guard }) => guard ?? []);
-  const leaves = active.filter(id => !chart.children(id).some(child => active.includes(child.id)));
+  const concerned = [...triggered.values()].flat();
+  const guards = concerned.flatMap(({ guard }) => guard ?? []);
+  const explaining = concerned.filter(({ explains }) => explains);
+  let leaves: string[] | undefined;
 
   const reached: Outcome[] = [];
   let incomplete = false;
   for (const supposed of suppose(guards, context)) {
     const reading = withValues(supposed, before.values);
+    // Most of what may be the case is ruled out at once.
+    const canExplain = ({ guard }: Transition): boolean => !guard || evaluate(guard, reading) !== false;
+    if (onlyExplained && !explaining.some(canExplain)) continue;
+    leaves ??= active.filter(id => !chart.children(id).some(child => active.includes(child.id)));
     let combinations: Transition[][] = [[]];
     for (const leaf of leaves) {
       const options: Transition[] = [];

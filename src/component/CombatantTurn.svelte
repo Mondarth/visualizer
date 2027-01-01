@@ -3,8 +3,7 @@
   import { LANG } from '@module/lib/localize';
   import type { CombatantView } from '@module/live/live-turns';
   import type { TurnPreferences } from '@module/live/preferences';
-  import type { Spent } from '@module/live/turn-state';
-  import type { AttackWay } from '@module/model/attribute-attacks';
+  import type { AttackWay, Spent } from '@module/live/turn-state';
   import { conditionalRegions2024, reaction2024 } from '@module/model/definitions/turn-2024';
   import type { Wait } from '@module/model/definition';
   import AccessPanel from './AccessPanel.svelte';

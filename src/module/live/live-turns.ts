@@ -33,8 +33,8 @@ import { damageTypeName } from '@module/dnd5e/defences';
 import type { RecordStore } from './ports';
 import type { CombatRecord, RecordedSpending, RecordedUse } from './record';
 import { emptyRecord, NO_TURN, OUTSIDE, sinceLatestTurn } from './record';
-import type { LatestUse, TurnState } from './turn-state';
-import { computeTurnState } from './turn-state';
+import { followTurn } from './follow-turn';
+import type { LatestUse, TurnInput, TurnState } from './turn-state';
 
 export interface CombatantView {
   id: string;
@@ -219,6 +219,8 @@ export class LiveTurns {
   /** By where they are shown. */
   readonly #activities = new Map<string, { used: string; machines: Promise<readonly MachineDefinition[]> }>();
   readonly #machines = new Map<string, MachineDefinition>();
+  /** Where each combatant's turn stands, by its ID, with what that was worked out from. */
+  readonly #turns = new Map<string, { from: string; state: TurnState }>();
   readonly #subscribe = createSubscriber(update => {
     const hooks = SHOWN_BY.map(hook => [hook, Hooks.on(hook, update)] as const);
     return () => {
@@ -265,7 +267,7 @@ export class LiveTurns {
       const incapacitated = incapacityOf(actor as unknown as Dnd5eActor) !== undefined;
       const current = combat.combatant?.id === id;
       const longAction = longActionIn(record, id, actor.uuid);
-      const state = computeTurnState({
+      const state = this.#follow(id, {
         uses: since.uses,
         continued: longAction?.continued ? 'action' : undefined,
         features,
@@ -324,6 +326,23 @@ export class LiveTurns {
       ];
     });
     return { ...always, round: combat.round, partial, combatants };
+  }
+
+  /**
+   * Find where a combatant's turn stands. Most of what happens concerns one of them, so the others are not worked out again.
+   * @param id - The ID of the combatant
+   * @param input - What is known of its turn
+   * @returns The state of its turn
+   */
+  #follow(id: string, input: TurnInput): TurnState {
+    const from = JSON.stringify(input, (_key, value: unknown) =>
+      value instanceof Set ? [...(value as Set<unknown>)] : value,
+    );
+    const known = this.#turns.get(id);
+    if (known?.from === from) return known.state;
+    const state = followTurn(input);
+    this.#turns.set(id, { from, state });
+    return state;
   }
 
   /**
