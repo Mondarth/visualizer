@@ -571,7 +571,7 @@ the GM's rights. Therefore:
 
 ## The editor
 
-It is the existing display with editing added, not a second drawing program.
+It is the existing display with editing added, not a second drawing program. This is about charts. For vocabulary, formulas and rules, see [](editor.md).
 
 - **Layout stays automatic.** Positions are not stored, so derived and refined charts look alike and refinements stay small.
 - **A palette** of states and UML elements. Right-click offers what is valid at that point.

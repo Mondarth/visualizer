@@ -1,7 +1,7 @@
 # Proposal: four building blocks
 
 :::{note}
-A design proposal. Of its order of work, the first three steps are built. It extends [](event-driven-design.md), whose decisions stand, and comes before any work on the
+A design proposal. Of its order of work, all but the last step, the editor, are built. It extends [](event-driven-design.md), whose decisions stand, and comes before any work on the
 editor. What it says about the turn was tried: see [](#bb-trial).
 :::
 
@@ -342,7 +342,7 @@ Each is a pull request of its own, and only watches:
 4. **The engine runs the turn**, beside the code before it at first, and then instead of it. **Built**, but for the test system's turn in the live view. The test system's turn runs on the same engine.
 5. **Layers and sets**, with the three change sets written as plain data. There is no editor yet, but play goes by them. One pull request each: the
    sets with the second Reaction (**built**), the healing potion (**built**), and Disengage (**built**). Importing sets, and putting them in order, comes with the editor.
-6. **The editor**, starting with the forms and tables, as they are simpler than charts.
+6. **The editor**, starting with the forms and tables, as they are simpler than charts. See [](editor.md).
 
 ## Decisions
 
