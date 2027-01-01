@@ -1,13 +1,13 @@
-# Written by @mondarth/create-docs for the documentation set mondarth-visualizer/guide. To
+# Written by @mondarth/create-docs for the documentation set visualizer/developer. To
 # bring it up to date, run `pnpm exec create-docs --dir docs`: a change made here by hand is kept, and
 # shown, unless it is given --force.
 #
-#   pnpm docs:guide:build   build the HTML into docs/_build/html
-#   pnpm docs:guide:dev     live preview on http://localhost:8000 (DOCS_PORT), reloading through 8001
+#   pnpm docs:developer:build   build the HTML into docs/_build/html
+#   pnpm docs:developer:dev     live preview on http://localhost:8000 (DOCS_PORT), reloading through 8001
 #                                    (DOCS_RELOAD_PORT, the same in the container, as each page names it)
 #
 # The toolchain image is the newest of its major version: `docker compose -f docs/compose.yaml pull` fetches it.
-name: docs-mondarth-visualizer-guide
+name: docs-visualizer-developer
 
 services:
   docs:

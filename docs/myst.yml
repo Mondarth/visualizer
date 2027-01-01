@@ -3,28 +3,28 @@
 # listed with `hidden: true` is built, but kept out of the contents shown.
 version: 1
 project:
-  title: "Mondarth Visualizer"
+  title: "Mondarth Visualizer developer guide"
   plugins:
     - /opt/mondarth/plugins/mondarth.mjs
   toc:
     - file: "index.md"
+    - file: "developers/prerequisites.md"
+    - file: "developers/setup.md"
+    - file: "developers/behaviour-model.md"
+    - file: "developers/event-driven-design.md"
+    - file: "developers/finding-faults.md"
+    - file: "developers/building-blocks.md"
+    - file: "developers/editor.md"
+    - file: "developers/schemas.md"
+    - file: "developers/workflow.md"
+    - file: "developers/github-setup.md"
+    - file: "developers/documentation.md"
+    - file: "developers/alternatives.md"
+    - file: "developers/why.md"
+    - file: "developers/why_not.md"
+    # Where the user guide was, for links to it.
     - file: "usage.md"
-    - title: "For Developers"
-      children:
-        - file: "developers/prerequisites.md"
-        - file: "developers/setup.md"
-        - file: "developers/behaviour-model.md"
-        - file: "developers/event-driven-design.md"
-        - file: "developers/finding-faults.md"
-        - file: "developers/building-blocks.md"
-        - file: "developers/editor.md"
-        - file: "developers/schemas.md"
-        - file: "developers/workflow.md"
-        - file: "developers/github-setup.md"
-        - file: "developers/documentation.md"
-        - file: "developers/alternatives.md"
-        - file: "developers/why.md"
-        - file: "developers/why_not.md"
+      hidden: true
 site:
   template: /opt/mondarth/theme
   options:

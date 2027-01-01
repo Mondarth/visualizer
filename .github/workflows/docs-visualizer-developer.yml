@@ -1,26 +1,26 @@
-# Written by @mondarth/create-docs for the documentation set mondarth-visualizer/guide. To
+# Written by @mondarth/create-docs for the documentation set visualizer/developer. To
 # bring it up to date, run `pnpm exec create-docs --dir docs`: a change made here by hand is kept, and
 # shown, unless it is given --force.
 #
-# Mondarth Visualizer, published to this repository's GitHub Pages: its current documentation, not versioned.
+# Mondarth Visualizer developer guide, published to this repository's GitHub Pages: its current documentation, not versioned.
 # Published when a push to main changes it, or the package it documents (packages/visualizer/module.json), or by hand
-# (Actions > Docs: Mondarth Visualizer > Run workflow). Pull requests that change the set build it.
+# (Actions > Docs: Mondarth Visualizer developer guide > Run workflow). Pull requests that change the set build it.
 #
 # Settings > Pages > Source must be GitHub Actions, and the github-pages environment must allow main
-# (`pnpm docs:guide:check` checks both).
-name: "Docs: Mondarth Visualizer"
+# (`pnpm docs:developer:check` checks both).
+name: "Docs: Mondarth Visualizer developer guide"
 
 on:
   pull_request:
     paths:
       - 'docs/**'
-      - '.github/workflows/docs-mondarth-visualizer-guide.yml'
+      - '.github/workflows/docs-visualizer-developer.yml'
   push:
     branches: [main]
     paths:
       - 'docs/**'
       - 'packages/visualizer/module.json'
-      - '.github/workflows/docs-mondarth-visualizer-guide.yml'
+      - '.github/workflows/docs-visualizer-developer.yml'
   workflow_call:
     inputs:
       ref:
@@ -38,12 +38,12 @@ permissions:
 
 # One deployment at a time; the newest waits for the one before it, rather than cancelling it.
 concurrency:
-  group: docs-mondarth-visualizer-guide-pages
+  group: docs-visualizer-developer-pages
   cancel-in-progress: false
 
 jobs:
   build:
-    name: "Build Mondarth Visualizer"
+    name: "Build Mondarth Visualizer developer guide"
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -56,14 +56,14 @@ jobs:
       - name: Install the dependencies, create-docs with them
         run: pnpm install --frozen-lockfile
       - name: Prepare the documentation
-        run: pnpm run --if-present docs:guide:prepare
+        run: pnpm run --if-present docs:developer:prepare
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Build the documentation
         run: DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html
 
   publish:
-    name: "Publish Mondarth Visualizer"
+    name: "Publish Mondarth Visualizer developer guide"
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -87,7 +87,7 @@ jobs:
       - name: Install the dependencies, create-docs with them
         run: pnpm install --frozen-lockfile
       - name: Prepare the documentation
-        run: pnpm run --if-present docs:guide:prepare
+        run: pnpm run --if-present docs:developer:prepare
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Build the documentation

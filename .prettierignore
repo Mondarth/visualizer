@@ -4,7 +4,8 @@
 /.foundryvtt/data
 # MyST Markdown uses syntax (definition lists, colon fences) that Prettier would rewrite
 /docs
-# Written by @mondarth/create-docs, which keeps it as it writes it (`pnpm exec create-docs --dir docs`)
+/packages/*/docs
+# Written by @mondarth/create-docs, which keeps it as it writes it (`pnpm exec create-docs --dir <folder>`)
 /.github/workflows/docs-*.yml
 **/releases
 **/tests/e2e/.data

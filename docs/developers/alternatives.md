@@ -43,7 +43,7 @@ If you replace the documentation system you will need to review and update:
 : Replace the documentation's own workflow (`docs-*-guide.yml`), and the `docs` job of `release.yml`, which calls it.
 
 `package.json`
-: Update (or remove) the `docs:guide:*` scripts and the `@mondarth/create-docs` development dependency.
+: Update (or remove) the `docs:*` scripts and the `@mondarth/create-docs` development dependency.
 
 `docs`
 : Remove `compose.yaml`, `myst.yml`, `mondarth-docs.json` and `.create-docs-lock.json`.

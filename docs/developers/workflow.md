@@ -58,7 +58,8 @@ does.
 | Dev CI (`dev.yml`)                       | pushes to `dev`, pull requests, the release workflow       | The quality gate                                              |
 | E2E (`e2e.yml`)                          | pull requests to `main`, by hand                           | Playwright against a real Foundry VTT server                  |
 | Release (`release.yml`)                  | pushes to `main`, by hand                                  | Dev CI, then semantic-release, the docs and the `dev` update  |
-| Docs (`docs-mondarth-visualizer-guide.yml`)   | pull requests and pushes to `main` that change `docs/`, the release workflow, by hand | Builds the documentation, and publishes it to GitHub Pages ([](documentation.md)) |
+| User guide (`docs-visualizer-module.yml`) | pull requests that change `packages/visualizer/docs`, the release workflow, by hand | Builds the user guide, and publishes it on docs.mondarth.com ([](documentation.md)) |
+| Developer guide (`docs-visualizer-developer.yml`) | pull requests and pushes to `main` that change `docs/`, by hand | Builds this guide, and publishes it to GitHub Pages ([](documentation.md)) |
 | Publish to Foundry VTT (`publish-to-foundry.yml`) | the release workflow, by hand                     | Publishes a release to Foundry VTT's package listing          |
 | CodeQL (`codeql.yml`)                    | pushes and pull requests to `dev` and `main`, weekly       | Code scanning of the TypeScript and of the workflows|
 | Dependency review                        | pull requests                                              | Fails pull requests that add vulnerable dependencies          |
@@ -105,7 +106,7 @@ Runs on every push to `main`:
    5. commits `chore(release): <version> [skip ci]` to `main` and tags it `v<version>`;
    6. publishes the GitHub release with the zip and `module.json` attached.
 3. If a release was published, in parallel:
-   - **Publish documentation** builds the documentation at the release's tag and deploys it to GitHub Pages.
+   - **Publish the user guide** builds it at the release's tag and publishes it on docs.mondarth.com, under that version.
    - **Publish to Foundry VTT** publishes the release to Foundry VTT's package listing, if the module is listed there and
      the repository has its token ([](github-setup.md), step 9).
    - **Bring dev up to date** fast-forwards `dev` to the release commit, so that `dev` carries the new version and

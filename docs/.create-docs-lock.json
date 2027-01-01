@@ -1,19 +1,19 @@
 {
   "version": "1.2.0",
   "layout": {
-    "name": "guide",
+    "name": "developer",
     "tagPrefix": "",
     "branch": "main",
     "publish": "workflow"
   },
   "files": {
-    "docs/.gitignore": "e9aff3f7032a34e4517698b8d8131cd832a54da954630519c436c1fb451b47d5",
-    "docs/compose.yaml": "6d3e330138bea14e01b3749a721eff17113752d0a5454caeffc7db8f407c88a2",
-    ".github/workflows/docs-mondarth-visualizer-guide.yml": "2e07286212fe1997cb8e094c83ee85580c5403d375ccbecab297afcdc6ae273b"
+    "docs/.gitignore": "b90a810f25d5d0be81007c377fa9907655af39fe0e9ac0d0ed9dfcf93277e0f4",
+    "docs/compose.yaml": "7bac5dd5778ac34553b451f6e6414cfae07d92b035f23871dff5af01c9a1a8ab",
+    ".github/workflows/docs-visualizer-developer.yml": "0e53c161c176a7457ba45aa540dda6abde5be09fcbc42a18207d274b45def567"
   },
   "scripts": {
-    "docs:guide:build": "pnpm run --if-present docs:guide:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html",
-    "docs:guide:dev": "pnpm run --if-present docs:guide:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --service-ports docs mondarth-docs livehtml",
-    "docs:guide:check": "create-docs check --dir docs"
+    "docs:developer:build": "pnpm run --if-present docs:developer:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html",
+    "docs:developer:dev": "pnpm run --if-present docs:developer:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f docs/compose.yaml run --rm --service-ports docs mondarth-docs livehtml",
+    "docs:developer:check": "create-docs check --dir docs"
   }
 }

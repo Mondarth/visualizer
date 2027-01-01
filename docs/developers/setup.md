@@ -16,9 +16,9 @@ The repository is a workspace of packages:
 
 | Folder | Holds |
 | --- | --- |
-| `packages/visualizer` | The module: its manifest, source, tests, and the scripts that package it |
+| `packages/visualizer` | The module: its manifest, source, tests, user guide, and the scripts that package it |
 | `packages/release` | What lets semantic-release release each package by itself |
-| `docs` | The documentation |
+| `docs` | This guide for developers |
 | The root | Tools and settings that all packages share |
 
 Run the commands in the root. `pnpm build`, `pnpm test` and the like then run in each package that has them. To run one in a single package, name it, such as `pnpm --filter @mondarth/visualizer test`.

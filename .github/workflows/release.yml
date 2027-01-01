@@ -5,7 +5,7 @@ name: Release
 #   1. Dev CI runs in full. Nothing is released unless it passes.
 #   2. semantic-release works out the version from the commits, stamps and packages the module, commits the changelog
 #      and manifest, tags the commit and publishes the GitHub release.
-#   3. If a release was published, the documentation is deployed, `dev` is brought up to date with the release commit, and
+#   3. If a release was published, the user guide is published, `dev` is brought up to date with the release commit, and
 #      the release is published to Foundry VTT's package listing, if the module has a token for it.
 #
 # It can also be started by hand on `main` (Actions > Release > Run workflow); it then releases only if there is
@@ -115,20 +115,18 @@ jobs:
       version: ${{ needs.release.outputs.version }}
     secrets: inherit
 
-  # By the documentation's own workflow (create-docs'), called here at the release's tag, for the version it carries: the
-  # release commit's [skip ci] keeps its push from starting it.
+  # The user guide, published to docs.mondarth.com by its own workflow (create-docs'), called here at the release's tag:
+  # the release commit's [skip ci] keeps its tag from starting it.
   docs:
-    name: Publish documentation
+    name: Publish the user guide
     needs: release
     if: ${{ needs.release.outputs.version != '' }}
     permissions:
-      actions: read
       contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/docs-mondarth-visualizer-guide.yml
+    uses: ./.github/workflows/docs-visualizer-module.yml
     with:
       ref: v${{ needs.release.outputs.version }}
+    secrets: inherit
 
   sync-dev:
     name: Bring dev up to date

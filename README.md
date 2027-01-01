@@ -15,7 +15,7 @@ A module for [Foundry VTT](https://foundryvtt.com) version 14 and later. Install
 https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json
 ```
 
-For details refer to the [detailed documentation](https://mondarth.github.io/visualizer/). To work on the module, see
+For details refer to the [detailed documentation](https://docs.mondarth.com/visualizer/). To work on the module, see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## AI Disclosure
