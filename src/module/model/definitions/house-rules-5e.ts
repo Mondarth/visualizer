@@ -31,4 +31,20 @@ export const houseRules5e: readonly RuleSet[] = [
       { block: 'formulas', table: 'healing', items: HEALING_POTIONS, cost: 'action', formula: '@healing.most' },
     ],
   },
+  {
+    ...words('disengage-once'),
+    changes: [
+      {
+        block: 'charts',
+        table: 'transitions',
+        chart: 'turn-2024',
+        transition: {
+          id: 'leaving.used',
+          from: 'leaving.disengaged',
+          to: 'leaving.provoking',
+          trigger: { event: 'reach.left', role: 'self' },
+        },
+      },
+    ],
+  },
 ];

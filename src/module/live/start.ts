@@ -8,6 +8,7 @@ import type { Castings, RecordStore, ReportChannel, Source } from './ports';
 import type { TurnReport } from './record';
 import { OUTSIDE } from './record';
 import { Recorder } from './recorder';
+import { recordTurnEvents } from './turn-events';
 import { Watcher } from './watcher';
 
 /**
@@ -65,9 +66,13 @@ export function startLive(options: {
   Hooks.on('deleteCombat', combat => {
     if (combat.id) watcher.leave(combat.id, combat.getFlag(MODULE_ID, 'record')?.runs ?? []);
   });
+  const noteEvent = recordTurnEvents(store, (combat, report) => {
+    recorder.add(combat, report);
+  });
   startCatalogue(events, observation => {
     log.debug(observation.event, observation);
     watcher.hear(observation);
+    noteEvent(observation);
     comparisons.hear(observation);
   });
   comparisons.start();

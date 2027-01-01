@@ -250,6 +250,93 @@ describe('a second Reaction by change set', () => {
   });
 });
 
+describe('Disengage', () => {
+  const token = (id: string, x: number, disposition: number, actor: object): object => ({
+    id,
+    x,
+    y: 0,
+    elevation: 0,
+    hidden: false,
+    disposition,
+    actor,
+    getSize: () => ({ width: 1, height: 1 }),
+    movementHistory: [] as object[],
+  });
+  const disengage = (id: string): Dnd5eMessage =>
+    createMessage(
+      { id, uuid: `ChatMessage.${id}`, getAssociatedActivity: () => createActivity({ name: 'Disengage' }) },
+      {
+        activity: { id: 'disengage', type: 'utility' },
+        item: { id: 'cunning', name: 'Cunning Action', type: 'feat', uuid: 'Actor.merric.Item.cunning' },
+      },
+    );
+
+  test('protects for the turn, or by change set for one move, which can be undone', async () => {
+    const world = createWorld();
+    start();
+    const app = await open();
+    const grid = {
+      size: 1,
+      units: 'ft',
+      isGridless: false,
+      measurePath: ([from, to]: { x: number }[]) => ({ distance: Math.abs((from?.x ?? 0) - (to?.x ?? 0)) * 5 }),
+    };
+    const merric = token('merric', 1, 1, world.merric.actor) as { movementHistory: object[] };
+    const foe = token('bear', 0, -1, world.bear.actor);
+    Object.assign(merric, { parent: { grid, tokens: [merric, foe] } });
+    const move = (id: string, from: number, to: number, method = 'dragging'): void => {
+      const origin = { x: from, y: 0, elevation: 0 };
+      const passed = { distance: 5, waypoints: [{ x: to, y: 0, elevation: 0 }] };
+      world.hooks.run('moveToken', merric, { id, chain: [], method, origin, passed });
+    };
+    const events = (): unknown => world.recorded()?.events?.map(({ id, event }) => `${id} ${event}`);
+    const current = (): (string | null)[] =>
+      [...document.querySelectorAll('[data-node^="leaving."][aria-current="step"]')].map(node =>
+        node.getAttribute('data-node'),
+      );
+
+    await vi.waitFor(() => {
+      expect(current()).toEqual(['leaving.provoking']);
+    });
+
+    world.say(disengage('away'));
+    await vi.waitFor(() => {
+      expect(events()).toEqual(['away disengage']);
+    });
+    move('one', 1, 2);
+    await vi.waitFor(() => {
+      expect(events()).toEqual(['away disengage', 'one reach.left']);
+    });
+    await vi.waitFor(() => {
+      expect(current()).toEqual(['leaving.disengaged']);
+    });
+    houseRulesControl().turn('disengage-once', true);
+    await vi.waitFor(() => {
+      expect(current()).toEqual(['leaving.provoking']);
+    });
+
+    // Somebody else's history is of no account, and neither is a move that was not undone.
+    merric.movementHistory = [{ movementId: 'one' }];
+    move('undo', 3, 2, 'undo');
+    world.hooks.run(
+      'moveToken',
+      { ...foe, movementHistory: [] },
+      { id: 'x', chain: [], method: 'undo', origin: {}, passed: { waypoints: [] } },
+    );
+    merric.movementHistory = [];
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(events()).toHaveLength(2);
+    move('undo', 2, 1, 'undo');
+    await vi.waitFor(() => {
+      expect(events()).toEqual(['away disengage']);
+    });
+    await vi.waitFor(() => {
+      expect(current()).toEqual(['leaving.disengaged']);
+    });
+    await app.close();
+  });
+});
+
 describe('on the GM’s client', () => {
   test('records what was used, and the window follows', async () => {
     const { say, recorded, turnTo, bear, hooks } = createWorld();
@@ -693,7 +780,8 @@ describe('the diagram of what is being used', () => {
     expect((await screen.findAllByText('Halberd')).length).toBeGreaterThan(0);
     await waitFor(async () => {
       const diagram = await turnDiagram();
-      expect(drawn(diagram)).not.toContain('Attack');
+      expect(drawn(diagram)).not.toContain('Attack action open');
+      expect(drawn(diagram)).not.toContain('Attack roll');
       expect(diagram.querySelector('[data-node="acting"]')).toHaveAttribute('aria-current', 'step');
     });
     await app.close();

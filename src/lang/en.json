@@ -108,6 +108,8 @@
       "concentration-start": "{role} concentrates on something else",
       "concentration-damaged": "{role} is damaged while concentrating",
       "save-requested": "a save is asked for",
+      "disengage": "{role} disengages",
+      "reach-left": "{role} leaves an enemy's reach",
       "machine-ended": "“{machine}” ends",
       "duration-expired": "duration expires"
     },
@@ -267,6 +269,9 @@
       "Acting": "Taking turn",
       "Movement": "Movement",
       "MovementRemaining": "Movement remaining",
+      "Leaving": "Leaving an enemy's reach",
+      "Provoking": "Provokes Opportunity Attacks",
+      "Disengaged": "Disengaged",
       "Action": "Action",
       "BonusAction": "Bonus Action",
       "SpellSlot": "Spell slot",
@@ -429,6 +434,7 @@
       "Amount": "{what}: {amount} instead of {usual}",
       "AlsoTakes": "{what}: {cost} as another way to use one",
       "Heals": "{what} ({cost}): each heals {amount}",
+      "Leads": "{chart}: “{from}” also leads to “{to}”: {when}",
       "Applies": "Change set: {set}",
       "Use": "{name} ({cost}, change set)",
       "Missing": "Change set: {set}. The item has no activity for this yet. To use it this way, give it a second one that heals and takes: {cost}.",
@@ -443,6 +449,10 @@
         "potion-as-action": {
           "Name": "Healing potions heal the most as an Action",
           "Hint": "Whoever takes an Action to drink or give a healing potion regains the most that its dice can give. With a Bonus Action, it is rolled as usual."
+        },
+        "disengage-once": {
+          "Name": "Disengage ends after the first move away",
+          "Hint": "Disengage protects the first move that leaves an enemy's reach, and ends with it. In the game system it lasts for the rest of the turn."
         }
       }
     },

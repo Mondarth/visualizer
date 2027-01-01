@@ -7,6 +7,8 @@ export type Fact =
   /** A property of its data, or a budget of its turn such as `turn.actions`. */
   | { about: 'value'; role: Role; path: string }
   | { about: 'status'; role: Role; status: string }
+  /** That a change set has a part in it. `label` is its name. */
+  | { about: 'set'; role: Role; label: string }
   /** Which of its weapons have a mastery or property. */
   | { about: 'weapons'; role: Role; having: 'mastery' | 'property'; value: string };
 
@@ -92,10 +94,11 @@ function factsOfOperation(operation: Operation, terms: Terms): Fact[] {
  * @returns The facts
  */
 function factsOfTransition(transition: Transition, terms: Terms): Fact[] {
-  const { trigger, guard, operations = [] } = transition;
+  const { trigger, guard, operations = [], provenance } = transition;
   const role = trigger?.role ?? 'self';
   const changed = terms?.events.find(({ id }) => id === trigger?.event)?.changes;
   return [
+    ...(provenance?.origin === 'set' ? [{ about: 'set' as const, role, label: provenance.ref }] : []),
     ...(guard ? factsOfExpression(guard, role, terms) : []),
     ...operations.flatMap(operation => factsOfOperation(operation, terms)),
     ...(changed === undefined ? [] : [value(terms, role, changed)]),

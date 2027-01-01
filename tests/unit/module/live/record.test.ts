@@ -178,3 +178,31 @@ describe('Recorder', () => {
     expect(store.write).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('what happens in a turn besides what is used', () => {
+  const event = (id: string, round = 1, kind: 'disengage' | 'reach.left' = 'reach.left'): TurnReport => ({
+    type: 'event',
+    event: { id, event: kind, combatant: 'merric', turn: { round, combatant: 'merric' } },
+  });
+  const events = (from: CombatRecord): string[] => sinceLatestTurn(from, 'merric').events;
+
+  test('is kept in order, and each thing once', () => {
+    const played = record(turn(1, 'merric', true), event('a', 1, 'disengage'), event('a'), event('b'), event('a'));
+    expect(events(played)).toEqual(['disengage', 'reach.left', 'reach.left']);
+    expect(events(applyReport(played, turn(1, 'bear')))).toHaveLength(3);
+    expect(sinceLatestTurn(played, 'bear').events).toEqual([]);
+  });
+
+  test('can be taken back', () => {
+    const played = record(turn(1, 'merric', true), event('a', 1, 'disengage'), event('b'));
+    expect(events(applyReport(played, { type: 'retract', id: 'b' }))).toEqual(['disengage']);
+  });
+
+  test('goes with its turn, and needs one that is known', () => {
+    const played = record(turn(1, 'merric', true), event('a'), event('b', 7));
+    expect(events(played)).toEqual(['reach.left']);
+    const later = record(turn(1, 'merric', true), event('a'), turn(2, 'merric'));
+    expect(events(later)).toEqual([]);
+    expect(applyReport(later, turn(3, 'merric'))).not.toHaveProperty('events');
+  });
+});

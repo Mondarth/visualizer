@@ -21,7 +21,7 @@ import { progressOf } from '@module/model/definitions/long-action';
 import type { Fact } from '@module/model/facts';
 import { activeRuleSets } from '@module/house-rules/settings';
 import type { RuleSet } from '@module/model/rule-sets';
-import { amountsUnder } from '@module/model/rule-sets';
+import { amountsUnder, transitionsUnder, withTransitions } from '@module/model/rule-sets';
 import type { Budget } from '@module/model/definitions/vocabulary-5e';
 import { eachBudget } from '@module/model/definitions/vocabulary-5e';
 import type { Run } from '@module/model/runtime';
@@ -258,6 +258,7 @@ export class LiveTurns {
     const lasting = this.#readLasting(record);
     const houseRules = activeRuleSets();
     const changed = amountsUnder(houseRules);
+    const added = transitionsUnder(houseRules, 'turn-2024');
     const amounts = Object.fromEntries(Object.entries(changed).map(([id, { amount }]) => [id, amount])) as Partial<
       Record<Budget, number>
     >;
@@ -287,6 +288,8 @@ export class LiveTurns {
       const longAction = longActionIn(record, id, actor.uuid);
       const state = this.#follow(id, {
         uses: since.uses,
+        events: since.events,
+        added,
         continued: longAction?.continued ? 'action' : undefined,
         features,
         amounts,
@@ -326,9 +329,14 @@ export class LiveTurns {
           current,
           state,
           targets,
-          machine: this.#remember(turn2024(abilities, { accessible, incapacitated, cannotCast, multiattack })),
+          machine: this.#remember(
+            withTransitions(turn2024(abilities, { accessible, incapacitated, cannotCast, multiattack }), added),
+          ),
           wholeMachine: this.#remember(
-            turn2024(abilities, { accessible, showInaccessible: true, incapacitated, cannotCast, multiattack }),
+            withTransitions(
+              turn2024(abilities, { accessible, showInaccessible: true, incapacitated, cannotCast, multiattack }),
+              added,
+            ),
           ),
           reactionMachine: this.#remember(reactionChart(amounts.reaction, incapacitated)),
           inform: fact => readFact(fact, context),

@@ -21,6 +21,7 @@ export interface Dnd5eActivity {
   uuid: string;
   type: string;
   name: string;
+  img?: string | null;
   /** `spellSlot`: whether it takes one, where a spell of its kind does. */
   consumption: { targets: { type: string; target: string; value: string }[]; spellSlot?: boolean };
   requiresSpellSlot: boolean;
@@ -168,6 +169,8 @@ export interface Dnd5eActorItem {
     activities?: Iterable<{ activation?: { type: string | null } }>;
     /** On weapons, as are those that follow. */
     attackType?: string | null;
+    equipped?: boolean;
+    range?: { reach?: number | null; units?: string | null };
     /** The masteries the actor can use with it. Nothing, if it has not mastered it. */
     masteryOptions?: readonly { value: string }[] | null;
     properties?: ReadonlySet<string>;

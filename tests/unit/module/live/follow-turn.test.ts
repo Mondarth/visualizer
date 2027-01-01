@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { houseRules5e } from '@module/model/definitions/house-rules-5e';
 import { readMultiattack } from '@module/dnd5e/read-multiattack';
 import { activeNodes, advance, startRun } from '@module/engine/run';
 import { followTurn } from '@module/live/follow-turn';
@@ -12,6 +13,7 @@ import {
   reactionChart,
   turn2024,
 } from '@module/model/definitions/turn-2024';
+import { transitionsUnder } from '@module/model/rule-sets';
 import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
 import type { Observation } from '@module/model/runtime';
 import { validateDefinitions } from '@module/model/validate';
@@ -283,5 +285,27 @@ describe('with two Reactions each round', () => {
 
   test('one Reaction keeps the chart of the game system', () => {
     expect(reactionChart()).toBe(reaction2024);
+  });
+});
+
+describe('moving away from enemies', () => {
+  const [once] = houseRules5e.filter(({ id }) => id === 'disengage-once');
+  const added = transitionsUnder(once ? [once] : [], 'turn-2024');
+  const standing = (input: Partial<RandomTurn>): string =>
+    inWords(statesIn(followTurn(turnOf([], input)).active, 'leaving'));
+
+  test.each([
+    ['provokes', [], 'provoking', 'provoking'],
+    ['still does after a move', ['reach.left'], 'provoking', 'provoking'],
+    ['does not after Disengage', ['disengage'], 'disengaged', 'disengaged'],
+    ['does again after the first move, by change set', ['disengage', 'reach.left'], 'disengaged', 'provoking'],
+    ['does not after another Disengage', ['disengage', 'reach.left', 'disengage'], 'disengaged', 'disengaged'],
+  ] as const)('%s', (_name, events, usual, changed) => {
+    expect(standing({ events })).toBe(usual);
+    expect(standing({ events, added })).toBe(changed);
+  });
+
+  test('is of no account in the turn of another', () => {
+    expect(standing({ events: ['disengage'], current: false })).toBe('');
   });
 });
