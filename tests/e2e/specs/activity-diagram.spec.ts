@@ -106,4 +106,20 @@ test('the diagram of a Multiattack shows what it allows, without a combat', asyn
   }
   await expect(diagram.getByText('could not be read')).toHaveCount(0);
   await testInfo.attach('multiattack', { body: await diagram.screenshot(), contentType: 'image/png' });
+
+  // Where the pointer really is decides, so that the thin line and what is written at it can both be reached.
+  const first = diagram.locator('[data-edge="action.multiattack.0.0.left-2.use"]');
+  const second = diagram.locator('[data-edge="action.multiattack.0.0.left-1.use"]');
+  await first.locator('text').first().hover();
+  await expect(first).toHaveClass(/pointed/);
+  await expect(second).not.toHaveClass(/pointed/);
+  await diagram.locator('[data-node="action.multiattack.0.0.left-1"]').hover();
+  await expect(first).toHaveClass(/incoming/);
+  await expect(second).toHaveClass(/outgoing/);
+  // A colour that the theme does not define falls back to that of the text.
+  const colour = (edge: typeof first): Promise<string> =>
+    edge.locator('.line').evaluate(line => getComputedStyle(line).stroke);
+  const plain = await colour(diagram.locator('[data-edge="use"]'));
+  expect(new Set([plain, await colour(first), await colour(second)]).size).toBe(3);
+  await testInfo.attach('highlighted', { body: await diagram.screenshot(), contentType: 'image/png' });
 });
