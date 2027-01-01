@@ -98,6 +98,23 @@ Each chart is moved as the turn was moved to the engine: both versions run side 
 **What is lost:** TypeScript now checks that the code only uses budgets and events that exist. Instead, the adapter lists the IDs that it needs, and that is checked as the blocks are
 loaded. A change set that takes one of them away cannot be turned on.
 
+### Items
+
+Game systems and extensions hold *mechanics*. An item is *content* that uses them, and its chart is **derived**: the game system's template, filled in with the item's data. It is never stored, and needs no
+set, version or approval. Where the item came from makes no difference, whether from dnd5e, another compendium or the world itself. Only what its data cannot say has to be kept somewhere:
+
+| The item | Where that belongs |
+| --- | --- |
+| Uses only known mechanics | Nowhere |
+| Comes from a module with new mechanics | The extension in that module has the rule, and the item's identifier says who has it |
+| Was made in the world, with a new mechanic | A rule in a homebrew set, for its identifier |
+| Brings a chart of its own | With the item. It ranks just above extensions, and below the GM's sets |
+| Was given a changed chart in the world | With the item, above the GM's sets |
+
+- **What an item's data says is what is expected of it.** A homemade sword that deals 3d12 is not a difference.
+- **Identifiers are not unique.** A homemade item with the identifier of another gets the same rules.
+- **What is only in an item's description is missed**, except for Multiattack. A chart should say that there is text it does not cover, but how to notice that reliably is open.
+
 ### Versions
 
 Three things can change, and each needs something else:

@@ -159,11 +159,11 @@ changes that no longer fit work for all four.
 
 ```{mermaid}
 flowchart LR
-  B[The game system] --> P[Charts that came with imported content] --> W[Sets that are on, in order] --> S[Scene or region] --> A[Actor] --> I[Item] --> C[Activity]
+  B[The game system] --> E[Extensions] --> P[Charts that came with imported content] --> W[Sets that are on, in order] --> S[Scene or region] --> A[Actor] --> I[Item] --> C[Activity]
 ```
 
 **Imported content ranks low.** The chart of an item is made from its own data, wherever the item comes from. An item can also bring a chart along, from a
-compendium for example. That ranks just above the game system and below the sets that are on, so that it cannot override a change set. Only what was changed in the
+compendium for example. That ranks just above the game system and its extensions, and below the sets that are on, so that it cannot override a change set. Only what was changed in the
 world itself counts as specific to an actor or item.
 
 **Changes come in sets.** A GM can name one, turn it on and off, share it, and see all it changes in one list. It is stored on the
