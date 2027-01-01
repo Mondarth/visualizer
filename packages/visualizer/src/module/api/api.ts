@@ -1,3 +1,5 @@
+import type { MenuEntry } from '@module/apps/menu-entries';
+import { itemMenuEntry } from '@module/apps/menu-entries';
 import { MODULE_ID } from '@module/lib/constants';
 import { LANG } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
@@ -15,9 +17,15 @@ export interface VisualizerApi {
    * @param system - What it describes
    */
   registerSystem: (module: string, system: GameSystem) => void;
+  /**
+   * Make an entry that opens the diagrams of an item, for a menu that Visualizer does not know of.
+   * @param document - What the menu is for
+   * @returns The entry, or `undefined` if there are no charts of it, or the user may not see them
+   */
+  itemMenuEntry: (document: unknown) => MenuEntry | undefined;
 }
 
-const api: VisualizerApi = Object.freeze({ version: 0, registerSystem: offerSystem });
+const api: VisualizerApi = Object.freeze({ version: 0, registerSystem: offerSystem, itemMenuEntry });
 
 /**
  * Let other modules register. To be called once, during `setup`, when each of them has had the chance to listen.

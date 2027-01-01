@@ -1,7 +1,5 @@
 import { canView } from '@module/access/access';
 import { currentSystem } from '@module/api/systems';
-import { asDnd5eItem } from '@module/dnd5e/types';
-import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { MODULE_ID } from '@module/lib/constants';
 import { LANG, localize } from '@module/lib/localize';
 import type { Differences } from '@module/compare/differences';
@@ -10,13 +8,20 @@ import type { PreferenceStore } from '@module/live/preferences';
 import { ActivityDiagramApp } from './activity-diagram-app';
 import { LiveTurnsApp } from './live-turns-app';
 
+/** An entry for a menu of Foundry's. */
+export interface MenuEntry {
+  icon: string;
+  label: string;
+  onClick: () => void;
+}
+
 /**
  * Describe the menu entry that shows an item's diagrams.
  * @param document - What the menu belongs to
- * @returns The entry, or `undefined` for anything but a dnd5e item with activities that the user may see
+ * @returns The entry, or `undefined` for anything but an item with charts that the user may see
  */
-function diagramEntry(document: unknown): { icon: string; label: string; onClick: () => void } | undefined {
-  const item = game.system.id === 'dnd5e' && canView(document) ? asDnd5eItem(document) : undefined;
+export function itemMenuEntry(document: unknown): MenuEntry | undefined {
+  const item = canView(document) ? currentSystem()?.documents.asItem(document) : undefined;
   return (
     item && {
       icon: 'fa-solid fa-diagram-project',
@@ -33,32 +38,27 @@ function diagramEntry(document: unknown): { icon: string; label: string; onClick
  */
 function itemOf(element: HTMLElement): unknown {
   const message = game.messages?.get(element.dataset['messageId'] ?? '');
-  return (message as unknown as Partial<Dnd5eMessage> | undefined)?.getAssociatedItem?.();
+  return message && currentSystem()?.documents.itemOf(message);
 }
 
 /**
- * Add "Show State Diagram" to the menus of every dnd5e item that has activities: the one in the header of its own sheet,
- * and the one it has in the lists of an actor's sheet. Chat cards have it too: they may be all that a player sees of an
+ * Add "Show State Diagram" to the menu in the header of every item's sheet, if there are charts of it. Game systems add it to menus of
+ * their own. Chat cards have it too: they may be all that a player sees of an
  * item that a GM lets them see the diagrams of.
  */
 export function registerMenuEntries(): void {
   Hooks.on('getHeaderControlsApplicationV2', (app, controls) => {
     if (!(app instanceof foundry.applications.api.DocumentSheetV2)) return;
-    const entry = diagramEntry(app.document);
+    const entry = itemMenuEntry(app.document);
     if (entry) controls.push({ action: `${MODULE_ID}.showDiagram`, ...entry });
-  });
-
-  Hooks.on('dnd5e.getItemContextOptions', (item, options) => {
-    const entry = diagramEntry(item);
-    if (entry) options.push({ group: 'action', ...entry });
   });
 
   Hooks.on('getChatMessageContextOptions', (_app, options) => {
     options.push({
       icon: 'fa-solid fa-diagram-project',
       label: `${LANG}.Diagram.Show`,
-      visible: element => diagramEntry(itemOf(element)) !== undefined,
-      onClick: (_event, element) => diagramEntry(itemOf(element))?.onClick(),
+      visible: element => itemMenuEntry(itemOf(element)) !== undefined,
+      onClick: (_event, element) => itemMenuEntry(itemOf(element))?.onClick(),
     });
   });
 

@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { describeDnd5e } from '@module/dnd5e/register';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { startCatalogue } from '@module/events/catalogue';
 import { foundryEvents } from '@module/events/foundry-events';
 import type { Observation } from '@module/model/runtime';
 import { installFoundryMocks } from '../../mocks/foundry';
-import { listen } from '../../mocks/game-system';
+import { describeSystem, listen } from '../../mocks/game-system';
 import { BEAR, createMessage, FakeDamageRoll, FakeRoll } from '../../mocks/live';
 
 const MERRIC = { id: 'merric', actor: { uuid: 'Actor.merric' } };
@@ -28,7 +27,7 @@ function watch({ midi = false, started = true } = {}) {
     uuid === 'Actor.merric.Item.fireball' ? { actor: { uuid: 'Actor.merric' } } : null,
   );
   const heard: Observation[] = [];
-  startCatalogue([foundryEvents, ...describeDnd5e().events], observation => heard.push(observation), listen);
+  startCatalogue([foundryEvents, ...describeSystem().events], observation => heard.push(observation), listen);
   return {
     ...mocks,
     combat,

@@ -1,16 +1,10 @@
 import { createSubscriber } from 'svelte/reactivity';
 
+import type { FactContext, Info } from '@module/api/documents';
+import type { GameSystem } from '@module/api/game-system';
+import { currentSystem, damageTypeName, machinesOf } from '@module/api/systems';
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
-import { capabilitiesOf } from '@module/dnd5e/capabilities';
-import { castingOf } from '@module/dnd5e/casting';
-import { incapacityOf } from '@module/dnd5e/incapacity';
-import { multiattackOf } from '@module/dnd5e/read-multiattack';
-import type { FactContext, Info } from '@module/dnd5e/read-fact';
-import { readFact } from '@module/dnd5e/read-fact';
-import { findMachines } from '@module/dnd5e/find-machines';
-import type { Dnd5eActor } from '@module/dnd5e/types';
-import { featuresOf } from '@module/dnd5e/types';
 import { localize } from '@module/lib/localize';
 import { nameOfDocument } from '@module/lib/names';
 import { log } from '@module/lib/logger';
@@ -32,7 +26,6 @@ import { readOutsideRules, rulesControl } from '@module/outside/settings';
 import type { Comparisons } from '@module/compare/comparisons';
 import type { Mark, Words } from '@module/compare/marks';
 import { marksOf } from '@module/compare/marks';
-import { damageTypeName } from '@module/dnd5e/defences';
 import type { RecordStore } from './ports';
 import type { CombatRecord, RecordedSpending, RecordedUse } from './record';
 import { emptyRecord, NO_TURN, OUTSIDE, sinceLatestTurn } from './record';
@@ -226,6 +219,8 @@ export class LiveTurns {
   readonly #machines = new Map<string, MachineDefinition>();
   /** Where each combatant's turn stands, by its ID, with what that was worked out from. */
   readonly #turns = new Map<string, { from: string; state: TurnState }>();
+  /** What all of that was worked out with. */
+  #system: GameSystem | undefined;
   readonly #subscribe = createSubscriber(update => {
     const hooks = SHOWN_BY.map(hook => [hook, Hooks.on(hook, update)] as const);
     return () => {
@@ -249,6 +244,7 @@ export class LiveTurns {
    */
   read(): LiveView {
     this.#subscribe();
+    const system = this.#systemNow();
     const { combat } = game;
     const recording = Boolean(game.users?.activeGM);
     const record = this.#store.read(combat?.id ?? '') ?? emptyRecord();
@@ -271,7 +267,7 @@ export class LiveTurns {
       tracked,
       lasting,
     };
-    if (!combat?.started) return { ...always, round: 0, partial: false, combatants: [] };
+    if (!combat?.started || !system) return { ...always, round: 0, partial: false, combatants: [] };
 
     let partial = false;
     const combatants = combat.turns.flatMap((combatant): CombatantView[] => {
@@ -280,10 +276,8 @@ export class LiveTurns {
       const since = sinceLatestTurn(record, id);
       partial ||= since.partial;
 
-      const features = featuresOf(actor);
-      const capabilities = capabilitiesOf(actor as unknown as Dnd5eActor);
-      const plan = multiattackOf(actor as unknown as Dnd5eActor);
-      const incapacitated = incapacityOf(actor as unknown as Dnd5eActor) !== undefined;
+      const { features, capabilities, incapacitated, ...reading } = system.documents.readActor(actor);
+      const plan = reading.multiattack;
       const current = combat.combatant?.id === id;
       const longAction = longActionIn(record, id, actor.uuid);
       const state = this.#follow(id, {
@@ -297,7 +291,7 @@ export class LiveTurns {
         capabilities,
         multiattack: plan,
         incapacitated,
-        casting: castingOf(actor as unknown as Dnd5eActor),
+        casting: reading.casting,
         current,
         now: record.turns.at(-1),
       });
@@ -311,10 +305,10 @@ export class LiveTurns {
       // A player is not told what an enemy's data says.
       const aims = game.user?.isGM ? (latest?.use.targets ?? []) : [];
       const context: FactContext = {
-        actor: actor as unknown as Dnd5eActor,
+        actor,
         state,
         targets: aims.flatMap(uuid => {
-          const token = fromUuidSync(uuid) as { name?: string; actor?: Dnd5eActor | null } | null;
+          const token = fromUuidSync(uuid) as { name?: string; actor?: Actor.Implementation | null } | null;
           return token?.actor ? [{ name: token.name ?? '', actor: token.actor }] : [];
         }),
         changed,
@@ -339,7 +333,7 @@ export class LiveTurns {
             ),
           ),
           reactionMachine: this.#remember(reactionChart(amounts.reaction, incapacitated)),
-          inform: fact => readFact(fact, context),
+          inform: fact => system.documents.readFact(fact, context),
           marksOn: this.#marksOn,
           ...(longAction && { longAction: longAction.view }),
           ...(latest && {
@@ -354,6 +348,17 @@ export class LiveTurns {
       ];
     });
     return { ...always, round: combat.round, partial, combatants };
+  }
+
+  /**
+   * Find what describes the game system. Once it is loaded again, nothing that was worked out with the former one is used any more.
+   * @returns The description, if there is one
+   */
+  #systemNow(): GameSystem | undefined {
+    const system = currentSystem();
+    if (system !== this.#system) for (const known of [this.#activities, this.#machines, this.#turns]) known.clear();
+    this.#system = system;
+    return system;
   }
 
   /**
@@ -523,7 +528,7 @@ export class LiveTurns {
     const known = this.#activities.get(place);
     if (known?.used === key) return known.machines;
 
-    const machines = findMachines(activity, { inTurns, held }).catch((error: unknown) => {
+    const machines = machinesOf(activity, { inTurns, held }).catch((error: unknown) => {
       log.warn('An activity could not be shown.', error);
       return [];
     });

@@ -3,7 +3,7 @@
 
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
-  import type { MachineDefinition } from '@module/model/definition';
+  import type { ItemCharts } from '@module/api/documents';
   import type { AccessControl } from '@module/access/access';
   import { createDescriber } from '@module/diagram/describe';
   import type { ItemRulingControl } from '@module/outside/settings';
@@ -11,17 +11,8 @@
   import ItemRulingPanel from './ItemRulingPanel.svelte';
   import StateDiagram from './StateDiagram.svelte';
 
-  /** An activity, described. */
-  interface Described {
-    id: string;
-    name: string;
-    machines: MachineDefinition[];
-    /** What to know of its diagrams. */
-    note?: string;
-  }
-
   interface Props {
-    activities: Described[];
+    activities: readonly ItemCharts[];
     /** Who may see the item's diagrams, for a GM to decide. */
     access?: AccessControl | undefined;
     /** Whether it may be used outside combat, for a GM to decide. */

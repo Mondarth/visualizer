@@ -69,6 +69,7 @@ export function startLive(options: {
   return system => {
     listeners.stop();
     latest = system;
+    watcher.refresh();
     ({ castings } = system);
     // Something can still be on its way when it is stopped.
     const isCurrent = (): boolean => latest === system;

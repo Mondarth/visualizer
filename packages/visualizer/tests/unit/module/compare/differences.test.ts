@@ -11,7 +11,11 @@ import { listen } from '../../mocks/game-system';
 
 const NONE = { types: [], bypasses: [] };
 const CARE = { asks: true, endsOnFailure: false, endsOnDrop: false, clears: true };
-const CONCENTRATION = { careOf: () => CARE, remnantsOf: () => [{ target: 'Actor.bear', name: 'Bless' }] };
+const CONCENTRATION = {
+  damageTypeName: String,
+  careOf: () => CARE,
+  remnantsOf: () => [{ target: 'Actor.bear', name: 'Bless' }],
+};
 const createCase = (id: string): Case => ({
   id,
   at: '2026-12-31T12:00:00.000Z',

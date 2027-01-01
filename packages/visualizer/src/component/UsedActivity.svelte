@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
 
   import { createDescriber } from '@module/diagram/describe';
-  import { activityStanding, runStanding, waysNotTaken, withoutWays } from '@module/dnd5e/activity-standing';
+  import { activityStanding, runStanding, waysNotTaken, withoutWays } from '@module/live/activity-standing';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { UseView } from '@module/live/live-turns';

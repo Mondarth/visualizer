@@ -1,6 +1,6 @@
 import { createSubscriber, SvelteSet } from 'svelte/reactivity';
 
-import { damageTypeName } from '@module/dnd5e/defences';
+import { damageTypeName } from '@module/api/systems';
 import { MODULE_ID } from '@module/lib/constants';
 import type { Localize } from '@module/lib/localize';
 import { LANG, localize } from '@module/lib/localize';

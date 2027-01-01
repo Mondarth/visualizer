@@ -1,21 +1,38 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { GameSystem } from '@module/api/game-system';
+import { createGuarded } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { threeActionRules, threeActions } from '../../mocks/three-actions';
 
 const MODULE = 'my-three-actions';
+const SWORD = createGuarded();
 const describeSystem = (more: Partial<GameSystem> = {}): GameSystem => ({
   system: 'three-actions',
   blocks: [{ vocabulary: threeActions, rules: threeActionRules }],
   sets: [],
   events: [],
   sources: [],
+  documents: {
+    asItem: document => (document === SWORD ? (SWORD as never) : undefined),
+    itemOf: () => undefined,
+    identifierOf: () => '',
+    chartsOf: () => Promise.resolve([]),
+    machinesOf: () => Promise.resolve([]),
+    readActor: () => ({
+      features: new Set(),
+      capabilities: new Set(),
+      incapacitated: false,
+      casting: { costs: new Set(), slotsLeft: false },
+    }),
+    readFact: () => [],
+  },
   comparison: {
     defencesOf: () => undefined,
     ruleOf: () => undefined,
     careOf: () => ({ asks: false, endsOnFailure: false, endsOnDrop: false, clears: false }),
     remnantsOf: () => [],
+    damageTypeName: String,
   },
   ...more,
 });
@@ -77,6 +94,33 @@ describe('the API', () => {
     expect(loaded).not.toHaveBeenCalled();
   });
 
+  test('makes menu entries for the items that the game system knows of', async () => {
+    const { api, load } = await open();
+    expect(api.itemMenuEntry(SWORD)).toBeUndefined();
+    api.registerSystem(MODULE, describeSystem());
+    load();
+    expect(api.itemMenuEntry(SWORD)).toMatchObject({ label: 'MONDARTH-VISUALIZER.Diagram.Show' });
+    expect(api.itemMenuEntry(createGuarded())).toBeUndefined();
+  });
+
+  test('asks the game system about what is used, and does without an answer', async () => {
+    const { api, load } = await open();
+    const { damageTypeName, machinesOf } = await import('@module/api/systems');
+    const activity = { item: 'Item.sword', id: 'strike' };
+    expect(damageTypeName('sharp')).toBe('sharp');
+    expect(await machinesOf(activity)).toEqual([]);
+
+    const system = describeSystem();
+    const charts = [{ id: 'strike' }] as never;
+    system.documents.machinesOf = vi.fn(() => Promise.resolve(charts));
+    system.comparison.damageTypeName = type => `very ${type}`;
+    api.registerSystem(MODULE, system);
+    load();
+    expect(damageTypeName('sharp')).toBe('very sharp');
+    expect(await machinesOf(activity, { held: true })).toBe(charts);
+    expect(system.documents.machinesOf).toHaveBeenCalledExactlyOnceWith(activity, { held: true });
+  });
+
   test('replaces as a whole what the module registered before', async () => {
     const { api, load, rulesOf, vocabularyOf } = await open();
     api.registerSystem(MODULE, describeSystem());
@@ -127,7 +171,7 @@ describe('the API', () => {
 test('5e is loaded with no more than the modules that are active', async () => {
   const { describeDnd5e } = await import('@module/dnd5e/register');
   installFoundryMocks();
-  expect(describeDnd5e().events.map(({ id }) => id)).toEqual(['dnd5e']);
+  expect(describeDnd5e({ itemMenuEntry: () => undefined }).events.map(({ id }) => id)).toEqual(['dnd5e']);
   installFoundryMocks({ modules: { 'midi-qol': { active: true } } });
-  expect(describeDnd5e().events.map(({ id }) => id)).toEqual(['dnd5e', 'midi-qol']);
+  expect(describeDnd5e({ itemMenuEntry: () => undefined }).events.map(({ id }) => id)).toEqual(['dnd5e', 'midi-qol']);
 });

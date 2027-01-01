@@ -7,7 +7,7 @@ import type { Run } from '@module/model/runtime';
 
 /**
  * Where the machines of an activity stand, going by who it is waiting for.
- * @param machines - The machines that `translateActivity` made of it, the source's own first
+ * @param machines - The machines of it, the source's own first
  * @param waitsFor - What it is waiting for. Nothing, once it is done
  * @returns The active nodes by the IDs they have when nested, and the one that shows best what is going on
  */

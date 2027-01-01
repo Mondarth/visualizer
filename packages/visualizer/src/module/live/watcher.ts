@@ -1,4 +1,4 @@
-import { findMachines } from '@module/dnd5e/find-machines';
+import { machinesOf } from '@module/api/systems';
 import type { Surroundings } from '@module/engine/run';
 import { advance, assign, lastingOf, startRun, waitsOf } from '@module/engine/run';
 import { log } from '@module/lib/logger';
@@ -116,7 +116,7 @@ function passStep(step: Wait['for'], event: DomainEvent, run: Run, watched: Watc
     targets: [],
     card,
     certainty: 'inferred',
-    provenance: { origin: 'dnd5e', ref: card },
+    provenance: { origin: game.system.id, ref: card },
     data: {},
   };
   return advance(run, passed, surroundings);
@@ -195,13 +195,24 @@ export class Watcher {
             continue;
           }
           // Nothing counts the turns of a long action any more, so that is left behind.
-          const definitions = await findMachines(run.activity, { inTurns: false });
+          const definitions = await machinesOf(run.activity, { inTurns: false });
           if (lastingOf(run.run, definitions) !== 'ongoing') continue;
           this.#keep(OUTSIDE, { ...run, definitions, round: NO_TURN.round });
         }
       })
       .catch((error: unknown) => {
         log.error('What lasts beyond the combat could not be kept.', error);
+      });
+  }
+
+  /** Make all charts anew, as what makes them has changed. They go on where they stand. */
+  refresh(): void {
+    this.#work = this.#work
+      .then(async () => {
+        for (const [place, watched] of this.#watched) this.#watched.set(place, await this.#restore(watched));
+      })
+      .catch((error: unknown) => {
+        log.error('The charts could not be made anew.', error);
       });
   }
 
@@ -337,7 +348,7 @@ export class Watcher {
     if (card === undefined || typeof item !== 'string' || typeof id !== 'string') return;
     const activity = { item, id };
     const held = event === 'action.begun';
-    const definitions = await findMachines(activity, { inTurns: place !== OUTSIDE, held });
+    const definitions = await machinesOf(activity, { inTurns: place !== OUTSIDE, held });
     const [first] = definitions;
     if (!first) return;
     const run = startRun(first.id, { source: [subject], target: targets }, { definitions, hasStatus });
@@ -369,7 +380,7 @@ export class Watcher {
   async #restore(runs: readonly RecordedRun[] = []): Promise<Watched[]> {
     const watched: Watched[] = [];
     for (const recorded of runs) {
-      const definitions = await findMachines(recorded.activity, {
+      const definitions = await machinesOf(recorded.activity, {
         inTurns: recorded.round !== NO_TURN.round,
         held: recorded.casting !== undefined,
       });

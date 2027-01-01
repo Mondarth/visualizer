@@ -1,3 +1,4 @@
+import type { ActivityAddress, Circumstances } from '@module/api/documents';
 import { localize } from '@module/lib/localize';
 import type { MachineDefinition } from '@module/model/definition';
 import { healingBy, houseHealingOf } from './healing';
@@ -16,8 +17,8 @@ import type { Dnd5eItem } from './types';
  * @returns The machines, the source's own first. None, if it is no longer there
  */
 export async function findMachines(
-  { item, id }: { item: string; id: string },
-  { inTurns = true, held = false }: { inTurns?: boolean; held?: boolean } = {},
+  { item, id }: ActivityAddress,
+  { inTurns = true, held = false }: Circumstances = {},
 ): Promise<MachineDefinition[]> {
   const owner = fromUuidSync(item) as unknown as Dnd5eItem | null;
   const system = owner?.system;

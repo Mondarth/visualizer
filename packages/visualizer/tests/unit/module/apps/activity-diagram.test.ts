@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ActivityDiagramApp } from '@module/apps/activity-diagram-app';
-import { registerMenuEntries } from '@module/apps/menu-entries';
+import { itemMenuEntry, registerMenuEntries } from '@module/apps/menu-entries';
+import { offerDiagrams } from '@module/dnd5e/register';
 import { registerHouseRules } from '@module/house-rules/settings';
 import { readOutsideRules, registerOutsideRules } from '@module/outside/settings';
 import { DocumentSheetV2Mock } from '../../mocks/application';
 import { bless, createActivity, createGuarded, createItem, english, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
-import { loadDnd5e } from '../../mocks/game-system';
+import { listen, loadDnd5e } from '../../mocks/game-system';
 import { FakeRoll } from '../../mocks/live';
 
 interface Control {
@@ -17,13 +18,16 @@ interface Control {
   onClick: () => void;
 }
 
-const install = (system = 'dnd5e'): ReturnType<typeof installFoundryMocks> => {
-  const mocks = installFoundryMocks({ system });
+const install = (): ReturnType<typeof installFoundryMocks> => {
+  const mocks = installFoundryMocks();
   mocks.game.i18n.localize.mockImplementation(english);
   mocks.game.i18n.format.mockImplementation(english);
   registerOutsideRules();
+  loadDnd5e();
   return mocks;
 };
+
+const windowOf = (item: object): ActivityDiagramApp => new ActivityDiagramApp(item as never);
 
 describe('ActivityDiagramApp', () => {
   beforeEach(() => {
@@ -32,7 +36,7 @@ describe('ActivityDiagramApp', () => {
   });
 
   test('draws every machine of the activity, and leaves nothing behind when closed', async () => {
-    const app = new ActivityDiagramApp(createItem([bless]));
+    const app = windowOf(createItem([bless]));
     document.body.append(app.element);
     await app.render();
 
@@ -61,7 +65,7 @@ describe('ActivityDiagramApp', () => {
   });
 
   test('offers a choice between several activities', async () => {
-    const app = new ActivityDiagramApp(createItem([bless, petrifyingGaze]));
+    const app = windowOf(createItem([bless, petrifyingGaze]));
     document.body.append(app.element);
     await app.render();
 
@@ -73,7 +77,6 @@ describe('ActivityDiagramApp', () => {
 
   test('shows the use that a change set adds, until the item has an activity for it', async () => {
     registerHouseRules();
-    loadDnd5e();
     await game.settings.set('mondarth-visualizer', 'houseRules', ['potion-as-action']);
     vi.stubGlobal('Roll', FakeRoll);
     const drink = (name: string, type: string) =>
@@ -86,7 +89,7 @@ describe('ActivityDiagramApp', () => {
       });
     const open = async (...activities: ReturnType<typeof drink>[]): Promise<ActivityDiagramApp> => {
       const item = createItem(activities);
-      const made = new ActivityDiagramApp({ ...item, system: { ...item.system, identifier: 'potion-of-healing' } });
+      const made = windowOf({ ...item, system: { ...item.system, identifier: 'potion-of-healing' } });
       document.body.append(made.element);
       await made.render();
       return made;
@@ -120,7 +123,7 @@ describe('ActivityDiagramApp', () => {
   });
 
   test('a panel can be collapsed, and stays so for the next activity', async () => {
-    const app = new ActivityDiagramApp(createItem([bless, petrifyingGaze]));
+    const app = windowOf(createItem([bless, petrifyingGaze]));
     document.body.append(app.element);
     await app.render();
     const panels = (): Record<string, boolean> =>
@@ -164,7 +167,7 @@ describe('the diagram of a Multiattack', () => {
       actor: { items: ['Rend', 'Tail', 'Sleep Breath'].map(named) },
     });
     Object.assign(item.system, { identifier: 'multiattack', description: { value: description } });
-    const app = new ActivityDiagramApp(item);
+    const app = windowOf(item);
     document.body.append(app.element);
     await app.render();
     return app;
@@ -204,7 +207,7 @@ describe('the exceptions to what is allowed outside combat', () => {
     document.body.replaceChildren();
     const item = Object.assign(createItem([bless]), { type: 'spell', parent, outsideCombat: undefined });
     item.system.identifier = 'bless';
-    const app = new ActivityDiagramApp(item);
+    const app = windowOf(item);
     document.body.append(app.element);
     await app.render();
     return { app, item, hooks };
@@ -245,9 +248,10 @@ describe('the exceptions to what is allowed outside combat', () => {
 });
 
 describe('registerMenuEntries', () => {
-  const entriesFor = (shown: unknown, system?: string): Control[][] => {
-    const { hooks } = install(system);
+  const entriesFor = (shown: unknown): Control[][] => {
+    const { hooks } = install();
     registerMenuEntries();
+    loadDnd5e().start?.(listen);
     const header: Control[] = [];
     const context: Control[] = [];
     hooks.run('getHeaderControlsApplicationV2', new DocumentSheetV2Mock({ document: shown }), header);
@@ -269,13 +273,13 @@ describe('registerMenuEntries', () => {
   test('is not offered anywhere else', () => {
     expect(entriesFor(createItem([]))).toEqual([[], []]);
     expect(entriesFor({ name: 'An actor' })).toEqual([[], []]);
-    expect(entriesFor(createItem([bless]), 'pf2e')).toEqual([[], []]);
   });
 
   test('is offered to a player who may observe the item, or was granted access to it or its actor', () => {
     const offered = (guarded: object): boolean => {
       const { hooks } = installFoundryMocks({ isGM: false });
-      registerMenuEntries();
+      loadDnd5e();
+      offerDiagrams({ itemMenuEntry }, listen);
       const options: Control[] = [];
       hooks.run('dnd5e.getItemContextOptions', Object.assign(createItem([bless]), guarded), options);
       return options.length > 0;
@@ -314,7 +318,7 @@ test('a GM decides who sees an item, and the window of whoever may no longer clo
   const { hooks, game } = install();
   Object.assign(game, { users: [{ id: 'player', name: 'Player', isGM: false }] });
   const item = createItem([bless]);
-  const app = new ActivityDiagramApp(item);
+  const app = windowOf(item);
   document.body.replaceChildren(app.element);
   await app.render();
   await userEvent.click(screen.getByRole('checkbox', { name: 'Player', hidden: true }));

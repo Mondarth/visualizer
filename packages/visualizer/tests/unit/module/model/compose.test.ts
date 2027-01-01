@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { createDescriber } from '@module/diagram/describe';
 import { layoutMachine } from '@module/diagram/layout';
-import { activityStanding } from '@module/dnd5e/activity-standing';
+import { activityStanding } from '@module/live/activity-standing';
 import { translateActivity } from '@module/dnd5e/translate-activity';
 import { activeNodes, advance, startRun } from '@module/engine/run';
 import type { ActiveNodes } from '@module/model/compose';
