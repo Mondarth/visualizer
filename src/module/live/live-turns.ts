@@ -130,7 +130,7 @@ export interface LiveView {
   recording: boolean;
   /** Whether what happens is compared with what was expected, for this user. */
   comparing: boolean;
-  /** The sets of house rules that are on. */
+  /** The change sets that are on. */
   houseRules: RuleSet[];
   /** Whether uses from before the record began may be missing. */
   partial: boolean;

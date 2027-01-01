@@ -41,7 +41,7 @@ The chart of the bear is marked at *Apply the results*. Pointing at the mark sho
 | Damage | The rolled damage by type, the share after a miss or save, and the target's immunity, resistance, vulnerability and modifiers | The damage applied | The amounts disagree |
 | Healing | The healing rolled, and what the target has for healing | The Hit Points given back | The amounts disagree, unless less was missing |
 | Effects | Which targets the chart gives them to | Active Effects on the targets | One is missing, or is on somebody it should not be on |
-| Concentration | The rules for it | Its effect, and the saves asked for | No save was asked for, its DC is not right, it goes on after a failed save or at 0 Hit Points, or effects outlast it |
+| Concentration | What the game system says of it | Its effect, and the saves asked for | No save was asked for, its DC is not right, it goes on after a failed save or at 0 Hit Points, or effects outlast it |
 | Cost | The activity's consumption | Changes to spell slots and uses | Nothing was spent, or something else |
 
 The first version covered **attacks, saves and damage**. They have the clearest numbers, and are where a mistake costs most. Effects

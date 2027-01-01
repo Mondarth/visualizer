@@ -96,7 +96,7 @@ export class ActivityDiagramApp extends SvelteApp {
   }
 
   /**
-   * Describe the ways to use the item that house rules add, and that none of its activities is for.
+   * Describe the ways to use the item that change sets add, and that none of its activities is for.
    * @param activities - Its activities
    * @param describe - Makes the machines of one
    * @returns The ways

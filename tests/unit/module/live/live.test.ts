@@ -211,7 +211,7 @@ beforeEach(() => {
   document.body.replaceChildren();
 });
 
-describe('a second Reaction by house rule', () => {
+describe('a second Reaction by change set', () => {
   test('counts from the moment it is turned on, and says where it comes from', async () => {
     const { say, turnTo, bear } = createWorld();
     start();
@@ -219,11 +219,11 @@ describe('a second Reaction by house rule', () => {
     turnTo(bear, 1);
     say(attack('opportunity'));
     expect(await screen.findByText('Reaction: spent')).toBeInTheDocument();
-    expect(screen.getByText('House rules: none')).toBeInTheDocument();
+    expect(screen.getByText('Change sets: none')).toBeInTheDocument();
 
     houseRulesControl().turn('two-reactions', true);
     expect(await screen.findByText('Reaction: 1 of 2 spent')).toBeInTheDocument();
-    expect(screen.getByText('House rules: Two Reactions each round')).toBeInTheDocument();
+    expect(screen.getByText('Change sets: Two Reactions each round')).toBeInTheDocument();
     say(attack('another'));
     expect(await screen.findByText('Reaction: 2 of 2 spent')).toBeInTheDocument();
 
@@ -236,16 +236,16 @@ describe('a second Reaction by house rule', () => {
     const render = vi.spyOn(HouseRulesApp.prototype, 'render');
     createWorld();
     const gms = await open();
-    await userEvent.click(screen.getByRole('button', { name: 'Choose House Rules' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Choose Change Sets' }));
     expect(render).toHaveBeenCalledExactlyOnceWith({ force: true });
     await gms.close();
 
     createWorld({ isGM: false });
     const players = await open();
-    expect(screen.queryByText(/^House rules:/)).toBeNull();
+    expect(screen.queryByText(/^Change sets:/)).toBeNull();
     houseRulesControl().turn('two-reactions', true);
-    expect(await screen.findByText('House rules: Two Reactions each round')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Choose House Rules' })).toBeNull();
+    expect(await screen.findByText('Change sets: Two Reactions each round')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Choose Change Sets' })).toBeNull();
     await players.close();
   });
 });
@@ -1524,7 +1524,7 @@ describe('comparing with what was expected', () => {
   });
 });
 
-describe('hiding a state chart', () => {
+describe('hiding a state diagram', () => {
   const chartWith = (node: string): Element => {
     const found = document.querySelector(`[data-node="${node}"]`);
     if (!found) throw new Error(`No ${node}`);

@@ -86,7 +86,7 @@ export interface DamageFinding extends Found {
   parts: PartTaken[];
   /** How much of the damage counts, from 0 to 1. */
   share: number;
-  /** The house rule that it agrees with, if it is one of the reasons. */
+  /** The change set that it agrees with, if it is one of the reasons. */
   house?: HouseHealing;
 }
 

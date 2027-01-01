@@ -45,7 +45,7 @@ export interface AppliedEffect {
   onSave?: true;
 }
 
-/** What a house rule makes of healing. */
+/** What a change set makes of healing. */
 export interface HouseHealing {
   /** The name of the set that it comes from. Text, or a localization key. */
   set: string;
@@ -65,7 +65,7 @@ export interface Rule {
   /** What a successful save leaves of it. */
   onSave: 'none' | 'half' | 'full';
   effects?: AppliedEffect[];
-  /** What the house rules that were on make of its healing. */
+  /** What the change sets that were on make of its healing. */
   house?: HouseHealing;
 }
 

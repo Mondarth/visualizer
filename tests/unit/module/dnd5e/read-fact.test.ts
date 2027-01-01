@@ -130,7 +130,7 @@ describe('what matters to a state', () => {
     expect(read(reaction2024, 'spent')).toContain('Reactions: 1 of 1');
     const changed = amountsUnder(houseRules5e);
     expect(read(reaction2024, 'spent', { changed }, { amounts: { reaction: 2 } })).toEqual(
-      expect.arrayContaining(['Reactions: 2 of 2', 'House rule: Two Reactions each round']),
+      expect.arrayContaining(['Reactions: 2 of 2', 'Change set: Two Reactions each round']),
     );
     const slot = ['Incapacitated: yes', 'Actions: 1 of 1', 'Level 1 spell slots: 3 of 4'];
     expect(read(turn, 'slot.spent').toSorted()).toEqual(slot.toSorted());

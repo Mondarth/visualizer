@@ -14,7 +14,7 @@ designed, but not built yet.
 
 ## Definitions
 
-A `MachineDefinition` is a statechart written as plain JSON values. Every field of it, and of the other data that this page mentions, is
+A `MachineDefinition` is a chart, in UML a state machine, written as plain JSON values. Every field of it, and of the other data that this page mentions, is
 listed in [](schemas.md).
 
 | UML                   | In the model                                        | Example                                     |
@@ -106,7 +106,7 @@ own machine starts it.
   Losing it ends the casting.
 
 By itself dnd5e spends the spell slot and applies everything at the first use, and does not begin Concentration for the casting itself, so
-it asks for no saves to keep it. The charts then only show what the rules say.
+it asks for no saves to keep it. The charts then only show what the game system says.
 
 ### Waiting for the last turn
 
@@ -116,7 +116,7 @@ With the world setting `holdCasting`, off by default, the module makes the use w
    module cancels the use there and creates an effect, *Casting: …*, that keeps what was chosen in a flag. For a spell the effect has the
    condition `concentrating`, so dnd5e asks for the saves.
 2. The new effect is announced as `action.begun`, which starts the charts. In this form (`held` in `translateActivity`) the activity's chart
-   has the order of the rules: *Casting, turn by turn*, then *Ready to take effect*, and only then the slot and the effects. It tells by the
+   has the order of the game system: *Casting, turn by turn*, then *Ready to take effect*, and only then the slot and the effects. It tells by the
    `outcome` of `machine.ended` whether the casting was completed.
 3. The active GM's client runs the charts, and so decides. Once the casting is complete it marks the effect as such; if it failed, it deletes
    the effect. Nothing was spent.
@@ -202,7 +202,7 @@ nothing of Foundry. The [live view](#bm-following-play) uses it for whatever is 
   ends, the others hear of it as `machine.ended`.
 - `activeNodes` and `waitsOf` say where a machine stands, and who has to act.
 
-It follows UML's rules: an event is handled completely before the next, inner states come before what encloses them, regions go on side
+It works as UML prescribes: an event is handled completely before the next, inner states come before what encloses them, regions go on side
 by side, and a transition without a trigger is taken as soon as its state is over.
 
 **Where a guard is unknown, both ways are kept.** An instance therefore has a list of configurations. A state is `certain` if it is active
@@ -280,9 +280,9 @@ of each actor, and with `keepRun` up to 20 before it that something still lasts 
   actor uses something else, so that it can still be shown.
 - **Outside combat** it works the same. An actor that takes no part in a started combat has its uses and runs recorded in the setting
   `mondarth-visualizer.outsideCombat` of the world, in a record like that of a combat, with everything done in the one turn `NO_TURN`.
-  Only the latest use of each of the last 20 actors is kept. The window draws the activity alone, with `standAlone`. The GM's rules
-  (`src/module/outside/rules.ts`) are applied as the GM's client records a use. One that is not allowed is recorded with `refused`, as it is
-  still the latest of its actor, and not shown. The basic rule and general exceptions are in the setting
+  Only the latest use of each of the last 20 actors is kept. The window draws the activity alone, with `standAlone`. What the GM allows
+  (`src/module/outside/rules.ts`) is applied as the GM's client records a use. One that is not allowed is recorded with `refused`, as it is
+  still the latest of its actor, and not shown. The basic choice and general exceptions are in the setting
   `mondarth-visualizer.outsideRules`, the exception for a single item in the flag `outsideCombat` of the item, and what was spent of a
   limit in the record. A reset starts another `grant`, so that a player's client never has to be trusted with one.
 

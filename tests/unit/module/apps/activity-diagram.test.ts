@@ -70,7 +70,7 @@ describe('ActivityDiagramApp', () => {
     await app.close();
   });
 
-  test('shows the use that a house rule adds, until the item has an activity for it', async () => {
+  test('shows the use that a change set adds, until the item has an activity for it', async () => {
     registerHouseRules();
     await game.settings.set('mondarth-visualizer', 'houseRules', ['potion-as-action']);
     vi.stubGlobal('Roll', FakeRoll);
@@ -94,10 +94,10 @@ describe('ActivityDiagramApp', () => {
     await waitFor(() => {
       expect(document.body).toHaveTextContent('2d4 + 2');
     });
-    expect(screen.queryByText(/^House rule:/)).toBeNull();
+    expect(screen.queryByText(/^Change set:/)).toBeNull();
     const choice = screen.getByRole('combobox', { name: 'Activity' });
-    await userEvent.selectOptions(choice, 'Drink (Action, house rule)');
-    expect(screen.getByText(/^House rule: Healing potions heal the most as an Action\. The item has no/)).toBeVisible();
+    await userEvent.selectOptions(choice, 'Drink (Action, change set)');
+    expect(screen.getByText(/^Change set: Healing potions heal the most as an Action\. The item has no/)).toBeVisible();
     await waitFor(() => {
       expect(document.body).toHaveTextContent(/10 Hit Points/);
     });
@@ -107,9 +107,9 @@ describe('ActivityDiagramApp', () => {
 
     const both = await open(drink('Drink', 'bonus'), drink('Savour', 'action'));
     const options = screen.getAllByRole('option').map(({ textContent }) => textContent);
-    expect(options.slice(0, 3)).toEqual(['Drink', 'Savour', 'By the general rule']);
+    expect(options.slice(0, 3)).toEqual(['Drink', 'Savour', 'As set for everything']);
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Activity' }), 'Savour');
-    expect(screen.getByText('House rule: Healing potions heal the most as an Action')).toBeVisible();
+    expect(screen.getByText('Change set: Healing potions heal the most as an Action')).toBeVisible();
     await waitFor(() => {
       expect(document.body).toHaveTextContent(/10 Hit Points/);
     });
@@ -214,7 +214,7 @@ describe('the exceptions to what is allowed outside combat', () => {
     const own = screen.getByRole('combobox', { name: 'This item' });
     await userEvent.selectOptions(own, 'Never allowed');
     expect(item.outsideCombat).toBe('forbidden');
-    await userEvent.selectOptions(own, 'By the general rule');
+    await userEvent.selectOptions(own, 'As set for everything');
     expect(item).not.toHaveProperty('outsideCombat');
 
     await userEvent.selectOptions(every(), 'Never allowed');
@@ -226,7 +226,7 @@ describe('the exceptions to what is allowed outside combat', () => {
     await waitFor(() => {
       expect(every()).toHaveValue('allowed');
     });
-    await userEvent.selectOptions(every(), 'By the general rule');
+    await userEvent.selectOptions(every(), 'As set for everything');
     expect(readOutsideRules().exceptions).toEqual([]);
     await app.close();
   });

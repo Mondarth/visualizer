@@ -19,7 +19,7 @@ export function mostOf(formula: string): number | undefined {
 }
 
 /**
- * Find what the house rules that are on make of the healing from an activity.
+ * Find what the change sets that are on make of the healing from an activity.
  * @param activity - The activity
  * @param activity.type - Its type
  * @param activity.activation - What using it takes
@@ -39,10 +39,10 @@ export function houseHealingOf(
 }
 
 /**
- * Work out what an activity heals under a house rule.
+ * Work out what an activity heals under a change set.
  * @param activity - The activity
  * @param activity.labels - With its healing
- * @param formula - What the house rule makes of each part
+ * @param formula - What the change set makes of each part
  * @returns Its healing, as rolled where that cannot be worked out
  */
 export const healingBy = (

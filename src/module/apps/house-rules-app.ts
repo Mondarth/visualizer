@@ -7,7 +7,7 @@ import { LANG, localize } from '@module/lib/localize';
 import type { Mount } from './svelte-app';
 import { SvelteApp } from './svelte-app';
 
-/** The window where a GM turns sets of house rules on and off. */
+/** The window where a GM turns change sets on and off. */
 export class HouseRulesApp extends SvelteApp {
   static override DEFAULT_OPTIONS = {
     id: `${MODULE_ID}-house-rules`,
