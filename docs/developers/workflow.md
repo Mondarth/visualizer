@@ -98,10 +98,10 @@ Runs on every push to `main`:
 1. **CI**: the whole of Dev CI. Nothing is released unless it passes.
 2. **Semantic release**, with a token from the release App:
    1. on the very first run, tags the first commit `v0.0.0`, so that versions start at `0.x` (see `CONTRIBUTING.md`);
-   2. works out the next version from the commits since the last tag, and stops if none warrants a release;
-   3. writes the release notes and `CHANGELOG.md`;
-   4. runs `scripts/release/package.ts`, which stamps the version into `module.json`, builds the
-      module and zips it as `releases/module-v<version>.zip`;
+   2. works out the next version from the commits since the last `v*` tag that change `packages/visualizer`, and stops if none warrants a release;
+   3. writes the release notes and the module's `CHANGELOG.md`;
+   4. runs `packages/visualizer/scripts/release/package.ts`, which stamps the version into `module.json`, builds the
+      module and zips it as `packages/visualizer/releases/module-v<version>.zip`;
    5. commits `chore(release): <version> [skip ci]` to `main` and tags it `v<version>`;
    6. publishes the GitHub release with the zip and `module.json` attached.
 3. If a release was published, in parallel:
@@ -112,14 +112,24 @@ Runs on every push to `main`:
      changelog. If `dev` has moved on in the meantime, it opens a pull request from `main` to `dev` instead; merge it
      with a merge commit.
 
-Foundry VTT installs and updates the module from the manifest of the latest release:
+Foundry VTT installs and updates the module from the manifest on `main`, which each release updates. The newest release on GitHub may
+be another package's, so its address does not go by that:
 
 ```
-https://github.com/Mondarth/visualizer/releases/latest/download/module.json
+https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json
 ```
 
 The workflow can also be started by hand on `main` (*Actions → Release → Run workflow*). It then releases only if
 there are releasable commits.
+
+### Adding a package to the releases
+
+Each package that is released gets versions, a changelog and tags of its own:
+
+1. Give it a `release.config.js`, modelled on the one in `packages/visualizer`. `packageFolders` adds the packages that it depends on, so that a change to one of those counts too.
+2. Give its tags a prefix, such as `dnd5e-v${version}`. Visualizer's are plain `v<version>`.
+3. Add a script `release:<name>` to the root's `package.json`, and a step that runs it to `release.yml`, after Visualizer's.
+4. Cover it in `packages/release/tests/configs.test.ts`.
 
 ## Dependency updates
 
@@ -134,7 +144,7 @@ example `vitest` without `@vitest/coverage-v8`), close it and merge the grouped 
 
 ## Coverage
 
-The unit tests fail when coverage drops below the thresholds in `vite.config.ts`. Set them just below the measured
+The unit tests fail when coverage drops below the thresholds in each package's `vite.config.ts`. Set them just below the measured
 level and raise them as tests are added; never lower them to get a change through. When a tool upgrade changes how
 coverage is measured, re-measure and say so in the commit.
 

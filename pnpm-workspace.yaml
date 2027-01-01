@@ -1,3 +1,7 @@
+# The Foundry VTT module, its release tooling and, to come, the modules for game systems. Tooling shared by all of them is
+# a development dependency of the workspace root, which every package resolves from.
+packages:
+  - packages/*
 blockExoticSubdeps: false
 allowBuilds:
   # fvtt-types follows its main branch, so it is approved by its repository, not by one commit's tarball, which stops

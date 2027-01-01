@@ -4,11 +4,11 @@
 # .foundryvtt/secrets.example.json), or another named by FOUNDRY_SECRETS_FILE. A key missing from the file falls back to
 # the environment variable: FOUNDRY_USERNAME, FOUNDRY_PASSWORD, FOUNDRY_LICENSE_KEY or FOUNDRY_ADMIN_KEY. CI sets those
 # and points FOUNDRY_SECRETS_FILE at an empty file.
-# Prepare tests/e2e/.data first with `pnpm run e2e:packages`, and start the server with `pnpm run e2e:server`, which
+# Prepare .data, beside this file, first with `pnpm run e2e:packages`, and start the server with `pnpm run e2e:server`, which
 # makes the directories mounted here before Docker would make them as root.
 secrets:
   config_json:
-    file: ${FOUNDRY_SECRETS_FILE:-../../.foundryvtt/secrets.json}
+    file: ${FOUNDRY_SECRETS_FILE:-../../../../.foundryvtt/secrets.json}
 
 # Named, because Compose would otherwise use the folder's name, `e2e`, and replace the containers of any other project
 # that has its tests in a folder of that name.
@@ -34,7 +34,7 @@ services:
         target: config.json
     volumes:
       - ./.data:/data
-      # The module under test: module.json plus the built dist/ from the repository root.
+      # The module under test: module.json plus the built dist/ from packages/visualizer.
       - ../..:/data/Data/modules/mondarth-visualizer:ro
     ports:
       # Port 30001 on the host, so a development Foundry VTT can keep port 30000. Where that is taken, set

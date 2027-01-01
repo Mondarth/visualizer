@@ -10,7 +10,7 @@
 In Foundry's **Add-on Modules** tab choose **Install Module** and paste the manifest URL:
 
 ```
-https://github.com/Mondarth/visualizer/releases/latest/download/module.json
+https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json
 ```
 
 Then enable **Mondarth Visualizer** in your world under **Manage Modules**.

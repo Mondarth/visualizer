@@ -3,7 +3,7 @@
 What each kind of data looks like: the tables of a vocabulary, formulas, rules and charts, and what is stored as they are followed in play. For why
 they are made this way, see [](building-blocks.md) and [](behaviour-model.md).
 
-All of it is plain JSON, so it can be stored, sent and edited. The types are in `src/module/model`, unless a section says otherwise. A name ending
+All of it is plain JSON, so it can be stored, sent and edited. The types are in `packages/visualizer/src/module/model`, unless a section says otherwise. A name ending
 in `?` can be left out.
 
 :::{note}
@@ -638,7 +638,7 @@ All under `mondarth-visualizer`. Flags and world settings can be read by every c
 
 ### `CombatRecord`
 
-In `src/module/live/record.ts`, as are the next five. Only the active GM's client writes it.
+In `packages/visualizer/src/module/live/record.ts`, as are the next five. Only the active GM's client writes it.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
@@ -710,7 +710,7 @@ In `src/module/live/record.ts`, as are the next five. Only the active GM's clien
 
 ### `Casting`
 
-In `src/module/dnd5e/hold-casting.ts`.
+In `packages/visualizer/src/module/dnd5e/hold-casting.ts`.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
@@ -724,7 +724,7 @@ In `src/module/dnd5e/hold-casting.ts`.
 
 ### `OutsideRules`
 
-In `src/module/outside/rules.ts`, as are the next three.
+In `packages/visualizer/src/module/outside/rules.ts`, as are the next three.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
@@ -766,5 +766,5 @@ In `src/module/outside/rules.ts`, as are the next three.
 
 ## Changing a schema
 
-`tests/unit/docs/schemas.test.ts` compares the tables on this page with the types, and fails if a name is missing, left over, or wrongly marked with `?`. It also
+`packages/visualizer/tests/unit/docs/schemas.test.ts` compares the tables on this page with the types, and fails if a name is missing, left over, or wrongly marked with `?`. It also
 loads the small game above and plays it. So a change to a type goes with a change to this page.

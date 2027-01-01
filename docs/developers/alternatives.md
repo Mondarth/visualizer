@@ -8,7 +8,7 @@ Replacing `pnpm` with `npm` is simple enough. You will need to modify the follow
 
 `package.json`
 : Change the `packageManager` entry, remove the `scripts.preinstall` entry. Check for any embedded `pnpm` commands and
-  replace with the corresponding `npm` command. The scripts in `scripts/` and the git hooks in `.husky/` also call
+  replace with the corresponding `npm` command. The scripts in `packages/visualizer/scripts/` and the git hooks in `.husky/` also call
   `pnpm`.
 
 `.github/workflows`
@@ -26,7 +26,7 @@ You can use another host for your version control and deployment but you will ne
   documentation. The release App and the branch rulesets ([](github-setup.md)) are GitHub features too; another host
   needs its own way of letting releases push to protected branches.
 
-`module.json`
+`packages/visualizer/module.json`
 : The elements in this file that change with each release are automatically maintained by the `.github/workflows`.
   You will need to implement alternatives if you choose another host.
 

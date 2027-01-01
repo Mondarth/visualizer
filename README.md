@@ -12,7 +12,7 @@ A graphical way to view and edit DnD 5e actions
 A module for [Foundry VTT](https://foundryvtt.com) version 14 and later. Install it from the manifest URL:
 
 ```
-https://github.com/Mondarth/visualizer/releases/latest/download/module.json
+https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json
 ```
 
 For details refer to the [detailed documentation](https://mondarth.github.io/visualizer/). To work on the module, see

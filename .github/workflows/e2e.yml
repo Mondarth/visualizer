@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  # The exact Foundry VTT build under test. Keep in step with tests/e2e/compose.yaml and .foundryvtt/.env.
+  # The exact Foundry VTT build under test. Keep in step with packages/visualizer/tests/e2e/compose.yaml and .foundryvtt/.env.
   FOUNDRY_VERSION: 14.371.0
 
 jobs:
@@ -60,16 +60,16 @@ jobs:
       - name: Cache the Foundry VTT server download
         uses: actions/cache@v6
         with:
-          path: tests/e2e/.data/container_cache
+          path: packages/visualizer/tests/e2e/.data/container_cache
           key: foundry-server-${{ env.FOUNDRY_VERSION }}
 
       - name: Cache the pinned system and module
         uses: actions/cache@v6
         with:
           path: |
-            tests/e2e/.data/Data/systems
-            tests/e2e/.data/Data/modules
-          key: foundry-packages-${{ hashFiles('scripts/e2e/install-packages.ts') }}
+            packages/visualizer/tests/e2e/.data/Data/systems
+            packages/visualizer/tests/e2e/.data/Data/modules
+          key: foundry-packages-${{ hashFiles('packages/visualizer/scripts/e2e/install-packages.ts') }}
 
       - name: Install the pinned system and module
         run: pnpm run e2e:packages
@@ -93,11 +93,11 @@ jobs:
 
       - name: Foundry VTT logs
         if: ${{ failure() }}
-        run: docker compose -f tests/e2e/compose.yaml logs --no-color --tail 200
+        run: docker compose -f packages/visualizer/tests/e2e/compose.yaml logs --no-color --tail 200
 
       - name: Stop Foundry VTT
         if: ${{ always() }}
-        run: docker compose -f tests/e2e/compose.yaml down
+        run: docker compose -f packages/visualizer/tests/e2e/compose.yaml down
 
       # The HTML report, plus traces, screenshots and videos of failed tests.
       - name: Upload Playwright report
@@ -106,8 +106,8 @@ jobs:
         with:
           name: playwright-report-${{ matrix.browser }}
           path: |
-            tests/e2e/playwright-report/
-            tests/e2e/test-results/
+            packages/visualizer/tests/e2e/playwright-report/
+            packages/visualizer/tests/e2e/test-results/
           if-no-files-found: ignore
 
   # A single check for the `main` ruleset to require. A run skipped for a pull request from a fork counts as passed.

@@ -21,7 +21,7 @@ A page left out is not built; one listed with `hidden: true` is built, but kept 
 
 Abbreviations used on several pages, such as {{HMR}}, are `substitutions` in the set's manifest,
 `docs/mondarth-docs.json`, which also holds the documentation's title, its author and where its version comes from
-(`module.json`).
+(`packages/visualizer/module.json`).
 
 ## Publishing
 
