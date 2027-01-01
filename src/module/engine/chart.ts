@@ -7,6 +7,8 @@ export interface Chart {
   /** The IDs from the outermost node that encloses a node to the node itself. */
   path: (id: string) => readonly string[];
   children: (id: string | undefined) => readonly MachineNode[];
+  /** Sorts the IDs of nodes into the order of the definition. */
+  sorted: (ids: Iterable<string>) => string[];
   /** The transitions out of a node, in the order in which they are tried. */
   leaving: (id: string) => readonly Transition[];
 }
@@ -29,11 +31,13 @@ export function chartOf(definition: MachineDefinition): Chart {
     return parent === undefined ? [id] : [...path(parent), id];
   };
   const paths = new Map(definition.nodes.map(({ id }) => [id, path(id)]));
+  const positions = new Map(definition.nodes.map(({ id }, position) => [id, position]));
   const chart: Chart = {
     definition,
     node: id => nodes.get(id),
     path: id => paths.get(id) ?? [],
     children: id => children.get(id) ?? [],
+    sorted: ids => [...new Set(ids)].sort((one, other) => (positions.get(one) ?? 0) - (positions.get(other) ?? 0)),
     leaving: id => leaving.get(id) ?? [],
   };
   charts.set(definition, chart);

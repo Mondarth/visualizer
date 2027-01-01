@@ -193,7 +193,10 @@ export function validateDefinitions(definitions: MachineDefinition[]): string[] 
         const { resource } = operation;
         // Anything else that is counted is found by its path.
         const isPath = resource.includes('.') && !resource.startsWith('turn.');
-        if (terms && !isPath && !budgetIn(terms, resource) && !isKnown('resources', resource)) {
+        // Several of a kind are counted apart, such as `turn.pool.0.1` of `turn.pool`.
+        const [turn, kind] = resource.split('.');
+        const isNamed = isKnown('resources', resource) || isKnown('resources', `${turn}.${kind}`);
+        if (terms && !isPath && !budgetIn(terms, resource) && !isNamed) {
           report(`spends unknown resource ${resource}`);
         }
       }

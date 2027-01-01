@@ -286,8 +286,16 @@ have been made, and put the answers together. The engine comes to the same, but 
 | What another module counted | Raises the count alone | Also rules out explanations that would have cost less |
 | Cleave with an attack in somebody else's turn | Explains it | Does not: the chart of the turn does not run then. No state differs |
 
-**Still to do** before the live view changes over: Multiattack, telling what each attack was made with, and which state the latest use is carried out in. What is
-only needed to follow a turn, such as looking back at an earlier attack, is also left out of the chart that is drawn.
+A Multiattack is followed too, and each attack comes with what it can have been made with, and the latest use with the state it belongs in:
+
+- The parts of a Multiattack are drawn side by side, but an attack that fits two of them counts for one only. So following it, every way to use up a part is a
+  transition of its own, and the states that are drawn are read from what is counted.
+- To find what an attack was made with, the turn is followed once for each thing it can have been. What leaves nothing more unexplained stays possible.
+- A single attack of a monster that did not declare a Multiattack may be an ordinary one. The engine says so, where the present code always takes it for part of
+  the Multiattack.
+
+**Still to do**: the live view changes over to it, and `computeTurnState` goes. What is only needed to follow a turn, such as looking back at an earlier attack,
+is also left out of the chart that is drawn.
 
 ## What stays outside
 

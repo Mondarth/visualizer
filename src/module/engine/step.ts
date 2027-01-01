@@ -71,7 +71,10 @@ function canAfford(transition: Transition, context: EvaluationContext): boolean 
   const keyTo = (role: Role, path: string): string => valueKey(role, path);
   for (const operation of operations) {
     // What is set on the way is spent of, whatever was left before.
-    if (operation.do === 'change') left.set(keyTo(operation.role, operation.path), Infinity);
+    if (operation.do === 'change') {
+      const value = operation.mode === 'override' ? readOperand(operation.value, context) : undefined;
+      left.set(keyTo(operation.role, operation.path), typeof value === 'number' ? value : Infinity);
+    }
     if (operation.do !== 'spend') continue;
     const path = countOf(operation, context);
     const key = keyTo(operation.role, path);
@@ -208,8 +211,7 @@ function take(chart: Chart, transition: Transition, before: Outcome, context: Ev
       if (child.type === 'region' && child !== next) enter(chart, child, outcome, context);
     }
   });
-  const active = new Set(outcome.active);
-  outcome.active = chart.definition.nodes.flatMap(({ id }) => (active.has(id) ? [id] : []));
+  outcome.active = chart.sorted(outcome.active);
   return outcome;
 }
 
@@ -336,6 +338,7 @@ function suppose(guards: readonly Expression[], context: EvaluationContext): Eva
  * @param before - Where it stands
  * @param triggers - Tells whether an event triggers a transition
  * @param context - What can be read
+ * @param onlyExplained - Whether to leave out what does not account for the event
  * @returns Where it can stand then. Where it stood, if the event means nothing to it
  */
 export function react(
@@ -343,6 +346,7 @@ export function react(
   before: Configuration,
   triggers: (transition: Transition) => boolean,
   context: EvaluationContext,
+  onlyExplained = false,
 ): Outcomes {
   const start: Outcome = { ...before, taken: [], starts: [] };
   const { active } = before;
@@ -373,6 +377,10 @@ export function react(
         combinations.length = MOST;
         incomplete = true;
       }
+    }
+    if (onlyExplained) {
+      combinations = combinations.filter(chosen => chosen.some(({ explains }) => explains));
+      if (combinations.length === 0) continue;
     }
     const next = combinations.map(chosen => {
       const inner = [...new Set(chosen)].filter(

@@ -128,6 +128,7 @@
       "grant": "made with",
       "modifier": "altered by",
       "inAttackAction": "part of the Attack action",
+      "part": "part of the Multiattack",
       "cost": "cost",
       "activation": "activation",
       "identifier": "feature",
@@ -167,7 +168,10 @@
       "hitDice": "Hit Die",
       "turn": {
         "attacks": "attack of the Attack action",
-        "longAction": "turn still needed"
+        "longAction": "turn still needed",
+        "pool": "attack of the Multiattack",
+        "replace": "replacement of an attack",
+        "nick": "use of Nick"
       },
       "action": "Action",
       "bonusAction": "Bonus Action",
