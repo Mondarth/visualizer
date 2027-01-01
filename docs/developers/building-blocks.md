@@ -1,7 +1,7 @@
 # Proposal: four building blocks
 
 :::{note}
-A design proposal. Of its order of work, the first three steps are built. It extends [](event-driven-design.md), whose decisions stand, and comes before any work on the
+A design proposal. Of its order of work, all but the last step, the editor, are built. It extends [](event-driven-design.md), whose decisions stand, and comes before any work on the
 editor. What it says about the turn was tried: see [](#bb-trial).
 :::
 
@@ -159,11 +159,11 @@ changes that no longer fit work for all four.
 
 ```{mermaid}
 flowchart LR
-  B[The game system] --> P[Charts that came with imported content] --> W[Sets that are on, in order] --> S[Scene or region] --> A[Actor] --> I[Item] --> C[Activity]
+  B[The game system] --> E[Extensions] --> P[Charts that came with imported content] --> W[Sets that are on, in order] --> S[Scene or region] --> A[Actor] --> I[Item] --> C[Activity]
 ```
 
 **Imported content ranks low.** The chart of an item is made from its own data, wherever the item comes from. An item can also bring a chart along, from a
-compendium for example. That ranks just above the game system and below the sets that are on, so that it cannot override a change set. Only what was changed in the
+compendium for example. That ranks just above the game system and its extensions, and below the sets that are on, so that it cannot override a change set. Only what was changed in the
 world itself counts as specific to an actor or item.
 
 **Changes come in sets.** A GM can name one, turn it on and off, share it, and see all it changes in one list. It is stored on the
@@ -220,10 +220,9 @@ start: a small made-up one with three equal actions in a turn, a growing penalty
 plain data, without an adapter or Foundry. Each step below has to work for both. If it needs a change to the engine, the design was
 wrong, and it is cheap to find out then.
 
-**How a system gets in.** Later, through an API for other modules, which is on the list of things to build. A module could register blocks or an adapter
-with it, listen to named events, and ask where a turn stands. Two things hold from the start: what a module registers needs a GM's approval before it acts, and
-nobody learns more through the API than they may see. It comes once the blocks have settled, as other modules will rely on it staying the same.
-Until then, 5e's own package is registered in the same way inside this module, which tries out the API before anybody depends on it.
+**How a system gets in.** Each game system has a module of its own, with its blocks and its adapter, and so have extensions of it. Visualizer itself describes no game.
+They register with it through an API. Two things hold from the start: what a module registers needs a GM's approval before it acts, and
+nobody learns more through the API than they may see. 5e is separated first, and tries out the API before anybody else depends on it. See [](editor.md).
 
 **What it does not include yet.** A system that Foundry does not have also needs its own actors, items and sheets. A module cannot supply those by itself: Foundry
 wants a system package for that. The blocks would describe the game in it. That is a project of its own, and comes after this one.
@@ -342,7 +341,7 @@ Each is a pull request of its own, and only watches:
 4. **The engine runs the turn**, beside the code before it at first, and then instead of it. **Built**, but for the test system's turn in the live view. The test system's turn runs on the same engine.
 5. **Layers and sets**, with the three change sets written as plain data. There is no editor yet, but play goes by them. One pull request each: the
    sets with the second Reaction (**built**), the healing potion (**built**), and Disengage (**built**). Importing sets, and putting them in order, comes with the editor.
-6. **The editor**, starting with the forms and tables, as they are simpler than charts.
+6. **The editor**, starting with the forms and tables, as they are simpler than charts. See [](editor.md).
 
 ## Decisions
 
