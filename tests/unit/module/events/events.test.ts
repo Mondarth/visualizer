@@ -5,7 +5,7 @@ import { startCatalogue } from '@module/events/catalogue';
 import { availablePlaySources } from '@module/events/sources';
 import type { Observation } from '@module/model/runtime';
 import { installFoundryMocks } from '../../mocks/foundry';
-import { BEAR, createMessage, FakeDamageRoll } from '../../mocks/live';
+import { BEAR, createMessage, FakeDamageRoll, FakeRoll } from '../../mocks/live';
 
 const MERRIC = { id: 'merric', actor: { uuid: 'Actor.merric' } };
 const BEAR_TURN = { id: 'bear', actor: { uuid: 'Actor.bear' } };
@@ -283,6 +283,23 @@ describe('dnd5e', () => {
     ]);
   });
 
+  test('tells what healing was rolled, and the most that it could have been', () => {
+    vi.stubGlobal('Roll', FakeRoll);
+    const rolls = [
+      new FakeDamageRoll(7, { type: 'healing' }, '2d4 + 2'),
+      new FakeDamageRoll(3, { type: 'temphp' }, '1d4'),
+      new FakeDamageRoll(4, { type: 'healing' }, 'odd'),
+    ];
+    say({ id: 'roll', type: 'healing', rolls }, { origin: { id: 'card' } });
+
+    expect(world.heard).toMatchObject([{ event: 'roll.damage', card: 'card' }]);
+    expect(world.heard[0]?.data['parts']).toEqual([
+      { amount: 7, type: 'healing', properties: [], most: 10 },
+      { amount: 3, type: 'temphp', properties: [] },
+      { amount: 4, type: 'healing', properties: [] },
+    ]);
+  });
+
   test('says which messages not everybody may see', () => {
     say({});
     say({ whisper: ['gm'] });
@@ -301,7 +318,7 @@ describe('dnd5e', () => {
 });
 
 describe('applying damage', () => {
-  const bear = { uuid: 'Actor.bear' };
+  const bear = { uuid: 'Actor.bear', system: { attributes: { hp: { max: 9, effectiveMax: 9 } } } };
   const updates = { 'system.attributes.hp.value': 3, 'system.attributes.hp.temp': 0 };
   const message = createMessage({ uuid: 'ChatMessage.roll' }, { origin: { id: 'card' } });
 
@@ -331,6 +348,13 @@ describe('applying damage', () => {
     ]);
     // It is said once, also if the same Hit Points are set again.
     expect(change({ value: 3 })).toEqual({});
+  });
+
+  test('says whether it leaves somebody with all Hit Points', () => {
+    const healed = { 'system.attributes.hp.value': 9, 'system.attributes.hp.temp': 0 };
+    world.hooks.run('dnd5e.preApplyDamage', bear, -7, healed, { originatingMessage: message });
+    world.hooks.run('updateActor', bear, {}, change({ value: 9 }), 'gm');
+    expect(world.heard).toMatchObject([{ event: 'damage.applied', data: { amount: -7, full: true } }]);
   });
 
   test('is not mixed up with other changes', () => {

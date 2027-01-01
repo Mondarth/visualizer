@@ -105,6 +105,7 @@ export interface Dnd5eMessage {
   flags?: { 'mondarth-visualizer'?: { areaSkipped?: boolean } };
   speaker: { actor?: string | null; token?: string | null };
   rolls: {
+    formula?: string;
     total?: number;
     isCritical?: boolean;
     isFumble?: boolean;

@@ -115,6 +115,9 @@ interface AppliedEffect {
   onSave: boolean;
 }
 
+/** What is rolled, by type. */
+type Damages = NonNullable<Dnd5eActivity['labels']['damages']>;
+
 /**
  * Describe what an activity does to one target.
  * @param activity - The activity
@@ -122,12 +125,13 @@ interface AppliedEffect {
  * @param options - How to describe it
  * @param options.ruleset - The rules it belongs to
  * @param options.text - Provides localized text
+ * @param options.damages - Its damage or healing
  * @returns The target's machine
  */
 function translateTarget(
   activity: Dnd5eActivity,
   applied: AppliedEffect[],
-  { ruleset, text }: { ruleset: Ruleset; text: Localize },
+  { ruleset, text, damages: rolled }: { ruleset: Ruleset; text: Localize; damages: Damages },
 ): MachineDefinition {
   const definition: MachineDefinition = {
     id: `${activity.uuid}.target`,
@@ -149,7 +153,7 @@ function translateTarget(
    * @returns The node the outcome leads to
    */
   const outcome = (id: string, damageShare: string | undefined, effects: Dnd5eEffect[]): string => {
-    const damages = damageShare === undefined ? [] : (activity.labels.damages ?? []);
+    const damages = damageShare === undefined ? [] : rolled;
     const damage = damages.map(({ formula = '', damageType }): Operation => ({
       do: 'damage',
       role: 'target',
@@ -330,11 +334,24 @@ function hold({ id }: Way, machine: string): { nodes: [MachineNode, MachineNode]
  * @param options.text - Provides localized text
  * @param options.long - What it takes, for each way of using it that takes several turns
  * @param options.held - Whether the module makes it wait for the last of those turns. dnd5e does everything at once
+ * @param options.damages - Its damage or healing, if a house rule makes it another than its own
  * @returns The machines, the source's own first
  */
 export async function translateActivity(
   activity: Dnd5eActivity,
-  { ruleset, text, long = {}, held = false }: { ruleset: Ruleset; text: Localize; long?: LongActions; held?: boolean },
+  {
+    ruleset,
+    text,
+    long = {},
+    held = false,
+    damages = activity.labels.damages ?? [],
+  }: {
+    ruleset: Ruleset;
+    text: Localize;
+    long?: LongActions;
+    held?: boolean;
+    damages?: Damages | undefined;
+  },
 ): Promise<MachineDefinition[]> {
   const concentration = activity.requiresConcentration;
   const described = DESCRIBED.has(activity.type);
@@ -344,7 +361,7 @@ export async function translateActivity(
     const effect = await getEffect();
     if (effect) applied.push({ effect, onSave: onSave === true });
   }
-  const target = translateTarget(activity, applied, { ruleset, text });
+  const target = translateTarget(activity, applied, { ruleset, text, damages });
   const hasTarget = target.nodes.length > 2; // More than where it begins and ends.
   const placed = activity.target.prompt && Boolean(activity.target.template.type);
 

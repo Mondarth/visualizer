@@ -1,5 +1,6 @@
+import { calculate, parseFormula } from '@module/model/formula';
 import type { ConcentrationFinding } from './concentration';
-import type { DamagePart, DamageTrait, Defences, Evidence } from './evidence';
+import type { DamagePart, DamageTrait, Defences, Evidence, HouseHealing } from './evidence';
 
 /** What a module that automates play decided about one target. What it did not decide is left out. */
 export interface JudgedTarget {
@@ -43,7 +44,10 @@ export type Reason =
   | 'traits'
   | 'modifier'
   | 'autoHit'
-  | 'choice';
+  | 'choice'
+  | 'full'
+  | 'houseRule'
+  | 'houseRuleUnpaid';
 
 /** `explained`, if they differ from what the chart says for a known reason. `unknown`, if that cannot be told. */
 export type Result = 'expected' | 'explained' | 'differs' | 'unknown';
@@ -75,12 +79,15 @@ export interface PartTaken extends DamagePart {
 }
 
 export interface DamageFinding extends Found {
-  step: 'damage';
+  /** `healing` if it gives Hit Points back. Then the amounts say how many. */
+  step: 'damage' | 'healing';
   expected: number;
   actual: number;
   parts: PartTaken[];
   /** How much of the damage counts, from 0 to 1. */
   share: number;
+  /** The house rule that it agrees with, if it is one of the reasons. */
+  house?: HouseHealing;
 }
 
 /** The effects that a target was given, by name. */
@@ -102,7 +109,9 @@ const HEALING = ['healing', 'temphp', 'maximum'];
  * @returns Whether it is
  */
 const isOf = (type: string, part: DamagePart): boolean =>
-  type === 'ALL' || type === part.type || (type === 'falling' && part.properties.includes('falling'));
+  (type === 'ALL' && !HEALING.includes(part.type ?? '')) ||
+  type === part.type ||
+  (type === 'falling' && part.properties.includes('falling'));
 
 const getsAround = (bypasses: readonly string[], { type = '', properties }: DamagePart): boolean =>
   PHYSICAL.includes(type) && properties.some(property => bypasses.includes(property));
@@ -347,6 +356,59 @@ function compareDamage(found: Case, hit?: boolean, save?: boolean): DamageFindin
 }
 
 /**
+ * Compare the Hit Points that were given back. Temporary Hit Points are kept apart from them, and not compared.
+ * @param found - What is known
+ * @returns What was found, unless they were not given yet, or were taken back
+ */
+function compareHealing(found: Case): DamageFinding | undefined {
+  const { target, evidence, known } = found;
+  const { rule } = evidence;
+  const all = Object.values(evidence.damage).flat();
+  const rolled = all.filter(({ type }) => type === 'healing');
+  // Anything else but temporary Hit Points would count towards the same sum.
+  const isMixed = all.some(({ type = '', apart }) => apart || !['healing', 'temphp'].includes(type));
+  if (!known.defences || !known.applied || rolled.length === 0 || isMixed || rule?.kind !== 'other') return undefined;
+
+  // Less than a certain amount of damage does nothing. That does not hold for healing.
+  const defences = { ...known.defences, threshold: 0 };
+  const actual = -known.applied;
+  const parts = traitsOf(rolled, defences);
+  const amounts = amountsOf(parts, defences, 1);
+  const [expected = 0] = amounts;
+  // Some modules pass on only what was missing.
+  const isCapped = (amount: number): boolean => known.full === true && actual > 0 && actual < amount;
+  const finding = { target, step: 'healing', nodes: ['apply'], expected, actual, parts, share: 1 } as const;
+  const become = (result: Result, ...reasons: Reason[]): DamageFinding => ({
+    ...finding,
+    nodes: [...finding.nodes],
+    result,
+    reasons,
+  });
+  if (amounts.includes(actual)) return { ...become('expected'), expected: actual };
+  if (amounts.some(isCapped)) return become('explained', 'full');
+
+  const { house } = rule;
+  const formula = house && parseFormula(house.formula);
+  const changed = parts.flatMap(part => {
+    const amount = formula && calculate(formula, id => (id === 'healing.most' ? part.most : undefined));
+    return amount === undefined ? [] : { ...part, amount };
+  });
+  if (house && changed.length === parts.length) {
+    const byHouse = amountsOf(changed, defences, 1);
+    if (byHouse.includes(actual) || byHouse.some(isCapped)) {
+      return { ...(house.paid ? become('explained', 'houseRule') : become('unknown', 'houseRuleUnpaid')), house };
+    }
+  }
+  const doubts: Reason[] = [
+    ...(defences.special ? (['traits'] as const) : []),
+    ...(parts.some(({ traits }) => traits.includes('modifier')) && Object.values(defences.modifiers).includes(null)
+      ? (['modifier'] as const)
+      : []),
+  ];
+  return become(doubts.length > 0 ? 'unknown' : 'differs', ...doubts);
+}
+
+/**
  * Compare the effects that a target was given.
  * @param found - What is known
  * @param hit - Whether the attack hit
@@ -400,6 +462,6 @@ export function compare(evidence: Evidence, judgement?: Judgement): Finding[] {
     const save = kind === 'save' ? compareSave(found) : undefined;
     const damage = compareDamage(found, hit?.actual, save?.actual);
     const effects = compareEffects(found, hit?.actual, save?.actual);
-    return [hit, save, damage, effects].filter(finding => finding !== undefined);
+    return [hit, save, damage, compareHealing(found), effects].filter(finding => finding !== undefined);
   });
 }

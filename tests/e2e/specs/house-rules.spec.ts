@@ -69,7 +69,7 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
     await page.evaluate(() => {
       foundry.applications.instances.get('mondarth-visualizer-house-rules')?.setPosition({ height: 200 });
     });
-    const last = rules.getByText('Reactions: 2 instead of 1');
+    const last = rules.getByText(/^Healing potions \(Action\): each heals the most/);
     await expect(last).not.toBeInViewport({ ratio: 1 });
     await rules.getByRole('checkbox', { name: 'Two Reactions each round' }).hover();
     await page.mouse.wheel(0, 500);
@@ -102,5 +102,135 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
       const made = game.actors.filter(actor => actor.name.startsWith(name));
       await Actor.deleteDocuments(made.map(({ id }) => id));
     }, HERO);
+  }
+});
+
+test('a healing potion drunk as an Action can heal the most', async ({ page }, testInfo) => {
+  const name = 'Potion Hero';
+  await joinAs(page, USERS.gm);
+  await page.evaluate(async hero => {
+    if (!game.ready) throw new Error('Foundry is not ready');
+    await Combat.deleteDocuments(game.combats.map(({ id }) => id));
+    await game.settings.set('mondarth-visualizer', 'show', 'turns');
+    await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
+    await game.settings.set('mondarth-visualizer', 'markDifferences', true);
+    // So that the diagram of what is over stays.
+    await game.settings.set('mondarth-visualizer', 'holdTime', 0);
+    await game.settings.set('mondarth-visualizer', 'houseRules', []);
+    const activity = (called: string, type: string): object => ({
+      type: 'heal',
+      name: called,
+      activation: { type },
+      healing: { number: 2, denomination: 4, bonus: '2', types: ['healing'] },
+    });
+    const potion = {
+      name: 'Hero’s Potion',
+      type: 'consumable',
+      system: {
+        identifier: 'potion-of-healing',
+        type: { value: 'potion' },
+        activities: { drinkbonus000000: activity('Drink (Bonus Action)', 'bonus') },
+      },
+    };
+    const system = { attributes: { hp: { value: 20, max: 90 } } };
+    const actor = (await Actor.create({ name: hero, type: 'character', system, items: [potion] } as never)) as
+      { id: string } | undefined;
+    const combat = await Combat.create({ active: true });
+    await combat?.createEmbeddedDocuments('Combatant', [{ actorId: actor?.id ?? '', name: hero, initiative: 10 }]);
+    await combat?.startCombat();
+  }, name);
+  /** Drink it as an Action, and give the most that it can, whatever was rolled. */
+  const drink = (): Promise<void> =>
+    page.evaluate(async hero => {
+      interface Activity {
+        name: string;
+        use: (...args: object[]) => Promise<{ message: { id: string } }>;
+        rollDamage: (...args: object[]) => Promise<unknown>;
+      }
+      if (!game.ready) throw new Error('Foundry is not ready');
+      const actor = game.actors.getName(hero);
+      const potion = actor?.items.getName('Hero’s Potion');
+      const activities = [...(potion?.system as unknown as { activities: Iterable<Activity> }).activities];
+      const activity = activities.find(known => known.name === 'Drink (Action)');
+      const { message } = (await activity?.use({ subsequentActions: false }, { configure: false }, {})) ?? {};
+      // So that it is not the most by chance.
+      const random = CONFIG.Dice.randomUniform;
+      CONFIG.Dice.randomUniform = () => 0.99;
+      await activity?.rollDamage({}, { configure: false }, { data: { system: { origin: message?.id } } });
+      CONFIG.Dice.randomUniform = random;
+      const originatingMessage = game.messages.contents.at(-1);
+      await (actor as unknown as { applyDamage: (...args: object[]) => Promise<unknown> }).applyDamage(
+        [{ value: 10, type: 'healing' }],
+        { originatingMessage },
+      );
+    }, name);
+
+  try {
+    // What the diagram offers, while the potion has only its usual activity.
+    await page.evaluate(() => game.settings.set('mondarth-visualizer', 'houseRules', ['potion-as-action']));
+    await page.evaluate(hero => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      const potion = game.actors.getName(hero)?.items.getName('Hero’s Potion');
+      void (potion?.sheet as unknown as { render: (options: object) => unknown }).render({ force: true });
+    }, name);
+    const sheet = page.locator('.application.item', { hasText: 'Hero’s Potion' }).first();
+    await sheet.getByRole('button', { name: 'Toggle Controls' }).click();
+    await page.getByText('Show State Diagram').click();
+    const diagrams = page.locator('[id^="mondarth-visualizer-activity-"]');
+    await diagrams
+      .getByRole('combobox', { name: 'Activity' })
+      .selectOption('Drink (Bonus Action) (Action, house rule)');
+    await expect(diagrams.getByText(/The item has no activity for this yet/)).toBeVisible();
+    await expect(diagrams.getByRole('img', { name: 'Each target' })).toContainText(/\b10\b/);
+    await testInfo.attach('potion-diagram', { body: await diagrams.screenshot(), contentType: 'image/png' });
+    await diagrams.getByRole('button', { name: 'Close Window' }).click();
+
+    // dnd5e asks which of two activities to use.
+    await page.evaluate(async hero => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      const potion = game.actors.getName(hero)?.items.getName('Hero’s Potion');
+      const copy = {
+        type: 'heal',
+        name: 'Drink (Action)',
+        activation: { type: 'action' },
+        healing: { number: 2, denomination: 4, bonus: '2', types: ['healing'] },
+      };
+      await potion?.update({ 'system.activities.drinkaction00000': copy } as never);
+      await (potion?.sheet as unknown as { close: () => Promise<unknown> }).close();
+      void (potion as unknown as { use: () => Promise<unknown> }).use();
+    }, name);
+    const question = page.locator('.activity-choice');
+    await expect(question.getByRole('button', { name: 'Drink (Bonus Action)' })).toBeVisible();
+    await expect(question.getByRole('button', { name: 'Drink (Action)' })).toBeVisible();
+    await testInfo.attach('potion-choice', { body: await question.screenshot(), contentType: 'image/png' });
+    await question.getByRole('button', { name: 'Close Window' }).click();
+
+    await page.getByRole('tab', { name: 'Combat Encounters' }).click();
+    await page.getByRole('button', { name: 'Show Turns' }).click();
+    const turns = page.locator('#mondarth-visualizer-turns');
+    // What is used is drawn within the turn.
+    const region = turns.locator('details[data-actor]', { hasText: name });
+    await drink();
+    await expect(turns.getByText('Action: spent', { exact: true })).toBeVisible();
+    await expect(turns.getByText('Bonus Action: available', { exact: true })).toBeVisible();
+    await region.locator('[data-node$="/apply"]').hover();
+    await expect(turns.getByRole('tooltip')).toContainText(
+      /expected \d+ · applied 10 · house rule: Healing potions heal the most as an Action/,
+    );
+    await testInfo.attach('potion-explained', { body: await turns.screenshot(), contentType: 'image/png' });
+    await expect(region.locator('.mark')).toHaveCount(0);
+
+    // Without the house rule, the same is unexpected.
+    await page.evaluate(() => game.settings.set('mondarth-visualizer', 'houseRules', []));
+    await drink();
+    await expect(region.locator('.mark')).toHaveCount(1);
+  } finally {
+    await page.evaluate(async hero => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      await game.settings.set('mondarth-visualizer', 'houseRules', []);
+      await game.settings.set('mondarth-visualizer', 'holdTime', 3);
+      await Combat.deleteDocuments(game.combats.map(({ id }) => id));
+      await Actor.deleteDocuments(game.actors.filter(actor => actor.name === hero).map(({ id }) => id));
+    }, name);
   }
 });

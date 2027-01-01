@@ -4,6 +4,8 @@
   import { LANG } from '@module/lib/localize';
   import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
   import type { RuleChange } from '@module/model/rule-sets';
+  import { describeFormula } from '@module/diagram/describe-formula';
+  import { parseFormula } from '@module/model/formula';
   import { budgetIn } from '@module/model/vocabulary';
 
   interface Props {
@@ -21,6 +23,14 @@
    * @returns What there is, and what there was
    */
   function describe(change: RuleChange): string {
+    if (change.table !== 'budgets') {
+      const what = text(change.items.label);
+      const cost = text(budgetIn(dnd5e2024, change.cost)?.label ?? change.cost);
+      if (change.table === 'uses') return text(`${LANG}.HouseRules.AlsoTakes`, { what, cost });
+      const formula = parseFormula(change.formula);
+      const amount = formula ? describeFormula(formula, { text, terms: dnd5e2024 }) : change.formula;
+      return text(`${LANG}.HouseRules.Heals`, { what, cost, amount });
+    }
     const budget = budgetIn(dnd5e2024, change.id);
     return text(`${LANG}.HouseRules.Amount`, {
       what: text(budget?.plural ?? change.id),
@@ -45,7 +55,7 @@
       </label>
       <p>{text(set.hint)}</p>
       <ul aria-label={text(`${LANG}.HouseRules.Changes`)}>
-        {#each set.changes as change (`${change.table}.${change.id}`)}
+        {#each set.changes as change (describe(change))}
           <li>{describe(change)}</li>
         {/each}
       </ul>

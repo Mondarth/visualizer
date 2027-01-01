@@ -1,5 +1,6 @@
 import { localize } from '@module/lib/localize';
 import type { MachineDefinition } from '@module/model/definition';
+import { healingBy, houseHealingOf } from './healing';
 import { longActionsOf } from './long-action';
 import { translateActivity } from './translate-activity';
 import type { Dnd5eItem } from './types';
@@ -18,13 +19,16 @@ export async function findMachines(
   { item, id }: { item: string; id: string },
   { inTurns = true, held = false }: { inTurns?: boolean; held?: boolean } = {},
 ): Promise<MachineDefinition[]> {
-  const system = (fromUuidSync(item) as unknown as Dnd5eItem | null)?.system;
+  const owner = fromUuidSync(item) as unknown as Dnd5eItem | null;
+  const system = owner?.system;
   const activity = [...(system?.activities ?? [])].find(known => known.id === id);
   if (!activity) return [];
+  const house = houseHealingOf(activity, owner);
   return translateActivity(activity, {
     ruleset: system?.source?.rules === '2014' ? '2014' : '2024',
     text: localize,
     long: inTurns ? longActionsOf(activity) : {},
     held,
+    ...(house?.paid && { damages: healingBy(activity, house.formula) }),
   });
 }

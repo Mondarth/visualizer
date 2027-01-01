@@ -1,4 +1,5 @@
 import type { AppliedEffect, DamageTrait, Defences, Rule } from '@module/compare/evidence';
+import { houseHealingOf } from './healing';
 import { DESCRIBED } from './translate-activity';
 import type { Dnd5eActivity, Dnd5eActor, Dnd5eDamageTrait, Dnd5eItem } from './types';
 
@@ -81,18 +82,21 @@ function effectsOf(activity: Partial<Dnd5eActivity>): AppliedEffect[] {
  * @returns The rule, or `undefined` if there is no such activity
  */
 export function ruleOf({ item, id }: { item: string; id: string }): Rule | undefined {
-  const { system } = (fromUuidSync(item) as unknown as Dnd5eItem | null) ?? {};
+  const owner = fromUuidSync(item) as unknown as Dnd5eItem | null;
+  const { system } = owner ?? {};
   const activity = [...(system?.activities ?? [])].find(known => known.id === id);
   if (!activity) return undefined;
   const { type, save, damage } = activity;
   const dc = save?.dc.value;
   const onSave = damage?.onSave;
   const effects = effectsOf(activity);
+  const house = houseHealingOf(activity, owner);
   return {
     kind: type === 'attack' ? 'attack' : save ? 'save' : 'other',
     ...(typeof dc === 'number' && { dc }),
     onSave: onSave === 'half' || onSave === 'full' ? onSave : 'none',
     ...(effects.length > 0 && { effects }),
+    ...(house && { house }),
   };
 }
 

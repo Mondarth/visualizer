@@ -184,3 +184,16 @@ describe('the evidence of damage', () => {
     expect(evidence).toMatchObject({ rule: rules[1], special: true });
   });
 });
+
+test('whoever is healed need not have been a target', () => {
+  const heal = seen('roll.damage', { targets: [], data: { parts: [{ amount: 7, type: 'healing', properties: [] }] } });
+  const given = applied(-7);
+  const full = { ...given, data: { ...given.data, full: true } };
+  expect(gatherAll([heal], [full, defences(11)])).toMatchObject([
+    { targets: { 'Actor.bear': { defences: defences(11), applied: -7, full: true } } },
+  ]);
+  // Damage can change what it is held against, so that is not read afterwards.
+  expect(gatherAll([{ ...rolled(7), targets: [] }], [applied(7), defences(11)])[0]?.targets).toEqual({
+    'Actor.bear': { applied: 7 },
+  });
+});

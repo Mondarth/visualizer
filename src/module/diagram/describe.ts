@@ -172,7 +172,8 @@ export function describeOperation(operation: Operation, describer: Describer): s
     }
     case 'damage': {
       const amount = describeOperand(operation.amount, describer);
-      return text(`${LANG}.Operation.damage`, {
+      const kind = ['healing', 'temphp', 'maximum'].includes(operation.type) ? operation.type : 'damage';
+      return text(`${LANG}.Operation.${kind}`, {
         // The type follows, and would read as part of the last of several phrases.
         amount: amount.includes(', ') ? `(${amount})` : amount,
         type: operation.type,

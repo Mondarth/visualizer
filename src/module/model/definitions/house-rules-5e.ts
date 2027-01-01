@@ -1,4 +1,4 @@
-import type { RuleSet } from '../rule-sets';
+import type { ItemGroup, RuleSet } from '../rule-sets';
 
 const words = (id: string): Pick<RuleSet, 'id' | 'label' | 'hint' | 'system' | 'source'> => ({
   id,
@@ -8,7 +8,27 @@ const words = (id: string): Pick<RuleSet, 'id' | 'label' | 'hint' | 'system' | '
   source: 'mondarth-visualizer',
 });
 
+/** dnd5e's own, for the 2024 and the 2014 rules, and as other tools identify them by their names. */
+const HEALING_POTIONS: ItemGroup = {
+  label: 'MONDARTH-VISUALIZER.HouseRules.Items.healingPotions',
+  identifiers: [
+    'potion-of-healing',
+    ...['greater', 'superior', 'supreme'].flatMap(strength => [
+      `${strength}-potion-of-healing`,
+      `potion-of-${strength}-healing`,
+      `potion-of-healing-${strength}`,
+    ]),
+  ],
+};
+
 /** The sets that come with the module. All of them are off until a GM turns them on. */
 export const houseRules5e: readonly RuleSet[] = [
   { ...words('two-reactions'), changes: [{ block: 'vocabulary', table: 'budgets', id: 'reaction', amount: 2 }] },
+  {
+    ...words('potion-as-action'),
+    changes: [
+      { block: 'rules', table: 'uses', items: HEALING_POTIONS, cost: 'action' },
+      { block: 'formulas', table: 'healing', items: HEALING_POTIONS, cost: 'action', formula: '@healing.most' },
+    ],
+  },
 ];

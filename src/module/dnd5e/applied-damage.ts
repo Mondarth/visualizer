@@ -1,7 +1,7 @@
 import type { Announce } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
 import { cardOf } from './card-reading';
-import type { Dnd5eMessage } from './types';
+import type { Dnd5eActor, Dnd5eMessage } from './types';
 
 /** What the client that applies damage adds to the change of Hit Points. */
 interface Note {
@@ -9,6 +9,8 @@ interface Note {
   message: string;
   card: string;
   amount: number;
+  /** Whether the actor is left with all of its Hit Points. */
+  full?: true;
 }
 
 type HitPoints = Partial<Record<'value' | 'temp' | 'tempmax', unknown>>;
@@ -35,7 +37,13 @@ export function watchAppliedDamage(announce: Announce): void {
   Hooks.on('dnd5e.preApplyDamage', (actor, amount, updates, options) => {
     const message = options.originatingMessage as Dnd5eMessage | undefined;
     pending.delete(actor.uuid);
-    if (message) pending.set(actor.uuid, { note: { message: message.uuid, card: cardOf(message), amount }, updates });
+    if (!message) return;
+    const { max, effectiveMax } = (actor as unknown as Dnd5eActor).system.attributes?.hp ?? {};
+    const most = effectiveMax ?? max;
+    const left = updates['system.attributes.hp.value'];
+    const isFull = typeof most === 'number' && typeof left === 'number' && left >= most;
+    const note: Note = { message: message.uuid, card: cardOf(message), amount, ...(isFull && { full: true }) };
+    pending.set(actor.uuid, { note, updates });
   });
   Hooks.on('preUpdateActor', (actor, changed, options) => {
     const found = pending.get(actor.uuid);
@@ -51,7 +59,7 @@ export function watchAppliedDamage(announce: Announce): void {
   Hooks.on('updateActor', (actor, _changed, options) => {
     const { [MODULE_ID]: note } = options as { [MODULE_ID]?: Note };
     if (!note || !actor.uuid) return;
-    const { card, message, amount } = note;
+    const { card, message, amount, full } = note;
     announce({
       event: 'damage.applied',
       subject: actor.uuid,
@@ -59,7 +67,7 @@ export function watchAppliedDamage(announce: Announce): void {
       card,
       certainty: 'recorded',
       ref: 'updateActor',
-      data: { message, amount },
+      data: { message, amount, ...(full && { full }) },
     });
   });
 }

@@ -244,7 +244,7 @@ describe('what cannot be told', () => {
   });
 
   test('is a use without damage, a target nothing is known of, or an activity that is gone', () => {
-    expect(compare(evidence(OTHER, { applied: 5 }, { damage: { roll: [part(5, 'healing')] } }))).toEqual([]);
+    expect(compare(evidence(OTHER, { applied: 5 }, { damage: { roll: [part(5, 'temphp')] } }))).toEqual([]);
     const { rule, ...gone } = evidence(OTHER, { applied: 5 });
     expect(rule).toBeDefined();
     expect(compare(gone)).toEqual([]);
@@ -337,5 +337,60 @@ describe('effects', () => {
       result: 'differs',
       reasons: [],
     });
+  });
+});
+
+describe('healing', () => {
+  const house = { set: 'Potions', formula: '@healing.most', cost: 'action', paid: true };
+  const potion = (amount: number, type = 'healing'): DamagePart => ({ ...part(amount, type), most: 10 });
+  const heal = (target: TargetEvidence, rule: Partial<Rule> = {}, parts = [potion(7)]): Finding[] =>
+    compare(evidence({ ...OTHER, ...rule }, target, { damage: { roll: parts } }));
+
+  test('gives what was rolled, unless less was missing', () => {
+    expect(heal({ applied: -7 })).toMatchObject([
+      { step: 'healing', nodes: ['apply'], expected: 7, actual: 7, result: 'expected' },
+    ]);
+    expect(heal({ applied: -4, full: true })).toMatchObject([{ result: 'explained', reasons: ['full'] }]);
+    expect(heal({ applied: -4 })).toMatchObject([{ expected: 7, actual: 4, result: 'differs', reasons: [] }]);
+    expect(heal({ applied: -9, full: true })).toMatchObject([{ result: 'differs' }]);
+  });
+
+  test('is not compared before it is given, once it is taken back, or if more than healing adds up', () => {
+    expect(heal({})).toEqual([]);
+    expect(heal({ applied: 0 })).toEqual([]);
+    expect(heal({ applied: -7 }, {}, [potion(7), potion(3, 'maximum')])).toEqual([]);
+    expect(heal({ applied: -7 }, {}, [potion(7), part(3, 'temphp')])).toMatchObject([{ result: 'expected' }]);
+    expect(compare(evidence(OTHER, {}, { damage: { roll: [potion(7)] } }), judged({}))).toEqual([]);
+  });
+
+  test('goes by what the target has for healing, and not for damage', () => {
+    const everything = { resistance: against('ALL'), modifiers: { ALL: -3 }, threshold: 20 };
+    expect(heal({ applied: -7, defences: defences(everything) })).toMatchObject([{ result: 'expected' }]);
+    const halved = defences({ resistance: against('healing') });
+    expect(heal({ applied: -3, defences: halved })).toMatchObject([{ result: 'expected', expected: 3 }]);
+    expect(heal({ applied: -5, defences: halved }, { house })).toMatchObject([{ result: 'explained' }]);
+    expect(heal({ applied: -5, defences: defences({ special: true }) })).toMatchObject([
+      { result: 'unknown', reasons: ['traits'] },
+    ]);
+    const odd = defences({ modifiers: { healing: null } });
+    expect(heal({ applied: -5, defences: odd })).toMatchObject([{ result: 'unknown', reasons: ['modifier'] }]);
+  });
+
+  test('is explained by a house rule only if that makes up the whole difference', () => {
+    expect(heal({ applied: -10 })).toMatchObject([{ result: 'differs' }]);
+    expect(heal({ applied: -10 }, { house })).toMatchObject([
+      { expected: 7, actual: 10, result: 'explained', reasons: ['houseRule'], house },
+    ]);
+    expect(heal({ applied: -8, full: true }, { house })).toMatchObject([{ result: 'explained' }]);
+    expect(heal({ applied: -9 }, { house })).toMatchObject([{ result: 'differs' }]);
+    expect(heal({ applied: -7 }, { house })).toMatchObject([{ result: 'expected' }]);
+    // Without the most that it could have been, the house rule explains nothing.
+    expect(heal({ applied: -10 }, { house }, [part(7, 'healing')])).toMatchObject([{ result: 'differs' }]);
+  });
+
+  test('is not certain if the house rule needs another way to use it', () => {
+    expect(heal({ applied: -10 }, { house: { ...house, paid: false } })).toMatchObject([
+      { result: 'unknown', reasons: ['houseRuleUnpaid'] },
+    ]);
   });
 });

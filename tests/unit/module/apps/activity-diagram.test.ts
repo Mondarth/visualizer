@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ActivityDiagramApp } from '@module/apps/activity-diagram-app';
 import { registerMenuEntries } from '@module/apps/menu-entries';
+import { registerHouseRules } from '@module/house-rules/settings';
 import { readOutsideRules, registerOutsideRules } from '@module/outside/settings';
 import { DocumentSheetV2Mock } from '../../mocks/application';
-import { bless, createGuarded, createItem, english, petrifyingGaze } from '../../mocks/dnd5e';
+import { bless, createActivity, createGuarded, createItem, english, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { FakeRoll } from '../../mocks/live';
 
 interface Control {
   label: string;
@@ -66,6 +68,53 @@ describe('ActivityDiagramApp', () => {
     expect(await screen.findByRole('img', { name: 'Effect: Restrained' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Effect: Blessed' })).toBeNull();
     await app.close();
+  });
+
+  test('shows the use that a house rule adds, until the item has an activity for it', async () => {
+    registerHouseRules();
+    await game.settings.set('mondarth-visualizer', 'houseRules', ['potion-as-action']);
+    vi.stubGlobal('Roll', FakeRoll);
+    const drink = (name: string, type: string) =>
+      createActivity({
+        uuid: `Item.potion.Activity.${type}`,
+        name,
+        type: 'heal',
+        activation: { type },
+        labels: { damages: [{ formula: '2d4 + 2', damageType: 'healing' }] },
+      });
+    const open = async (...activities: ReturnType<typeof drink>[]): Promise<ActivityDiagramApp> => {
+      const item = createItem(activities);
+      const made = new ActivityDiagramApp({ ...item, system: { ...item.system, identifier: 'potion-of-healing' } });
+      document.body.append(made.element);
+      await made.render();
+      return made;
+    };
+
+    const app = await open(drink('Drink', 'bonus'));
+    await waitFor(() => {
+      expect(document.body).toHaveTextContent('2d4 + 2');
+    });
+    expect(screen.queryByText(/^House rule:/)).toBeNull();
+    const choice = screen.getByRole('combobox', { name: 'Activity' });
+    await userEvent.selectOptions(choice, 'Drink (Action, house rule)');
+    expect(screen.getByText(/^House rule: Healing potions heal the most as an Action\. The item has no/)).toBeVisible();
+    await waitFor(() => {
+      expect(document.body).toHaveTextContent(/10 Hit Points/);
+    });
+    expect(document.body).not.toHaveTextContent('2d4 + 2');
+    await app.close();
+    document.body.replaceChildren();
+
+    const both = await open(drink('Drink', 'bonus'), drink('Savour', 'action'));
+    const options = screen.getAllByRole('option').map(({ textContent }) => textContent);
+    expect(options.slice(0, 3)).toEqual(['Drink', 'Savour', 'By the general rule']);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Activity' }), 'Savour');
+    expect(screen.getByText('House rule: Healing potions heal the most as an Action')).toBeVisible();
+    await waitFor(() => {
+      expect(document.body).toHaveTextContent(/10 Hit Points/);
+    });
+    expect(document.body).not.toHaveTextContent('2d4 + 2');
+    await both.close();
   });
 
   test('a panel can be collapsed, and stays so for the next activity', async () => {

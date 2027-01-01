@@ -111,13 +111,16 @@ target, such as *expected 14 = 28 fire × ½ · applied 28 · no reason known*. 
 A mark is a question, not a verdict: a feature that the module does not know of can be the reason. If something is missing to be certain, such as
 a condition that only somebody at the table can judge, it says *cannot be told for certain* and marks nothing.
 
-It covers attacks and saves, damage and effects applied from a chat card, and Concentration. It does not cover damage that should have been
+It covers attacks and saves, damage, healing and effects applied from a chat card, and Concentration. Temporary Hit Points are not compared. It does not cover damage that should have been
 rolled but was not. An effect that somebody should not have is marked at once. A missing one is marked only if midi-qol is set to apply effects, once it
 is done, as otherwise somebody can still apply it.
 
 For Concentration, it checks after damage whether a save was asked for, and against the right DC, whether a failed save or 0 Hit Points ended it,
 and whether its effects ended with it. It allows five seconds for what should happen by itself. If Concentration goes on when it should have ended,
 that is marked only if midi-qol is set to end it, as with dnd5e alone the player does that.
+
+It compares with the game system's own rules, also if house rules are on. If a [house rule](#house-rules) accounts for the whole difference, it names that rule and
+marks nothing.
 
 Nothing is corrected, and players do not see any of it.
 
@@ -247,6 +250,8 @@ keep them from somebody who goes looking there.
 The options of the **Turns** window are also in Foundry's **Configure Settings**, under Mondarth Visualizer. Each user has
 their own.
 
+(house-rules)=
+
 ## House rules
 
 A GM can turn sets of house rules on and off: open **Configure Settings**, choose Mondarth Visualizer, and then **Choose House Rules**. Each set says what it
@@ -255,8 +260,18 @@ changes. All are off at first. A change applies to everybody in the world at onc
 | Set | What it does |
 | --- | --- |
 | **Two Reactions each round** | Everybody has two Reactions, and regains both at the start of their turn |
+| **Healing potions heal the most as an Action** | Whoever takes an Action to drink or give one regains the most that its dice can give. With a Bonus Action, it is rolled as usual |
 
 The **Turns** window names the sets that are on, and has the same button for a GM. In a diagram, pointing at the state of a Reaction says which set its number comes from.
+
+**To use a healing potion with an Action**, give it a second activity: dnd5e lets each activity take one thing only.
+
+1. On the potion, duplicate its activity, and set the activation of the copy to *Action*.
+2. Name both for what they take, such as *Drink (Bonus Action)* and *Drink (Action)*.
+3. In the copy, replace the dice with the most that they can give, such as 10 for 2d4 + 2. Or leave them, and give the most by hand.
+
+Using the potion then asks which of the two to use. Shift-click skips the question and takes the first. The turn counts the Action or the Bonus Action by
+that choice. The potion's diagram shows both ways as soon as the set is on, also before it has the second activity.
 
 House rules change what this module shows. They do not change the game system, or what other modules do: midi-qol, for example, may still warn
 about a second Reaction.

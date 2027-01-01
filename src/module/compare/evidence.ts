@@ -9,6 +9,8 @@ export interface DamagePart {
   properties: string[];
   /** Whether it depends on a condition or save of its own, as an extra effect of a weapon can. */
   apart?: true;
+  /** On healing: the most that the dice can give. */
+  most?: number;
 }
 
 /** The types of damage that something is about, and the properties of physical damage that get around it. */
@@ -43,6 +45,18 @@ export interface AppliedEffect {
   onSave?: true;
 }
 
+/** What a house rule makes of healing. */
+export interface HouseHealing {
+  /** The name of the set that it comes from. Text, or a localization key. */
+  set: string;
+  /** How much each part is instead. */
+  formula: string;
+  /** The ID of the budget that a use has to take one of. */
+  cost: string;
+  /** Whether this use does. */
+  paid: boolean;
+}
+
 /** What an activity says of what it does to its targets. */
 export interface Rule {
   /** What decides over it. */
@@ -51,6 +65,8 @@ export interface Rule {
   /** What a successful save leaves of it. */
   onSave: 'none' | 'half' | 'full';
   effects?: AppliedEffect[];
+  /** What the house rules that were on make of its healing. */
+  house?: HouseHealing;
 }
 
 /** Reads how things are at the moment, which can be different later. */
@@ -65,6 +81,8 @@ export interface TargetEvidence {
   save?: { total?: number; dc?: number; success?: boolean };
   /** The damage that was applied, and not what the target had left to lose. Less than 0, if Hit Points were given back. */
   applied?: number;
+  /** Whether that left it with all of its Hit Points. */
+  full?: true;
   /** The effects it was given, by the UUIDs of those that they are copies of. */
   effects?: string[];
 }
@@ -165,7 +183,15 @@ export function gather(
     now.targets[subject] = { ...known, effects: [...new Set([...(known?.effects ?? []), ...given])] };
   } else if (event === 'damage.applied') {
     const known = before.targets[subject];
-    now.targets[subject] = { ...known, applied: (known?.applied ?? 0) + (data['amount'] as number) };
+    const amount = data['amount'] as number;
+    // Healing is often given to somebody who was not targeted, and does not change what they have against it.
+    const defences = known?.defences ?? (amount < 0 ? defencesOf(subject) : undefined);
+    now.targets[subject] = {
+      ...known,
+      ...(defences && { defences }),
+      applied: (known?.applied ?? 0) + amount,
+      ...(data['full'] === true && { full: true }),
+    };
   } else {
     const aimedAt = event === 'roll.save' ? [subject] : [...targets, ...Object.keys(before.targets)];
     for (const target of new Set(aimedAt)) {
