@@ -1,4 +1,3 @@
-import type { ObservedAttack } from '@module/model/attribute-attacks';
 import type { Wait } from '@module/model/definition';
 import type { Budget } from '@module/model/definitions/vocabulary-5e';
 import type { Run } from '@module/model/runtime';
@@ -46,7 +45,12 @@ export interface RecordedUse {
   /** The identifier of the feature or item used. */
   identifier: string;
   spellSlot: boolean;
-  attack?: Pick<ObservedAttack, 'data' | 'recorded'>;
+  attack?: {
+    /** What the conditions of grants read. A property left out is unknown, which is not the same as `false` or `null`. */
+    data: Record<string, unknown>;
+    /** The grant or modifier used, where another module recorded it. */
+    recorded?: string;
+  };
   /** What has to happen for the use to go on. Absent, once it is over. */
   waitsFor?: Wait;
   /** What the GM's rules need to know. Only outside combat. */

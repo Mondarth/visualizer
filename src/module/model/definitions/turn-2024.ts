@@ -715,19 +715,77 @@ export const reactionIncapacitated2024: MachineDefinition = {
 };
 
 /**
+ * Forget the attacks that allow an extra one.
+ * @param grant - What gives the extra attack
+ * @returns The operation
+ */
+const forgetting = (grant: AttackGrant): Operation => ({ do: 'forget', role: 'self', path: `turn.${grant.id}` });
+
+/**
+ * An extra attack that costs nothing, as following a Reaction takes: an attack made with it in somebody else's turn allows that one
+ * too, for as long as that turn lasts. The turn's own chart only waits then.
+ * @param option - The way to make it
+ * @returns The transitions
+ */
+function afterReaction(option: GrantOption): Transition[] {
+  const { grant, modifier } = option;
+  const { id, unlockedBy, allows } = grant;
+  const name = [id, ...(modifier ? [modifier.id] : [])].join('.');
+  const path = `turn.${id}`;
+  const conditions = [allows, modifier?.when].filter(condition => condition !== undefined);
+  const properties = [...new Set(conditions.flatMap(condition => expressionProperties(condition, 'unlock')))];
+  const staying = { from: 'spent', to: 'spent' };
+  const attack = { event: 'roll.attack', role: 'self' };
+  const forget = forgetting(grant);
+  return [
+    {
+      ...staying,
+      id: `${name}.use`,
+      trigger: attack,
+      guard: all(attackWith(id), eventIs('modifier', modifier?.id ?? 'none'), {
+        op: 'recalled',
+        role: 'self',
+        path,
+        where: all(...conditions),
+      }),
+      operations: [forget],
+      explains: true,
+    },
+    {
+      ...staying,
+      id: `${name}.remember`,
+      trigger: attack,
+      guard: all(attackWith('reaction'), ...(unlockedBy ? [unlockedBy.when] : [])),
+      operations: [{ do: 'remember', role: 'self', path, properties }],
+    },
+    // Whoever's turn it is.
+    { ...staying, id: `${name}.over`, trigger: { event: 'turn.end' }, operations: [forget] },
+  ];
+}
+
+/**
  * The Reaction, as following it takes: counted, so that what else is known of it can correct that.
  * @param incapacitated - Whether the combatant cannot act
+ * @param features - The identifiers of its features
  * @returns The machine
  */
-export function followedReaction2024(incapacitated: boolean): MachineDefinition {
+export function followedReaction2024(incapacitated: boolean, features: ReadonlySet<string>): MachineDefinition {
   const usual = incapacitated ? reactionIncapacitated2024 : reaction2024;
   const refill = set(counters.reaction, amounts.reaction);
   const region = explaining(counted(usual, '', 'reaction'), 'react');
+  const free = grantOptions(RULES, features).filter(
+    ({ grant: { cost, unlockedBy } }) => cost === 'none' && unlockedBy?.during === 'any',
+  );
   return {
     ...usual,
     nodes: region.nodes,
-    transitions: region.transitions.map(transition =>
-      ['begin', 'regain'].includes(transition.id) ? { ...transition, operations: [refill] } : transition,
-    ),
+    transitions: [
+      ...region.transitions.map(transition =>
+        ['begin', 'regain'].includes(transition.id)
+          ? { ...transition, operations: [refill, ...free.map(({ grant }) => forgetting(grant))] }
+          : transition,
+      ),
+      ...free.flatMap(afterReaction),
+    ],
   };
 }

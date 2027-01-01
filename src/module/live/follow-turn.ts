@@ -12,45 +12,23 @@ import type { MultiattackPart } from '@module/model/definitions/followed-multiat
 import { multiattackParts, NO_ROUTINE, poolCount, ROUTINE } from '@module/model/definitions/followed-multiattack';
 import { multiattackStates, poolState } from '@module/model/definitions/multiattack';
 import type { Budget } from '@module/model/definitions/vocabulary-5e';
-import { activationsFor, budgetEachTurn, budgetFor, dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
-import type { AttackWay } from '@module/model/attribute-attacks';
+import { activationsFor, budgetFor, dnd5e2024, eachBudget } from '@module/model/definitions/vocabulary-5e';
 import { evaluate } from '@module/model/evaluate';
 import type { Casting, GrantOption } from '@module/model/grants';
-import { grantOptions } from '@module/model/grants';
+import { grantOptions, grantsIn } from '@module/model/grants';
 import { rulesOf } from '@module/model/rules';
 import type { MultiattackPlan, Progress } from '@module/model/multiattack';
 import { attacksLeftIn } from '@module/model/multiattack';
 import type { Configuration, MachineInstance, Observation, Run } from '@module/model/runtime';
 import { valueKey } from '@module/model/values';
-import { isMultiattack } from './follow-multiattack';
 import type { RecordedUse } from './record';
 import { sameTurn } from './record';
-import type { LatestUse, TurnInput } from './turn-state';
-import { hostOf, MULTIATTACK_WAY } from './turn-state';
+import type { AttackWay, LatestUse, Spent, TurnInput, TurnState } from './turn-state';
+import { costOf, hostOf, inOwnTurn, isMultiattack, MULTIATTACK_WAY } from './turn-state';
 
 /*
- * Works out where a turn stands by letting the engine follow what was seen on the chart of the turn. It is to replace
- * `computeTurnState`, which works the same out with code of its own. Until then nothing uses it but the tests that compare the
- * two.
+ * Works out where a turn stands by letting the engine follow what was seen on the chart of the turn.
  */
-
-/** Where a turn stands, by the charts alone. */
-export interface FollowedTurn {
-  /** The active nodes of the machine that `turn2024` makes. */
-  active: Map<string, Activity>;
-  /** The active nodes of `reaction2024`. */
-  reaction: Map<string, Activity>;
-  /** The IDs of the uses that the charts have no explanation for, beginning with the first that does not fit those before it. */
-  unexplained: string[];
-  /** What each attack can have been made with, by the ID of its use. None, if nothing explains it. */
-  ways: Map<string, AttackWay[]>;
-  /** The attacks left in an Attack action already begun. Absent, if there is none, or the number is not known. */
-  attacksLeft?: { min: number; max: number };
-  /** Whether the combatant is, or may be, carrying out its Multiattack in this turn, or has. */
-  multiattackEngaged: boolean;
-  /** What the combatant used last in the turn being taken now, whoever's that is. */
-  latest?: LatestUse;
-}
 
 /** Something that an attack can have been made with. */
 interface Origin {
@@ -72,10 +50,21 @@ interface Pass {
   unexplained: string[];
   /** What was tried for each attack or part of a Multiattack that has an explanation, by the ID of its use. */
   origins: Map<string, Origin[]>;
+  /** Where the charts stood before each use, by its ID. */
+  moments: Map<string, Moment>;
+}
+
+/** Where the charts of a turn stand. */
+interface Moment {
+  turn: Run;
+  reaction: Run;
 }
 
 const RULES = rulesOf('2024');
+const GRANTS = grantsIn(RULES);
 const SELF = 'self';
+/** Whoever else takes a turn. */
+const OTHER = 'other';
 /** The identifier dnd5e gives the feature. */
 const SURGE = 'action-surge';
 const ANY_CASTING: Casting = { costs: new Set(['action']), slotsLeft: true };
@@ -106,6 +95,15 @@ class Follower {
     return this.#run.instances[0];
   }
 
+  /** @returns Where it stands. It can be taken back to that */
+  get run(): Run {
+    return this.#run;
+  }
+
+  set run(run: Run) {
+    this.#run = run;
+  }
+
   get active(): Map<string, Activity> {
     const active = this.#instance ? activeNodes(this.#instance) : new Map<string, Activity>();
     const isRegion = (id: string): boolean =>
@@ -118,13 +116,19 @@ class Follower {
    * @param event - The ID of the event
    * @param data - What is known of it
    * @param alternatives - What may be the case besides
+   * @param subject - Who does it
    * @returns Whether the chart explains it
    */
-  see(event: string, data: Record<string, unknown> = {}, alternatives: Record<string, unknown>[] = []): boolean {
+  see(
+    event: string,
+    data: Record<string, unknown> = {},
+    alternatives: Record<string, unknown>[] = [],
+    subject = SELF,
+  ): boolean {
     const before = this.#instance?.trace.length ?? 0;
     const observation: Observation = {
       event,
-      subject: SELF,
+      subject,
       targets: [],
       certainty: 'inferred',
       provenance: { origin: 'dnd5e', ref: '' },
@@ -175,15 +179,21 @@ class Follower {
 }
 
 /**
+ * Tell whether an attack is paid for with one of the budgets of a turn. Legendary actions, lair actions and the like have their own.
+ * @param use - The attack
+ * @returns Whether it is
+ */
+const hasBudget = (use: RecordedUse): boolean => use.activation === null || budgetFor(use.activation) !== undefined;
+
+/**
  * Find what an attack can have been made with, as far as that does not depend on those before it.
  * @param use - The attack
  * @param options - The ways to attack that the combatant has
  * @returns The ways
  */
 function waysOf(use: RecordedUse, options: readonly GrantOption[]): GrantOption[] {
-  const { attack, turn, combatant } = use;
-  const { data = {}, recorded } = attack ?? {};
-  const event = { ...data, ownTurn: combatant === turn.combatant };
+  const { data = {}, recorded } = use.attack ?? {};
+  const event = { ...data, ownTurn: inOwnTurn(use) };
   return options.filter(
     ({ grant, modifier }) =>
       (recorded === undefined || recorded === grant.id || recorded === modifier?.id) &&
@@ -200,10 +210,7 @@ function waysOf(use: RecordedUse, options: readonly GrantOption[]): GrantOption[
  */
 function isVerified(option: GrantOption, use: RecordedUse, before: readonly RecordedUse[]): boolean {
   const { grant, modifier } = option;
-  const eventOf = ({ attack, turn, combatant }: RecordedUse): Record<string, unknown> => ({
-    ...attack?.data,
-    ownTurn: combatant === turn.combatant,
-  });
+  const eventOf = (made: RecordedUse): Record<string, unknown> => ({ ...made.attack?.data, ownTurn: inOwnTurn(made) });
   const event = eventOf(use);
   const holds = (unlock?: Record<string, unknown>): boolean =>
     [grant.allows, modifier?.when].every(
@@ -212,10 +219,18 @@ function isVerified(option: GrantOption, use: RecordedUse, before: readonly Reco
   const { unlockedBy } = grant;
   if (!unlockedBy) return holds();
   return before
-    .filter(({ kind }) => kind === 'attack')
+    .filter(({ kind, turn }) => kind === 'attack' && sameTurn(turn, use.turn))
     .map(eventOf)
     .some(unlock => evaluate(unlockedBy.when, { event: unlock }) === true && holds(unlock));
 }
+
+/**
+ * Tell whether a combatant took an additional action in its turn.
+ * @param uses - What it did
+ * @returns Whether it did
+ */
+const hasSurged = (uses: readonly RecordedUse[]): boolean =>
+  uses.some(use => use.identifier === SURGE && inOwnTurn(use));
 
 /**
  * Make the charts to follow a turn on.
@@ -227,44 +242,51 @@ function chartsFor(input: TurnInput): Followed['charts'] {
   const { costs } = input.casting ?? ANY_CASTING;
   // What the character sheet lacks may still have been used, but not what takes a feature.
   const accessible = accessibleRegions({ features });
-  if (uses.some(({ identifier }) => identifier === SURGE)) accessible.add('surge');
+  if (hasSurged(uses)) accessible.add('surge');
   return {
     turn: turn2024({ features }, { accessible, incapacitated, followed: { casting: { costs }, multiattack } }),
-    reaction: followedReaction2024(incapacitated),
+    reaction: followedReaction2024(incapacitated, features),
   };
 }
 
 /**
- * Follow a combatant's turn on its charts.
+ * Work out where a combatant's turn stands, by following on its charts what it was seen to do.
  * @param given - What is known
- * @returns Where it stands
+ * @returns The state of its turn
  */
-export function followTurn(given: TurnInput): FollowedTurn {
+export function followTurn(given: TurnInput): TurnState {
   const input: Followed = { ...given, charts: chartsFor(given) };
-  const { current, now, multiattack: plan } = input;
-  const { pass, uses } = bestOf(input);
+  const { current, now, multiattack: plan, incapacitated = false } = input;
+  const { pass, uses: ordered } = bestOf(input);
   const { turn, reaction, unexplained } = pass;
-  const ways = new Map(
-    uses
-      // Something else can be part of a Multiattack, such as a breath weapon.
-      .filter(({ id, kind }) => kind === 'attack' || pass.origins.has(id))
-      .map(use => [use.id, waysIn({ ...input, uses }, pass, use).ways]),
-  );
-  const latest = now && latestOf(input, now);
+  const waysTo = (use: RecordedUse): { ways?: AttackWay[] } => {
+    const isAttack = use.kind === 'attack' && hasBudget(use);
+    // Something else can be part of a Multiattack, such as a breath weapon.
+    return isAttack || pass.origins.has(use.id) ? { ways: waysIn({ ...input, uses: ordered }, pass, use).ways } : {};
+  };
+  const latest = now && latestOf({ ...input, uses: ordered }, pass, given.uses.at(-1), now);
+  const budgets = budgetsIn(pass, input);
+  const accessible = accessibleIn(pass, input, budgets, latest);
+  const active = activeIn(turn, input, accessible);
 
-  const attacking = turn.possible.filter(({ active }) => active.includes('action.attacking'));
+  const attacking = turn.possible.filter(standing => standing.active.includes('action.attacking'));
   const engaged = turn.possible.some(standing => count(standing, ROUTINE) >= 0);
   const left = attacking.map(standing => leftIn(standing, plan));
   const known = left.filter(attacks => attacks !== undefined);
   // Those that are over, or of which nothing more has to come, have nothing left.
   const isOpen = attacking.length === turn.possible.length;
   return {
-    active: activeIn(turn, input),
+    active,
     reaction: reaction.active,
     unexplained,
-    ways,
-    ...(current &&
-      known.length > 0 &&
+    budgets,
+    incapacitated,
+    accessible,
+    slot: slotIn(active, input),
+    extras: current ? extrasIn(active, input) : [],
+    uses: given.uses.map(use => ({ ...use, ownTurn: inOwnTurn(use), ...waysTo(use) })),
+    attacksUncounted: known.length < left.length,
+    ...(known.length > 0 &&
       known.length === left.length && {
         attacksLeft: {
           min: isOpen ? Math.min(...known.map(({ min }) => min)) : 0,
@@ -275,6 +297,87 @@ export function followTurn(given: TurnInput): FollowedTurn {
       current && (engaged || (latest?.machine === 'turn' && latest.host.startsWith('action.multiattack.'))),
     ...(latest && { latest }),
   };
+}
+
+/**
+ * Read from the charts what was spent.
+ * @param pass - What came of following the turn
+ * @param input - What is known of it
+ * @returns The least and most of each budget
+ */
+function budgetsIn(pass: Pass, input: TurnInput): Record<Budget, Spent> {
+  const { turn, reaction, unexplained } = pass;
+  const { uses, recorded } = input;
+  // What there was nothing left for was spent all the same.
+  const over = uses
+    .filter(({ id, kind }) => kind === 'use' && unexplained.includes(id))
+    .map(use => costOf(use))
+    .filter(cost => cost !== undefined);
+  return eachBudget((budget, amount) => {
+    const counter = dnd5e2024.budgets.find(({ id }) => id === budget)?.counter ?? budget;
+    const of = budget === 'action' && hasSurged(uses) ? amount + 1 : amount;
+    const left = (budget === 'reaction' ? reaction : turn).possible.map(standing => count(standing, counter));
+    const more = over.filter(cost => cost === budget).length;
+    const min = Math.max(of - Math.max(...left) + more, recorded[budget] ?? 0);
+    return { min, max: Math.max(min, of - Math.min(...left) + more), of };
+  });
+}
+
+/**
+ * Find what the combatant can use. Whatever was seen to happen was possible, whatever the character sheet says.
+ * @param pass - What came of following the turn
+ * @param input - What is known of it
+ * @param budgets - What was spent
+ * @param latest - What it used last
+ * @returns The conditional regions of the turn
+ */
+function accessibleIn(
+  pass: Pass,
+  input: TurnInput,
+  budgets: Record<Budget, Spent>,
+  latest: LatestUse | undefined,
+): Set<string> {
+  const { features, capabilities, uses } = input;
+  const accessible = accessibleRegions({ features, capabilities });
+  const host = latest?.machine === 'turn' ? latest.host : '';
+  const seen = pass.turn.active;
+  for (const { id } of conditionalRegions2024) {
+    if (seen.has(`${id}.spent`) || host.startsWith(`${id}.`)) accessible.add(id);
+  }
+  // These show in another's turn too, in which the chart of the turn only waits.
+  if (budgets.bonusAction.max > 0) accessible.add('bonus');
+  if (uses.some(({ spellSlot }) => spellSlot)) accessible.add('slot');
+  if (hasSurged(uses)) accessible.add('surge');
+  return accessible;
+}
+
+/**
+ * Find how the one spell with a slot stands.
+ * @param active - The active nodes of the turn's machine
+ * @param input - What is known of the turn
+ * @returns That. In another's turn there is no more to it than what the combatant has
+ */
+function slotIn(active: ReadonlyMap<string, Activity>, input: TurnInput): TurnState['slot'] {
+  const { uses, current, incapacitated, casting = ANY_CASTING } = input;
+  if (uses.some(use => use.spellSlot && inOwnTurn(use))) return 'spent';
+  if (!current) return incapacitated || !casting.slotsLeft ? 'unavailable' : 'available';
+  if (!active.has('slot.available')) return 'unavailable';
+  return active.get('slot.available') === 'certain' ? 'available' : 'possible';
+}
+
+/**
+ * Find the extra attacks that could be made now, or have been.
+ * @param active - The active nodes of the turn's machine
+ * @param input - What is known of the turn
+ * @returns Those that the combatant has
+ */
+function extrasIn(active: ReadonlyMap<string, Activity>, input: TurnInput): TurnState['extras'] {
+  const held = new Set(grantOptions(RULES, input.features).map(({ grant }) => grant.id));
+  return GRANTS.filter(({ id, unlockedBy }) => unlockedBy && held.has(id)).flatMap(({ id }) => {
+    const state = (['spent', 'available'] as const).find(name => active.has(`grant.${id}.${name}`));
+    const certainty = state && active.get(`grant.${id}.${state}`);
+    return certainty ? [{ grant: id, state, certainty }] : [];
+  });
 }
 
 /**
@@ -292,17 +395,16 @@ function leftIn(standing: Configuration, plan: MultiattackPlan | undefined): { m
 /**
  * Follow a turn in the order that explains the most.
  * @param input - What is known
- * @param pins - What to take single attacks to be made with, by the ID of the use
  * @returns What came of it, and the order
  */
-function bestOf(input: Followed, pins?: ReadonlyMap<string, Origin>): { pass: Pass; uses: readonly RecordedUse[] } {
+function bestOf(input: Followed): { pass: Pass; uses: readonly RecordedUse[] } {
   const { uses } = input;
-  const pass = follow(input, pins);
+  const pass = follow(input);
   const surge = uses.find(({ identifier }) => identifier === SURGE);
   if (!surge || pass.unexplained.length === 0) return { pass, uses };
   // Action Surge may only be clicked once its action is taken.
   const reordered = [surge, ...uses.filter(use => use !== surge)];
-  const again = follow({ ...input, uses: reordered }, pins);
+  const again = follow({ ...input, uses: reordered });
   return again.unexplained.length < pass.unexplained.length ? { pass: again, uses: reordered } : { pass, uses };
 }
 
@@ -315,9 +417,7 @@ function bestOf(input: Followed, pins?: ReadonlyMap<string, Origin>): { pass: Pa
  */
 function waysIn(input: Followed, pass: Pass, use: RecordedUse): { ways: AttackWay[]; parts: MultiattackPart[] } {
   const tried = pass.origins.get(use.id) ?? [];
-  const explains = (assumed: Origin): boolean =>
-    follow(input, new Map([[use.id, assumed]])).unexplained.join() === pass.unexplained.join();
-  const fitting = tried.length < 2 ? tried : tried.filter(explains);
+  const fitting = tried.length < 2 ? tried : tried.filter(assumed => fits(input, pass, use, assumed));
   const before = input.uses.slice(0, input.uses.indexOf(use));
   const parts = fitting.flatMap(({ part }) => part ?? []);
   return {
@@ -343,25 +443,35 @@ function waysIn(input: Followed, pass: Pass, use: RecordedUse): { ways: AttackWa
 
 /**
  * Find what the combatant used last, and the state that it is carried out in.
- * @param input - What is known
+ * @param input - What is known, in the order in which it was followed
+ * @param seen - What came of following it
+ * @param last - What was used last
  * @param now - The turn being taken now
  * @returns The use, or `undefined` if it did nothing in that turn, or only began a Multiattack
  */
-function latestOf(input: Followed, now: NonNullable<TurnInput['now']>): LatestUse | undefined {
+function latestOf(
+  input: Followed,
+  seen: Pass,
+  last: RecordedUse | undefined,
+  now: NonNullable<TurnInput['now']>,
+): LatestUse | undefined {
   const { uses, multiattack: plan } = input;
-  const last = uses.at(-1);
   // A Multiattack is carried out in the attacks that follow, not in itself.
   if (!last || !sameTurn(last.turn, now) || (plan && isMultiattack(last))) return undefined;
-  // Nothing is known yet of an attack that has only begun, but it can be told what it could be made with.
-  const done: RecordedUse = last.kind === 'begun' ? { ...last, kind: last.attack ? 'attack' : 'use' } : last;
-  const { pass, uses: ordered } = bestOf({ ...input, uses: [...uses.slice(0, -1), done] });
-  const { ways, parts } = waysIn({ ...input, uses: ordered }, pass, done);
+  let done = last;
+  let following = { pass: seen, uses };
+  if (last.kind === 'begun') {
+    // Nothing is known yet of an attack that has only begun, but it can be told what it could be made with.
+    done = { ...last, kind: last.attack ? 'attack' : 'use' };
+    following = bestOf({ ...input, uses: uses.map(use => (use === last ? done : use)) });
+  }
+  const { pass } = following;
+  const { ways, parts } = waysIn({ ...input, uses: following.uses }, pass, done);
   if (!plan || parts.length === 0) return { use: last, ...hostOf(last, ways) };
 
   // It is made at the count that was left before it.
-  const before = bestOf({ ...input, uses: uses.slice(0, -1) }).pass.turn.possible.flatMap(
-    standing => progressIn(standing, plan) ?? [],
-  );
+  const standings = pass.moments.get(done.id)?.turn.instances[0]?.possible ?? [];
+  const before = standings.flatMap(standing => progressIn(standing, plan) ?? []);
   const hosts = parts.flatMap(({ routine, pool }) => {
     const left = before.filter(progress => progress.routine === routine).map(progress => progress.left[pool]);
     const whole = plan.routines[routine]?.pools[pool]?.count ?? null;
@@ -391,17 +501,18 @@ function progressIn(standing: Configuration, plan: MultiattackPlan): Progress | 
   const left = routine.pools.map((pool, position) =>
     pool.count === undefined ? null : count(standing, poolCount(number, position)),
   );
-  return { routine: number, left, replaced: [] };
+  return { routine: number, left };
 }
 
 /**
  * Find the active nodes of the turn's machine.
  * @param turn - What followed the turn
  * @param input - What is known
+ * @param accessible - The regions that the combatant can use
  * @returns The nodes. Object interactions and movement are missing: nothing in chat shows them
  */
-function activeIn(turn: Follower, input: TurnInput): Map<string, Activity> {
-  const { features, capabilities, current, multiattack: plan } = input;
+function activeIn(turn: Follower, input: TurnInput, accessible: ReadonlySet<string>): Map<string, Activity> {
+  const { current, multiattack: plan } = input;
   const { active } = turn;
   for (const id of active.keys()) if (UNSEEN.some(part => id.startsWith(`${part}.`))) active.delete(id);
   if (!current) return active;
@@ -413,13 +524,10 @@ function activeIn(turn: Follower, input: TurnInput): Map<string, Activity> {
   for (const id of new Set(progress.flat())) {
     active.set(id, progress.every(states => states.includes(id)) ? 'certain' : 'possible');
   }
-  // Whatever was seen to happen was possible, whatever the character sheet says. It just cannot be done again.
-  const accessible = accessibleRegions({ features, capabilities });
   for (const { id } of conditionalRegions2024) {
     if (accessible.has(id)) continue;
-    const spent = active.get(`${id}.spent`);
-    for (const node of active.keys()) if (node.startsWith(`${id}.`) && node !== `${id}.spent`) active.delete(node);
-    if (spent !== 'certain') active.set(`${id}.unavailable`, spent ?? 'certain');
+    for (const node of active.keys()) if (node.startsWith(`${id}.`)) active.delete(node);
+    active.set(`${id}.unavailable`, 'certain');
   }
   return active;
 }
@@ -436,31 +544,94 @@ function itemOf(use: RecordedUse): string | null | undefined {
   return activity?.item.split('.').at(-1) ?? (typeof weapon === 'string' ? weapon : null);
 }
 
-/**
- * Follow a combatant's turn on its charts, in the order in which things were seen.
- * @param input - What is known
- * @param pins - What to take single attacks to be made with, by the ID of the use
- * @returns What came of it
- */
-function follow(input: Followed, pins?: ReadonlyMap<string, Origin>): Pass {
-  const { uses, features, recorded, current, continued, incapacitated = false, multiattack: plan } = input;
-  const { slotsLeft } = input.casting ?? ANY_CASTING;
-  const options = grantOptions(RULES, features);
-  const parts = plan ? multiattackParts(plan) : [];
-  const origins = new Map<string, Origin[]>();
-  const surged = uses.some(({ identifier }) => identifier === SURGE);
-  let reactionsLeft = 1;
-  const surroundings = (now: boolean): Omit<Surroundings, 'definitions'> => ({
-    hasStatus: () => now && incapacitated,
-    read: (_actor, path) => {
-      if (path === 'reaction') return reactionsLeft;
-      return path === 'spellSlots' ? Number(!now || slotsLeft) : undefined;
-    },
-  });
-  const reaction = new Follower(input.charts.reaction, surroundings(false));
-  const turn = new Follower(input.charts.turn, surroundings(false));
+/** Follows a combatant's turn on its charts, one use after the other. */
+class Following {
+  readonly turn: Follower;
+  readonly reaction: Follower;
+  /** What was tried for each attack or part of a Multiattack that has an explanation, by the ID of its use. */
+  readonly origins = new Map<string, Origin[]>();
+  readonly #input: Followed;
+  readonly #options: readonly GrantOption[];
+  readonly #parts: readonly MultiattackPart[];
+  #reactionsLeft = 1;
 
-  const spend = (budget: Budget | undefined, use?: RecordedUse): boolean => {
+  constructor(input: Followed) {
+    const { charts, features, multiattack } = input;
+    this.#input = input;
+    this.#options = grantOptions(RULES, features);
+    this.#parts = multiattack ? multiattackParts(multiattack) : [];
+    this.reaction = new Follower(charts.reaction, this.#surroundings(false));
+    this.turn = new Follower(charts.turn, this.#surroundings(false));
+  }
+
+  get moment(): Moment {
+    return { turn: this.turn.run, reaction: this.reaction.run };
+  }
+
+  set moment({ turn, reaction }: Moment) {
+    this.turn.run = turn;
+    this.reaction.run = reaction;
+  }
+
+  /** Begins the turn. */
+  begin(): void {
+    const { continued } = this.#input;
+    this.turn.see('turn.start');
+    if (continued) this.#spend(continued);
+  }
+
+  /**
+   * Let something be used.
+   * @param position - Which use it is
+   * @param pinned - What to take an attack to be made with. Whatever it can be, if left out
+   * @returns Whether the charts explain it
+   */
+  see(position: number, pinned?: Origin): boolean {
+    const { uses } = this.#input;
+    const use = uses[position];
+    if (!use) return true;
+    const ownTurn = inOwnTurn(use);
+    const before = uses[position - 1]?.turn;
+    if (before && !sameTurn(before, use.turn)) this.reaction.see('turn.end', {}, [], OTHER);
+    if (!ownTurn) this.turn.see('turn.end');
+    if (use.kind === 'begun') return true;
+    if (use.kind === 'attack') return this.#attack(use, pinned);
+    return (ownTurn && this.#asMultiattack(use, pinned)) || this.#spend(costOf(use), use);
+  }
+
+  /** Takes account of what holds now, and of what else is known to be spent. */
+  settle(): void {
+    const { uses, recorded, current } = this.#input;
+    if (!current) this.turn.see('turn.end');
+    const surged = hasSurged(uses);
+    const left = dnd5e2024.budgets.flatMap(({ id, counter, amount }) => {
+      const spent = recorded[id];
+      const total = id === 'action' && surged ? amount + 1 : amount;
+      return spent === undefined ? [] : [[counter, Math.max(0, total - spent)] as const];
+    });
+    const most = Object.fromEntries(left);
+    this.reaction.settle(this.#surroundings(true), most);
+    this.#reactionsLeft = this.reaction.most('turn.reactions');
+    this.turn.settle(this.#surroundings(true), most);
+  }
+
+  /**
+   * Say what the charts can read besides what they count.
+   * @param now - Whether to go by what holds now. Whatever was done could be done, if not
+   * @returns The means to read it
+   */
+  #surroundings(now: boolean): Omit<Surroundings, 'definitions'> {
+    const { incapacitated = false, casting = ANY_CASTING } = this.#input;
+    return {
+      hasStatus: () => now && incapacitated,
+      read: (_actor, path) => {
+        if (path === 'reaction') return this.#reactionsLeft;
+        return path === 'spellSlots' ? Number(!now || casting.slotsLeft) : undefined;
+      },
+    };
+  }
+
+  #spend(budget: Budget | undefined, use?: RecordedUse): boolean {
     const data = {
       ...NOT_AN_ATTACK,
       activation: (budget && activationsFor(budget)[0]) ?? null,
@@ -468,14 +639,17 @@ function follow(input: Followed, pins?: ReadonlyMap<string, Origin>): Pass {
       spellSlotUsed: use?.spellSlot ?? false,
     };
     // Each of the two hears it, as something with a slot can cost a Reaction.
-    const seen = [turn.see('activity.use', data), reaction.see('activity.use', data)];
+    const seen = [this.turn.see('activity.use', data), this.reaction.see('activity.use', data)];
     return budget === undefined || seen.includes(true);
-  };
-  const attack = (use: RecordedUse): boolean => {
-    const { activation, attack: seen } = use;
-    // Legendary actions, lair actions and the like have a budget of their own.
-    if (!seen || (activation !== null && !budgetFor(activation))) return true;
-    const ways = waysOf(use, options).map((option): Origin => {
+  }
+
+  #attack(use: RecordedUse, pinned: Origin | undefined): boolean {
+    const { attack: seen } = use;
+    if (!seen || !hasBudget(use)) return true;
+    // What costs a monster a Bonus Action is not its Attack action, which would rule out its Multiattack.
+    const isElse = this.#parts.length > 0 && use.activation === 'bonus';
+    const fitting = waysOf(use, this.#options).filter(({ grant }) => !isElse || grant.id !== 'attack-action');
+    const ways = fitting.map((option): Origin => {
       const { grant, modifier } = option;
       const { id, cost, partOfAttackAction } = grant;
       return {
@@ -485,74 +659,85 @@ function follow(input: Followed, pins?: ReadonlyMap<string, Origin>): Pass {
     });
     const data = { ...seen.data, ...NOT_AN_ATTACK };
     // Of all that it could be, it is taken to be part of a Multiattack before anything else.
-    const inMultiattack = partsOf(use);
+    const inMultiattack = this.#partsOf(use);
     const ordinary = ways.filter(({ option }) => option?.grant.id === 'attack-action');
     const tries = [...(inMultiattack.length > 0 ? [[...inMultiattack, ...ordinary]] : []), ways];
-    const pinned = pins?.get(use.id);
     const reactions = (pinned ? [pinned] : ways).filter(({ option }) => option?.grant.cost === 'reaction');
-    if (reactions.length > 0 && spend('reaction')) {
-      origins.set(use.id, reactions);
-      turn.see('roll.attack', { ...data, grant: 'reaction', cost: 'reaction' });
+    if (reactions.length > 0 && this.#spend('reaction')) {
+      this.origins.set(use.id, reactions);
+      for (const chart of [this.turn, this.reaction]) {
+        chart.see('roll.attack', { ...data, grant: 'reaction', cost: 'reaction' });
+      }
       return true;
     }
+    const machine = inOwnTurn(use) ? this.turn : this.reaction;
     for (const assumptions of pinned ? [[pinned]] : tries) {
       const alternatives = assumptions.map(({ data: assumed }) => assumed);
-      if (!turn.accept('roll.attack', data, alternatives)) continue;
-      origins.set(use.id, assumptions);
+      if (!machine.accept('roll.attack', data, alternatives)) continue;
+      this.origins.set(use.id, assumptions);
       return true;
     }
-    return turn.see('roll.attack', data);
-  };
-  const partsOf = (use: RecordedUse): Origin[] => {
-    const item = use.combatant === use.turn.combatant ? itemOf(use) : undefined;
+    return this.turn.see('roll.attack', data);
+  }
+
+  #partsOf(use: RecordedUse): Origin[] {
+    const item = inOwnTurn(use) ? itemOf(use) : undefined;
     if (item === undefined) return [];
-    return parts
+    return this.#parts
       .filter(({ items }) => (items ? items.some(({ ids }) => ids.includes(item ?? '')) : use.attack))
       .map(part => ({ data: { grant: 'multiattack', part: part.id, item }, part }));
-  };
-  const asMultiattack = (use: RecordedUse): boolean => {
+  }
+
+  #asMultiattack(use: RecordedUse, pinned: Origin | undefined): boolean {
+    const { multiattack: plan } = this.#input;
     const { identifier, spellSlot: spellSlotUsed } = use;
     const data = { ...NOT_AN_ATTACK, activation: null, identifier, spellSlotUsed };
     if (plan && isMultiattack(use)) {
-      return turn.accept(
-        'activity.use',
-        data,
-        plan.routines.map((_routine, position) => ({ part: `${position}` })),
-      );
+      const routines = plan.routines.map((_routine, position) => ({ part: `${position}` }));
+      return this.turn.accept('activity.use', data, routines);
     }
-    const found = partsOf(use);
-    if (
-      !turn.accept(
-        'activity.use',
-        data,
-        found.map(({ data: assumed }) => assumed),
-      )
-    )
-      return false;
-    origins.set(use.id, found);
+    const found = pinned ? [pinned] : this.#partsOf(use);
+    const alternatives = found.map(({ data: assumed }) => assumed);
+    if (!this.turn.accept('activity.use', data, alternatives)) return false;
+    this.origins.set(use.id, found);
     return true;
-  };
+  }
+}
 
-  turn.see('turn.start');
-  if (continued) spend(continued);
-  const unexplained = uses.filter(use => {
-    const ownTurn = use.combatant === use.turn.combatant;
-    if (!ownTurn) turn.see('turn.end');
-    if (use.kind === 'begun') return false;
-    if (use.kind === 'attack') return !attack(use);
-    if (ownTurn && asMultiattack(use)) return false;
-    return !spend(budgetFor(use.activation, ownTurn) ?? (ownTurn ? budgetEachTurn(use.activation) : undefined), use);
+/**
+ * Follow a combatant's turn on its charts, in the order in which things were seen.
+ * @param input - What is known
+ * @returns What came of it
+ */
+function follow(input: Followed): Pass {
+  const following = new Following(input);
+  const moments = new Map<string, Moment>();
+  following.begin();
+  const unexplained = input.uses.filter(({ id }, position) => {
+    moments.set(id, following.moment);
+    return !following.see(position);
   });
-  if (!current) turn.see('turn.end');
-  const left = dnd5e2024.budgets.flatMap(({ id, counter, amount }) => {
-    const spent = recorded[id];
-    const total = id === 'action' && surged ? amount + 1 : amount;
-    return spent === undefined ? [] : [[counter, Math.max(0, total - spent)] as const];
-  });
-  const most = Object.fromEntries(left);
-  reaction.settle(surroundings(true), most);
-  reactionsLeft = reaction.most('turn.reactions');
-  turn.settle(surroundings(true), most);
+  following.settle();
+  const { turn, reaction, origins } = following;
+  return { turn, reaction, unexplained: unexplained.map(({ id }) => id), origins, moments };
+}
 
-  return { turn, reaction, unexplained: unexplained.map(({ id }) => id), origins };
+/**
+ * Tell whether an attack can have been made with something, given everything else that was done.
+ * @param input - What is known
+ * @param pass - What came of following it
+ * @param use - The attack
+ * @param assumed - What it is taken to be made with
+ * @returns Whether that leaves nothing else unexplained
+ */
+function fits(input: Followed, pass: Pass, use: RecordedUse, assumed: Origin): boolean {
+  const moment = pass.moments.get(use.id);
+  const following = new Following(input);
+  // What was done before it is as it was.
+  if (moment) following.moment = moment;
+  const first = input.uses.indexOf(use);
+  return input.uses.slice(first).every(({ id }, offset) => {
+    const isExplained = following.see(first + offset, offset === 0 ? assumed : undefined);
+    return isExplained !== pass.unexplained.includes(id);
+  });
 }
