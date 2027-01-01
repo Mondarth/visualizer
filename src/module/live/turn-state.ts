@@ -84,7 +84,12 @@ const RULES = rulesOf('2024');
 const GRANTS = grantsIn(RULES);
 
 /** How an attack that belongs to a Multiattack was made. */
-const MULTIATTACK_WAY: AttackWay = { grant: 'multiattack', cost: 'none', abilityModifier: 'normal', verified: true };
+export const MULTIATTACK_WAY: AttackWay = {
+  grant: 'multiattack',
+  cost: 'none',
+  abilityModifier: 'normal',
+  verified: true,
+};
 
 /** What to go by where nothing is known of its spells. */
 const ANY_CASTING: Casting = { costs: new Set(['action']), slotsLeft: true };
@@ -270,7 +275,7 @@ function budgetNodes(prefix: string, spent: Spent, incapacitated: boolean): Map<
  * @param ways - What it can have been made with, for an attack
  * @returns The state
  */
-function hostOf(use: RecordedUse, ways: AttackWay[]): Omit<LatestUse, 'use'> {
+export function hostOf(use: RecordedUse, ways: AttackWay[]): Omit<LatestUse, 'use'> {
   const grants = new Set(ways.map(way => way.grant));
   const [first] = grants;
   const grant = grants.has('attack-action') ? 'attack-action' : first;

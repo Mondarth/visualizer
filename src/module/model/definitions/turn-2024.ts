@@ -14,6 +14,7 @@ import { isWithin, rulesOf } from '../rules';
 import { expressionProperties } from '../validate';
 import type { Localize } from '@module/lib/localize';
 import type { MultiattackPlan } from '../multiattack';
+import { followedMultiattack, NO_ROUTINE, ROUTINE } from './followed-multiattack';
 import { multiattackMachine } from './multiattack';
 import type { Budget } from './vocabulary-5e';
 import { activationsFor, dnd5e2024, eachBudget } from './vocabulary-5e';
@@ -297,16 +298,27 @@ function grantRegion(grant: AttackGrant, options: GrantOption[]): Region {
  * What following a turn adds to the Action.
  * @param region - The nodes and transitions of the Action
  * @param surge - Whether there can be a second one
+ * @param multiattack - What its Multiattack allows, for whoever has that
  * @returns Those with what is added
  */
-function followedAction(region: Region, surge: boolean): Region {
-  const { nodes, transitions } = counted(region, 'action.', 'action');
+function followedAction(region: Region, surge: boolean, multiattack: MultiattackPlan | undefined): Region {
+  const { nodes, transitions: usual } = counted(region, 'action.', 'action');
+  // The attacks of a Multiattack are not those of an ordinary Attack action.
+  const ordinary: Expression = { op: 'compare', left: own(ROUTINE), is: '=', right: { value: NO_ROUTINE } };
+  const transitions = multiattack
+    ? usual.map((transition): Transition => {
+        const { id, guard, operations = [] } = transition;
+        if (id === 'action.attack') return { ...transition, operations: [...operations, set(ROUTINE, NO_ROUTINE)] };
+        return id === 'action.attack-again' && guard ? { ...transition, guard: all(guard, ordinary) } : transition;
+      })
+    : usual;
   const spending = transitions.find(({ id }) => id === 'action.spend');
   return explaining(
     {
       nodes,
       transitions: [
         ...transitions,
+        ...(multiattack ? followedMultiattack(multiattack) : []),
         // Another action between the attacks of the first one, which stays open.
         ...(surge && spending
           ? [{ ...spending, id: 'action.meanwhile', from: 'action.attacking', to: 'action.attacking' }]
@@ -544,7 +556,7 @@ export interface TurnOptions {
   /** Whether it has no slot, or nothing left to cast a spell with, which is shown only then. */
   cannotCast?: boolean;
   /** For following it with the engine, rather than drawing it: what the actor can cast spells with. */
-  followed?: { casting: Pick<Casting, 'costs'> };
+  followed?: { casting: Pick<Casting, 'costs'>; multiattack?: MultiattackPlan | undefined };
   /** The actor's Multiattack, if it has one. */
   multiattack?:
     | {
@@ -591,7 +603,9 @@ export function turn2024(
   const regions = [
     unlessAble(
       'action',
-      followed ? followedAction(actionRegion(attacks, inMultiattack), surge) : actionRegion(attacks, inMultiattack),
+      followed
+        ? followedAction(actionRegion(attacks), surge, followed.multiattack)
+        : actionRegion(attacks, inMultiattack),
     ),
     ...region('bonus', text('BonusAction'), () =>
       unlessAble(
@@ -641,6 +655,7 @@ export function turn2024(
         operations: [
           set(counters.action, amounts.action),
           ...(followed ? [set(counters.bonusAction, amounts.bonusAction), set('turn.attacks', 0)] : []),
+          ...(followed?.multiattack ? [set(ROUTINE, NO_ROUTINE)] : []),
           ...(followed && surge
             ? options.flatMap(({ modifier }) => (modifier?.optional?.limit ? [set(`turn.${modifier.id}`, 1)] : []))
             : []),

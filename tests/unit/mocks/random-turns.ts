@@ -1,9 +1,11 @@
 import type { RecordedUse } from '@module/live/record';
 import type { TurnInput } from '@module/live/turn-state';
+import type { MultiattackPlan } from '@module/model/multiattack';
+import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
 import { createAttack, createUse } from './live';
 
 /** What a combatant is known to have done, made up. */
-export type RandomTurn = Omit<TurnInput, 'multiattack' | 'now'>;
+export type RandomTurn = TurnInput;
 
 const WEAPONS = [
   { weapon: 'halberd', baseItem: 'halberd', properties: ['hvy', 'rch', 'two'], mastery: 'cleave' },
@@ -64,7 +66,7 @@ export function randomTurns(count: number, seed: number): RandomTurn[] {
       if (kind === 8) return createUse({ ...when, activation: pick('reaction', 'special', 'minute') });
       return features.has('action-surge')
         ? createUse({ ...when, activation: null, identifier: 'action-surge' })
-        : createUse({ ...when, kind: 'begun' });
+        : createAttack({ ...when, kind: 'begun' });
     });
     return {
       uses,
@@ -79,6 +81,63 @@ export function randomTurns(count: number, seed: number): RandomTurn[] {
         ...(oneIn(12) && { reaction: 1 }),
       },
       ...(oneIn(4) && { capabilities: new Set(['bonus-action', 'light-weapons', 'nick', 'spell-slots'] as const) }),
+    };
+  });
+}
+
+const item = (id: string): MultiattackPlan['routines'][number]['pools'][number]['items'] => [{ name: id, ids: [id] }];
+const [HALBERD, SWORD, DAGGER, BREATH] = ['halberd', 'sword', 'dagger', 'breath'].map(item);
+const PLANS: MultiattackPlan[] = [
+  { routines: [{ pools: [{ count: 2, items: HALBERD ?? [] }], replacements: [] }] },
+  { routines: [{ pools: [{ count: 3 }], replacements: [{ items: BREATH ?? [], cost: 1, times: 1 }] }] },
+  // One attack fits both pools, and the breath takes from either or both.
+  {
+    routines: [
+      {
+        pools: [{ count: 1, items: SWORD ?? [] }, { count: 2 }],
+        replacements: [{ items: BREATH ?? [], cost: 2, times: 1 }],
+      },
+    ],
+  },
+  {
+    routines: [
+      { pools: [{ count: 2, items: SWORD ?? [] }], replacements: [] },
+      {
+        pools: [
+          { count: 1, items: SWORD ?? [] },
+          { count: 1, items: DAGGER ?? [], optional: true },
+        ],
+        replacements: [],
+      },
+      { pools: [{ count: 2, items: BREATH ?? [] }], replacements: [] },
+    ],
+  },
+  UNKNOWN_MULTIATTACK,
+];
+
+/**
+ * Make up turns of monsters, which have a Multiattack and no features.
+ * @param count - How many
+ * @param seed - Decides which
+ * @returns The turns
+ */
+export function randomMultiattacks(count: number, seed: number): RandomTurn[] {
+  const random = randomFrom(seed);
+  return randomTurns(count, seed).map(turn => {
+    const uses = turn.uses.map(use => {
+      const breath = { ...use, activity: { item: 'Actor.dragon.Item.breath', id: 'use' } };
+      if (use.attack && use.activation === 'action') {
+        const { data } = use.attack;
+        return { ...use, activation: String(data['activation']), attack: { data } };
+      }
+      return use.kind === 'use' && random(2) === 0 ? breath : use;
+    });
+    const opener = createUse({ id: 'opener', identifier: 'multiattack' });
+    return {
+      ...turn,
+      features: new Set<string>(),
+      multiattack: PLANS[random(PLANS.length)],
+      uses: random(2) === 0 ? [opener, ...uses.filter(({ identifier }) => identifier !== 'action-surge')] : uses,
     };
   });
 }

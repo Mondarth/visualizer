@@ -75,6 +75,10 @@ export const dnd5e2024 = {
   resources: [
     resource('turn.attacks'),
     resource('turn.longAction'),
+    // What is left of each part of a Multiattack, how often attacks can still be replaced, and the use of Nick.
+    resource('turn.pool'),
+    resource('turn.replace'),
+    resource('turn.nick'),
     resource('movement'),
     // Whichever budget the spell takes.
     resource('castingTime'),
@@ -111,6 +115,8 @@ export const dnd5e2024 = {
     // What alters the way that an attack is made, by choice. `none`, if nothing does.
     property('modifier'),
     property('inAttackAction'),
+    // Which part of a Multiattack it is taken to be.
+    property('part'),
     property('cost'),
     property('activation'),
     property('identifier'),

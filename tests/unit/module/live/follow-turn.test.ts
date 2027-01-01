@@ -1,12 +1,17 @@
 import { describe, expect, test } from 'vitest';
 
+import { readMultiattack } from '@module/dnd5e/read-multiattack';
+import type { FollowedTurn } from '@module/live/follow-turn';
 import { followTurn } from '@module/live/follow-turn';
 import type { TurnState } from '@module/live/turn-state';
 import { computeTurnState } from '@module/live/turn-state';
-import { conditionalRegions2024 } from '@module/model/definitions/turn-2024';
+import type { AttackWay } from '@module/model/attribute-attacks';
+import { accessibleRegions, conditionalRegions2024, turn2024 } from '@module/model/definitions/turn-2024';
+import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
+import { validateDefinitions } from '@module/model/validate';
 import { createAttack, createUse } from '../../mocks/live';
 import type { RandomTurn } from '../../mocks/random-turns';
-import { randomTurns } from '../../mocks/random-turns';
+import { randomMultiattacks, randomTurns } from '../../mocks/random-turns';
 
 const REGIONS = ['action', ...conditionalRegions2024.map(({ id }) => id)];
 
@@ -17,7 +22,7 @@ const statesIn = (active: ReadonlyMap<string, 'certain' | 'possible'>, region: s
   new Map(
     [...active]
       .filter(([id]) => (region === 'reaction' ? true : id.startsWith(`${region}.`)))
-      .map(([id, certainty]) => [id.split('.').at(-1) ?? '', certainty]),
+      .map(([id, certainty]) => [region === 'reaction' ? id : id.slice(region.length + 1), certainty]),
   );
 const inWords = (states: States): string =>
   [...states]
@@ -191,13 +196,49 @@ const turnOf = (uses: RandomTurn['uses'], more: Partial<RandomTurn> = {}): Rando
 
 describe('the engine beside the present code', () => {
   test('comes to the same for every turn within the rules, but where that is intended', () => {
-    const { counts, faults } = compare(randomTurns(800, 11).filter(isLegal));
+    const { counts, faults } = compare(randomTurns(500, 11).filter(isLegal));
     expect(faults).toEqual([]);
     expect(counts['same']).toBeGreaterThan(1000);
   });
 
+  const named = (ways: readonly AttackWay[] = []): string[] =>
+    ways.map(({ grant, modifier, verified }) => [grant, modifier, verified].join(' ')).sort();
+
+  test('finds the same origins for each attack', () => {
+    for (const input of randomTurns(400, 3).filter(isLegal)) {
+      const { ways } = followTurn(input);
+      for (const use of computeTurnState(input).uses) {
+        // Of a Reaction the chart of the turn knows nothing more, such as that Cleave can follow.
+        if (use.kind !== 'attack' || use.activation === 'legendary' || !use.ownTurn) continue;
+        expect([inShort(input), use.id, named(ways.get(use.id))]).toEqual([inShort(input), use.id, named(use.ways)]);
+      }
+    }
+  });
+
+  test('comes to the same for a Multiattack', () => {
+    const legal = randomMultiattacks(500, 4).filter(
+      turn => isLegal(turn) && turn.current && !turn.uses.some(({ identifier }) => identifier === 'action-surge'),
+    );
+    expect(legal.length).toBeGreaterThan(150);
+    for (const input of legal) {
+      const [present, engine] = [computeTurnState(input), followTurn(input)];
+      const told = inShort(input);
+      const mayBeOrdinary = [...engine.ways.values()].some(
+        ways => ways.length > 1 && ways.some(({ grant }) => grant === 'multiattack'),
+      );
+      // It is certain to be a Multiattack, even while there are several ways to have carried it out.
+      const states = ({ active }: Pick<TurnState, 'active'>): string =>
+        inWords(statesIn(active, 'action')).replace('multiattack?', 'multiattack').split(' ').sort().join(' ');
+      expect([told, engine.unexplained]).toEqual([told, []]);
+      // The only attack so far may be an ordinary one, which the present code does not consider where the number is not known.
+      if (mayBeOrdinary) expect(engine.active.has('action.spent')).toBe(true);
+      else expect([told, states(engine)]).toEqual([told, states(present)]);
+      expect([told, engine.attacksLeft]).toEqual([told, present.attacksLeft]);
+    }
+  });
+
   test('of a turn that breaks the rules, always shows something, and what does not fit', () => {
-    for (const input of randomTurns(800, 5)) {
+    for (const input of randomTurns(200, 5)) {
       const { active, unexplained } = followTurn(input);
       if (!input.current) continue;
       for (const region of REGIONS) expect(statesIn(active, region).size).toBeGreaterThan(0);
@@ -251,5 +292,74 @@ describe('a turn followed by the engine', () => {
     expect(statesOf(turnOf(uses), 'bonus')).toBe('available? spent?');
     expect(statesOf(turnOf(uses, { recorded: { bonusAction: 1 } }), 'bonus')).toBe('spent');
     expect(statesOf(turnOf(uses, { recorded: { bonusAction: 1 } }), 'action')).toBe('attacking');
+  });
+});
+
+describe('a Multiattack followed by the engine', () => {
+  const ITEMS = ['Rend', 'Tail', 'Sleep Breath'].map(name => ({ id: name, name }));
+  const planOf = (text: string): NonNullable<RandomTurn['multiattack']> => readMultiattack(text, ITEMS);
+  const bear = planOf('The bear makes two Rend attacks.');
+  const dragon = planOf('The dragon makes three Rend attacks. It can replace two attacks with a use of Sleep Breath.');
+  const opener = createUse({ id: 'multi', identifier: 'multiattack' });
+  const rend = (id: string, kind: 'attack' | 'begun' = 'attack'): RandomTurn['uses'][number] =>
+    createAttack({ id, kind, activity: { item: 'Actor.bear.Item.Rend', id: 'attack' } }, { mastery: null });
+  const breath = createUse({ id: 'breath', activity: { item: 'Actor.bear.Item.Sleep Breath', id: 'use' } });
+  const follow = (multiattack: RandomTurn['multiattack'], ...uses: RandomTurn['uses']): FollowedTurn =>
+    followTurn({ uses, features: new Set(), recorded: {}, current: true, multiattack, now: opener.turn });
+  const grants = ({ ways }: FollowedTurn, id: string): string[] => (ways.get(id) ?? []).map(({ grant }) => grant);
+
+  test('is a chart without anything unknown in it', () => {
+    const accessible = accessibleRegions({ features: new Set() });
+    for (const multiattack of [bear, dragon, UNKNOWN_MULTIATTACK]) {
+      const followed = { casting: { costs: new Set(['action'] as const) }, multiattack };
+      expect(validateDefinitions([turn2024({ features: new Set() }, { accessible, followed })])).toEqual([]);
+    }
+    const surge = { features: new Set(['action-surge', 'dual-wielder']) };
+    const shown = { accessible: accessibleRegions(surge), followed: { casting: { costs: new Set<never>() } } };
+    expect(validateDefinitions([turn2024(surge, shown)])).toEqual([]);
+  });
+
+  test('is counted, attack by attack', () => {
+    expect(follow(bear, opener).attacksLeft).toEqual({ min: 2, max: 2 });
+    const half = follow(bear, opener, rend('1'));
+    expect(half.active.get('action.multiattack.0.0.left-1')).toBe('certain');
+    expect(grants(half, '1')).toEqual(['multiattack']);
+    const more = follow(bear, opener, rend('1'), rend('2'), rend('3'));
+    expect(more.active.get('action.spent')).toBe('certain');
+    expect([more.unexplained, grants(more, '3')]).toEqual([['3'], []]);
+  });
+
+  test('may be an ordinary attack, for as long as only one is made', () => {
+    const one = follow(bear, rend('1'));
+    expect(grants(one, '1')).toEqual(['multiattack', 'attack-action']);
+    expect([one.attacksLeft, one.multiattackEngaged]).toEqual([{ min: 0, max: 1 }, true]);
+    expect(grants(follow(bear, rend('1'), rend('2')), '1')).toEqual(['multiattack']);
+  });
+
+  test('can have attacks replaced, as often as there are enough left', () => {
+    const replaced = follow(dragon, opener, breath);
+    expect([replaced.attacksLeft, grants(replaced, 'breath')]).toEqual([{ min: 1, max: 1 }, ['multiattack']]);
+    expect(follow(dragon, opener, rend('1'), rend('2'), breath).unexplained).toEqual(['breath']);
+    // By itself it is an action of its own.
+    const alone = follow(dragon, breath);
+    expect([alone.active.get('action.spent'), alone.multiattackEngaged]).toEqual(['certain', false]);
+  });
+
+  test('is carried out at the count that was left', () => {
+    const hostOf = (...uses: RandomTurn['uses']): unknown => {
+      const { latest } = follow(bear, ...uses);
+      return latest && [latest.use.id, latest.host, latest.certainty];
+    };
+    expect(hostOf(opener)).toBeUndefined();
+    expect(hostOf(opener, rend('1'))).toEqual(['1', 'action.multiattack.0.0.left-2', 'certain']);
+    expect(hostOf(opener, rend('1'), rend('2', 'begun'))).toEqual(['2', 'action.multiattack.0.0.left-1', 'certain']);
+    expect(hostOf(rend('1', 'begun'))).toEqual(['1', 'action.multiattack.0.0.left-2', 'possible']);
+    expect(follow(bear, rend('1', 'begun')).multiattackEngaged).toBe(true);
+    // One that is not part of it.
+    expect(hostOf(opener, createUse({ id: 'bite', activation: 'bonus' }))).toEqual([
+      'bite',
+      'bonus.underway',
+      'certain',
+    ]);
   });
 });

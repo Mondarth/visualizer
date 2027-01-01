@@ -229,7 +229,7 @@ class Work {
     const explaining = new Set(definition.transitions.flatMap(({ id, explains }) => (explains ? id : [])));
     const isExplained = ({ taken }: Outcome): boolean => taken.some(id => explaining.has(id));
     const alternatives = observation?.alternatives ?? [];
-    let { outcomes, incomplete } = this.#reactions(instance, chart, triggers, alternatives.map(contextWith));
+    let { outcomes, incomplete } = this.#reactions(instance, chart, triggers, alternatives.map(contextWith), true);
     if (!outcomes.some(isExplained)) {
       ({ outcomes, incomplete } = this.#reactions(instance, chart, triggers, [contextWith({})]));
     }
@@ -248,6 +248,7 @@ class Work {
    * @param chart - Its chart
    * @param triggers - Tells whether the event triggers a transition
    * @param contexts - What can be read, once for each thing that may be the case
+   * @param onlyExplained - Whether to leave out what does not account for the event
    * @returns Where it can stand then
    */
   #reactions(
@@ -255,6 +256,7 @@ class Work {
     chart: Chart,
     triggers: (transition: Transition) => boolean,
     contexts: readonly EvaluationContext[],
+    onlyExplained = false,
   ): Outcomes {
     const outcomes: Outcome[] = [];
     const distinct = new Set<string>();
@@ -263,7 +265,7 @@ class Work {
       for (const context of contexts) {
         // There is no use in working out more than are kept.
         if (distinct.size >= MOST_CONFIGURATIONS) return { outcomes, incomplete: true };
-        const reaction = react(chart, before, triggers, context);
+        const reaction = react(chart, before, triggers, context, onlyExplained);
         incomplete ||= reaction.incomplete;
         outcomes.push(...reaction.outcomes);
         for (const outcome of reaction.outcomes) distinct.add(standing(outcome));
