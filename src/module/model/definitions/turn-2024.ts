@@ -15,7 +15,8 @@ import { expressionProperties } from '../validate';
 import type { Localize } from '@module/lib/localize';
 import type { MultiattackPlan } from '../multiattack';
 import { followedMultiattack, NO_ROUTINE, ROUTINE } from './followed-multiattack';
-import { multiattackMachine } from './multiattack';
+import { canAct } from './conditions';
+import { beginMultiattack, isMultiattack, multiattackMachine } from './multiattack';
 import type { Budget } from './vocabulary-5e';
 import { activationsFor, dnd5e2024, eachBudget } from './vocabulary-5e';
 
@@ -58,8 +59,6 @@ function budget(
     ],
   };
 }
-
-const canAct = { op: 'not', of: { op: 'hasStatus', role: 'self', status: 'incapacitated' } } as const;
 
 const eventIs = (property: string, value: string | boolean): Expression => ({
   op: 'compare',
@@ -135,8 +134,6 @@ const counted = (region: Region, prefix: string, kind: Budget): Region => ({
 // What an attack was made with, as worked out by `attributeAttacks`. Adapters report `null` for whatever is not an attack.
 const attackWith = (grant: string): Expression => eventIs('grant', grant);
 
-const isMultiattack = eventIs('identifier', 'multiattack');
-
 /**
  * Add what happens to a budget once it cannot be used.
  * @param region - The nodes and transitions of the budget
@@ -197,15 +194,7 @@ function actionRegion(attacks: number, multiattack?: Region): Region {
       ...transitions,
       ...(multiattack
         ? [
-            {
-              id: 'action.multiattack-begin',
-              from: 'action.available',
-              to: 'action.attacking',
-              trigger: { event: 'activity.use', role: 'self' },
-              guard: { op: 'all', of: [canAct, isMultiattack] },
-              operations: [spend('turn.actions')],
-              provenance: { origin: 'rules', ref: 'XMM, Multiattack' },
-            } satisfies Transition,
+            { id: 'action.multiattack-begin', ...beginMultiattack('action.available', 'action.attacking') },
             ...multiattack.transitions,
           ]
         : []),

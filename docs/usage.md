@@ -190,6 +190,10 @@ monster has a choice, the options are shown until its attacks tell which it took
 What a Multiattack allows is read from its description, which has to be worded as in the 2024 rules. The number of attacks is
 *not known* if it cannot be read. Multiattack itself need not be used: the attacks show it as well.
 
+To see beforehand what a monster can do with its Multiattack, choose **Show State Diagram** from the menu of the item. This shows the same diagram by
+itself, at any time and without a combat: the options there are, how many attacks each allows, and what can take their place. If the description could not
+be read, the window says so.
+
 ### A combatant that cannot act
 
 The Action, Bonus Action and Reaction show as *Unavailable* while a combatant is Incapacitated, by itself or through another

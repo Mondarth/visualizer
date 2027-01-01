@@ -16,6 +16,8 @@
     id: string;
     name: string;
     machines: MachineDefinition[];
+    /** What to know of its diagrams. */
+    note?: string;
   }
 
   interface Props {
@@ -51,6 +53,8 @@
   {#if access}<AccessPanel control={access} {text} />{/if}
   {#if ruling}<ItemRulingPanel control={ruling} {text} />{/if}
 
+  {#if activity?.note}<p class="note">{activity.note}</p>{/if}
+
   {#each activity?.machines ?? [] as definition (definition.id)}
     <StateDiagram
       {definition}
@@ -75,6 +79,11 @@
     min-height: 0;
     overflow-y: auto;
     container-type: size;
+  }
+
+  .note {
+    flex: none;
+    margin: 0;
   }
 
   label {

@@ -4,11 +4,14 @@ import { createDescriber } from '@module/diagram/describe';
 import { layoutMachine } from '@module/diagram/layout';
 import { activityStanding } from '@module/dnd5e/activity-standing';
 import { translateActivity } from '@module/dnd5e/translate-activity';
+import { activeNodes, advance, startRun } from '@module/engine/run';
 import type { ActiveNodes } from '@module/model/compose';
 import { NESTED, nestedId, nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
 import type { MachineDefinition, Wait } from '@module/model/definition';
-import { hostWithin } from '@module/model/definitions/multiattack';
+import { hostWithin, multiattackChart } from '@module/model/definitions/multiattack';
 import { turn2024 } from '@module/model/definitions/turn-2024';
+import type { Observation } from '@module/model/runtime';
+import { validateDefinitions } from '@module/model/validate';
 import { bless, createActivity, english, petrifyingGaze } from '../../mocks/dnd5e';
 
 const turn = turn2024();
@@ -105,6 +108,41 @@ describe('a Multiattack', () => {
     expect(hostWithin(machine, first)).toBe(first);
     expect(hostWithin(after, first)).toBe('action.attacking');
     expect(hostWithin(after, 'reaction.available')).toBe('reaction.available');
+  });
+
+  test('is a chart of its own too, with the same in it as in the turn', () => {
+    const own = multiattackChart(plan, english);
+    expectWhole(own);
+    const single = { routines: plan.routines.slice(0, 1) };
+    expect(validateDefinitions([own])).toEqual([]);
+    expect(validateDefinitions([multiattackChart(single, english)])).toEqual([]);
+    const inside = ({ nodes }: MachineDefinition): string[] =>
+      nodes.map(({ id }) => id).filter(id => id.startsWith('action.multiattack'));
+    expect(inside(own)).toEqual(inside(machine));
+  });
+
+  test('can be followed on its own chart', () => {
+    const two = multiattackChart({ routines: [{ pools: [{ count: 2 }], replacements: [] }] }, english);
+    const surroundings = { definitions: [two], hasStatus: () => false, read: () => 1 };
+    const happens = (event: string, identifier = ''): Observation => ({
+      event,
+      subject: 'bear',
+      targets: [],
+      certainty: 'inferred',
+      provenance: { origin: 'dnd5e', ref: '' },
+      data: { identifier },
+    });
+    const play = (...observations: Observation[]): string[] => {
+      const begun = startRun(two.id, { self: ['bear'] }, surroundings);
+      const { instances } = observations.reduce((run, seen) => advance(run, seen, surroundings), begun);
+      return instances.flatMap(instance => [...activeNodes(instance).keys()]);
+    };
+    const multiattack = happens('activity.use', 'multiattack');
+    const rend = happens('activity.use', 'rend');
+    expect(play()).toEqual(['available']);
+    expect(play(multiattack, rend)).toContain('action.multiattack.0.0.left-1');
+    expect(play(multiattack, rend, rend, rend)).toContain('action.multiattack.0.0.spent');
+    expect(play(multiattack, rend, happens('turn.end'))).toEqual(['over']);
   });
 
   test('counts down inside the Attack action, by as much as each use costs', async () => {

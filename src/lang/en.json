@@ -5,6 +5,7 @@
       "Show": "Show State Diagram",
       "Title": "State Diagram: {name}",
       "Activity": "Activity",
+      "UnreadMultiattack": "The description of this Multiattack could not be read, so the number of its attacks is not known.",
       "Failed": "The diagram could not be drawn.",
       "Dismiss": "Dismiss"
     },

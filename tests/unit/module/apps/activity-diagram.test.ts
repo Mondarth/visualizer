@@ -102,6 +102,51 @@ describe('ActivityDiagramApp', () => {
   });
 });
 
+describe('the diagram of a Multiattack', () => {
+  const use = { ...bless, id: 'use', uuid: 'use', name: 'Use', type: 'utility' };
+  const show = async (description: string, activities: Parameters<typeof createItem>[0] = [use]) => {
+    install();
+    document.body.replaceChildren();
+    const named = (name: string): object => ({ id: name, name, system: {} });
+    const item = Object.assign(createItem(activities), {
+      name: 'Multiattack',
+      actor: { items: ['Rend', 'Tail', 'Sleep Breath'].map(named) },
+    });
+    Object.assign(item.system, { identifier: 'multiattack', description: { value: description } });
+    const app = new ActivityDiagramApp(item);
+    document.body.append(app.element);
+    await app.render();
+    return app;
+  };
+  const drawn = (): (string | null)[] => screen.getAllByRole('img').map(image => image.getAttribute('aria-label'));
+
+  test('shows what it allows instead of its use, without a combat', async () => {
+    const app = await show(
+      '<p>The dragon makes three Rend attacks or two Tail attacks. It can replace one attack with a use of Sleep Breath.</p>',
+    );
+    await waitFor(() => {
+      expect(drawn()).toEqual(['Multiattack']);
+    });
+    for (const label of ['Option 1', 'Option 2', '3 left', 'Rend', 'Tail'])
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/could not be read/)).toBeNull();
+    await app.close();
+  });
+
+  test('says if it could not be read', async () => {
+    const app = await show('<p>Ask your GM.</p>', []);
+    expect(await screen.findByText(/could not be read/)).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('comes beside whatever else the item can do', async () => {
+    const app = await show('<p>The bear makes two Rend attacks.</p>', [use, petrifyingGaze]);
+    const choice = await screen.findByRole('combobox', { name: 'Activity' });
+    expect([...choice.querySelectorAll('option')].map(({ text }) => text)).toEqual(['Multiattack', 'First Save']);
+    await app.close();
+  });
+});
+
 describe('the exceptions to what is allowed outside combat', () => {
   const show = async (parent: unknown) => {
     const { hooks } = install();

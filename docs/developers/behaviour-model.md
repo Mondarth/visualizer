@@ -294,7 +294,8 @@ is shown: what an attack was made with is found by the rules alone, and `TurnSta
 into a `MultiattackPlan`: routines of pools of attacks, and replacements that cost one or more of them. `followedMultiattack`
 (`definitions/followed-multiattack.ts`) makes the transitions that following it takes, one for each way to use up a part, and the engine keeps every
 explanation that fits. The uses it explains are paid for by one Action. `multiattackMachine` draws it, inside the state of the Attack action, once
-`TurnState.multiattackEngaged` says that it is being carried out.
+`TurnState.multiattackEngaged` says that it is being carried out. `multiattackChart` puts the same into a chart of its own, which the item's window
+shows, as dnd5e's activity for it says no more than that it is used.
 
 **What matters to a state is read from the machine.** `factsAt` (`src/module/model/facts.ts`) collects what a state's
 transitions depend on and change, and `readFact` (`src/module/dnd5e/read-fact.ts`) says how that stands. A new guard therefore

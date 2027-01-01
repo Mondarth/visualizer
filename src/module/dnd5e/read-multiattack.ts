@@ -1,6 +1,7 @@
 import type { MultiattackItem, MultiattackPlan, Pool, Replacement, Routine } from '@module/model/multiattack';
 import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
-import type { Dnd5eActor } from './types';
+import type { Dnd5eActor, Dnd5eActorItem, Dnd5eItem } from './types';
+import { isMultiattackItem } from './types';
 
 /** What is read of an item. */
 export interface NamedItem {
@@ -179,16 +180,34 @@ export function readMultiattack(description: string, items: readonly NamedItem[]
 }
 
 /**
+ * Read what a Multiattack allows, going by the other items of whoever has it.
+ * @param feature - The item
+ * @param items - All items of its owner
+ * @returns What it allows
+ */
+function planOf(feature: Dnd5eActorItem, items: readonly Dnd5eActorItem[]): MultiattackPlan {
+  const named = items.flatMap(({ id, name, flags }) =>
+    id !== undefined && name !== undefined ? [{ id, name, cachedFor: flags?.dnd5e?.cachedFor }] : [],
+  );
+  return readMultiattack(feature.system.description?.value ?? '', named);
+}
+
+/**
+ * Read what an item allows, if it is a Multiattack.
+ * @param item - The item. It need not belong to anybody, as in a compendium
+ * @returns What it allows, or `undefined` if it is something else
+ */
+export function multiattackIn(item: Dnd5eItem): MultiattackPlan | undefined {
+  return isMultiattackItem(item) ? planOf(item, [...(item.actor?.items ?? [])]) : undefined;
+}
+
+/**
  * Read what an actor's Multiattack allows.
  * @param actor - The actor
  * @returns What it allows, or `undefined` if the actor has none
  */
 export function multiattackOf(actor: Dnd5eActor): MultiattackPlan | undefined {
   const items = [...actor.items];
-  const feature = items.find(({ system }) => system.identifier === 'multiattack');
-  if (!feature) return undefined;
-  const named = items.flatMap(({ id, name, flags }) =>
-    id !== undefined && name !== undefined ? [{ id, name, cachedFor: flags?.dnd5e?.cachedFor }] : [],
-  );
-  return readMultiattack(feature.system.description?.value ?? '', named);
+  const feature = items.find(isMultiattackItem);
+  return feature && planOf(feature, items);
 }
