@@ -3,6 +3,8 @@ import type { Localize } from '@module/lib/localize';
 import type { Spent, TurnState } from '@module/live/turn-state';
 import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
 import type { Fact } from '@module/model/facts';
+import type { Budget } from '@module/model/definitions/vocabulary-5e';
+import type { ChangedAmount } from '@module/model/rule-sets';
 import { budgetIn } from '@module/model/vocabulary';
 import { castingOf } from './casting';
 import { incapacityOf } from './incapacity';
@@ -20,6 +22,8 @@ export interface FactContext {
   state: TurnState;
   /** What the actor's latest use is aimed at. Empty for whoever may not know about them. */
   targets: readonly { name: string; actor: Dnd5eActor }[];
+  /** What house rules change, by the ID of the budget. */
+  changed?: Partial<Record<Budget, ChangedAmount>>;
   text: Localize;
 }
 
@@ -39,7 +43,13 @@ function readBudget(path: string, context: FactContext): Info[] | undefined {
     return { label: text(label), value: text(`${LANG}.Fact.Of`, { left: count, of: `${of}` }) };
   };
   const budget = dnd5e2024.budgets.find(({ id }) => id === budgetIn(dnd5e2024, path)?.id);
-  if (budget) return [left(budgets[budget.id], budget.plural)];
+  if (budget) {
+    const by = context.changed?.[budget.id];
+    return [
+      left(budgets[budget.id], budget.plural),
+      ...(by ? [{ label: text(`${LANG}.HouseRules.One`), value: text(by.set.label) }] : []),
+    ];
+  }
   switch (path) {
     case 'castingTime': {
       const { costs } = castingOf(actor);

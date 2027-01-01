@@ -74,6 +74,7 @@ declare module 'fvtt-types/configuration' {
     'mondarth-visualizer.outsideCombat': { record?: CombatRecord };
     'mondarth-visualizer.holdCasting': boolean;
     'mondarth-visualizer.outsideRules': Partial<OutsideRules>;
+    'mondarth-visualizer.houseRules': string[];
     'mondarth-visualizer.show': View;
     'mondarth-visualizer.focusOnAction': boolean;
     'mondarth-visualizer.doNotFollow': boolean;

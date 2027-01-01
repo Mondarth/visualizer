@@ -1,0 +1,88 @@
+<script lang="ts">
+  import type { HouseRulesControl } from '@module/house-rules/settings';
+  import type { Localize } from '@module/lib/localize';
+  import { LANG } from '@module/lib/localize';
+  import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
+  import type { RuleChange } from '@module/model/rule-sets';
+  import { budgetIn } from '@module/model/vocabulary';
+
+  interface Props {
+    control: HouseRulesControl;
+    text: Localize;
+  }
+
+  const { control, text }: Props = $props();
+
+  const sets = $derived(control.read());
+
+  /**
+   * Say what a change does.
+   * @param change - The change
+   * @returns What there is, and what there was
+   */
+  function describe(change: RuleChange): string {
+    const budget = budgetIn(dnd5e2024, change.id);
+    return text(`${LANG}.HouseRules.Amount`, {
+      what: text(budget?.plural ?? change.id),
+      amount: `${change.amount}`,
+      usual: `${budget?.amount ?? 0}`,
+    });
+  }
+</script>
+
+<p>{text(`${LANG}.HouseRules.Hint`)}</p>
+<div class="sets">
+  {#each sets as { set, isOn } (set.id)}
+    <section>
+      <label>
+        <input
+          type="checkbox"
+          checked={isOn}
+          onchange={({ currentTarget }) => {
+            control.turn(set.id, currentTarget.checked);
+          }} />
+        <strong>{text(set.label)}</strong>
+      </label>
+      <p>{text(set.hint)}</p>
+      <ul aria-label={text(`${LANG}.HouseRules.Changes`)}>
+        {#each set.changes as change (`${change.table}.${change.id}`)}
+          <li>{describe(change)}</li>
+        {/each}
+      </ul>
+    </section>
+  {/each}
+</div>
+
+<style>
+  /* Only the sets scroll, as there can be many. */
+  .sets {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  section {
+    flex: none;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border, currentcolor);
+    border-radius: 6px;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  p {
+    flex: none;
+  }
+
+  p,
+  ul {
+    margin: 0.25rem 0 0;
+  }
+</style>

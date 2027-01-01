@@ -1,10 +1,19 @@
 import { describe, expect, test } from 'vitest';
 
 import { readMultiattack } from '@module/dnd5e/read-multiattack';
+import { activeNodes, advance, startRun } from '@module/engine/run';
 import { followTurn } from '@module/live/follow-turn';
 import type { TurnState } from '@module/live/turn-state';
-import { accessibleRegions, conditionalRegions2024, turn2024 } from '@module/model/definitions/turn-2024';
+import {
+  accessibleRegions,
+  conditionalRegions2024,
+  followedReaction2024,
+  reaction2024,
+  reactionChart,
+  turn2024,
+} from '@module/model/definitions/turn-2024';
 import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
+import type { Observation } from '@module/model/runtime';
 import { validateDefinitions } from '@module/model/validate';
 import { english } from '../../mocks/dnd5e';
 import { createAttack, createUse } from '../../mocks/live';
@@ -193,5 +202,86 @@ describe('a Multiattack followed by the engine', () => {
       'bonus.underway',
       'certain',
     ]);
+  });
+});
+
+describe('with two Reactions each round', () => {
+  const elsewhere = { round: 1, combatant: 'bear' };
+  const react = (id: string): RandomTurn['uses'][number] => createUse({ id, activation: 'reaction', turn: elsewhere });
+  const follow = (uses: RandomTurn['uses'], more: Partial<Parameters<typeof followTurn>[0]> = {}): TurnState =>
+    followTurn({ ...turnOf(uses, { current: false, features: new Set() }), amounts: { reaction: 2 }, ...more });
+  const standing = ({ reaction, budgets, unexplained }: TurnState): unknown => [
+    inWords(statesIn(reaction, 'reaction')),
+    budgets.reaction,
+    unexplained,
+  ];
+
+  test('the first leaves another one, and the third is one too many', () => {
+    expect(standing(follow([]))).toEqual(['available', { min: 0, max: 0, of: 2 }, []]);
+    expect(standing(follow([react('one')]))).toEqual(['available', { min: 1, max: 1, of: 2 }, []]);
+    expect(standing(follow([react('one'), react('two')]))).toEqual(['spent', { min: 2, max: 2, of: 2 }, []]);
+    expect(standing(follow([react('one'), react('two'), react('three')]))).toEqual([
+      'spent',
+      { min: 3, max: 3, of: 2 },
+      ['three'],
+    ]);
+  });
+
+  test('what another module knows to be spent counts towards both', () => {
+    expect(standing(follow([], { recorded: { reaction: 1 } }))).toEqual(['available', { min: 1, max: 1, of: 2 }, []]);
+    expect(standing(follow([], { recorded: { reaction: 2 } }))).toEqual(['spent', { min: 2, max: 2, of: 2 }, []]);
+  });
+
+  test('a second attack may be the other Reaction or a Cleave, and says so', () => {
+    const at = (id: string, target: string): RandomTurn['uses'][number] => ({
+      ...attack(id, { target }),
+      turn: elsewhere,
+    });
+    const namesOf = ({ uses }: TurnState): unknown => uses.map(({ ways }) => ways?.map(({ grant }) => grant));
+    const two = follow([at('one', 'a'), at('two', 'b')]);
+    expect(namesOf(two)).toEqual([['reaction'], ['reaction', 'cleave']]);
+    expect(standing(two)).toEqual(['available? spent?', { min: 1, max: 2, of: 2 }, []]);
+    // Against the same target it cannot be a Cleave.
+    expect(standing(follow([at('one', 'a'), at('two', 'a')]))).toEqual(['spent', { min: 2, max: 2, of: 2 }, []]);
+
+    const three = follow([at('one', 'a'), at('two', 'b'), at('three', 'a')]);
+    expect(namesOf(three)).toEqual([['reaction'], ['reaction', 'cleave'], ['reaction', 'cleave']]);
+    expect(standing(three)).toEqual(['spent', { min: 2, max: 2, of: 2 }, []]);
+    const four = follow([at('one', 'a'), at('two', 'b'), at('three', 'a'), at('four', 'b')]);
+    expect(namesOf(four)).toEqual([['reaction'], ['cleave'], ['reaction'], ['cleave']]);
+    expect(four.unexplained).toEqual([]);
+  });
+
+  test('its chart is whole, and gives both back when the turn starts', () => {
+    for (const incapacitated of [false, true]) {
+      expect(validateDefinitions([reactionChart(2, incapacitated)])).toEqual([]);
+      expect(validateDefinitions([followedReaction2024(incapacitated, new Set(), 2)])).toEqual([]);
+    }
+    const chart = reactionChart(2);
+    const surroundings = { definitions: [chart], hasStatus: () => false, read: () => undefined };
+    const happens = (event: string, data = {}): Observation => ({
+      event,
+      subject: 'merric',
+      targets: [],
+      certainty: 'inferred',
+      provenance: { origin: 'dnd5e', ref: '' },
+      data,
+    });
+    const reaction = happens('activity.use', { activation: 'reaction' });
+    const play = (...events: Observation[]): string[] => {
+      const begun = startRun(chart.id, { self: ['merric'] }, surroundings);
+      const { instances } = events.reduce((run, event) => advance(run, event, surroundings), begun);
+      return instances.flatMap(instance => [...activeNodes(instance).keys()]);
+    };
+    const start = happens('turn.start');
+    expect(play(reaction)).toEqual(['available']);
+    expect(play(reaction, reaction)).toEqual(['spent']);
+    expect(play(reaction, start, reaction)).toEqual(['available']);
+    expect(play(reaction, start, reaction, reaction)).toEqual(['spent']);
+    expect(play(reaction, reaction, start, reaction)).toEqual(['available']);
+  });
+
+  test('one Reaction keeps the chart of the game system', () => {
+    expect(reactionChart()).toBe(reaction2024);
   });
 });

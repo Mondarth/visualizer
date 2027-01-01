@@ -82,6 +82,7 @@ export function createGameMock(options: GameMockOptions = {}) {
           if (data.onChange) listeners.set(`${namespace}.${key}`, data.onChange);
         },
       ),
+      registerMenu: vi.fn((_namespace: string, _key: string, _data: object): void => undefined),
       get: vi.fn((namespace: string, key: string): unknown => {
         const id = `${namespace}.${key}`;
         return stored.has(id) ? stored.get(id) : defaults.get(id);

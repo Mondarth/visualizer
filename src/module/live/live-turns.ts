@@ -15,10 +15,13 @@ import { localize } from '@module/lib/localize';
 import { nameOfDocument } from '@module/lib/names';
 import { log } from '@module/lib/logger';
 import type { MachineDefinition } from '@module/model/definition';
-import { reaction2024, reactionIncapacitated2024, turn2024 } from '@module/model/definitions/turn-2024';
+import { reactionChart, turn2024 } from '@module/model/definitions/turn-2024';
 import type { Progress } from '@module/model/definitions/long-action';
 import { progressOf } from '@module/model/definitions/long-action';
 import type { Fact } from '@module/model/facts';
+import { activeRuleSets } from '@module/house-rules/settings';
+import type { RuleSet } from '@module/model/rule-sets';
+import { amountsUnder } from '@module/model/rule-sets';
 import type { Budget } from '@module/model/definitions/vocabulary-5e';
 import { eachBudget } from '@module/model/definitions/vocabulary-5e';
 import type { Run } from '@module/model/runtime';
@@ -127,6 +130,8 @@ export interface LiveView {
   recording: boolean;
   /** Whether what happens is compared with what was expected, for this user. */
   comparing: boolean;
+  /** The sets of house rules that are on. */
+  houseRules: RuleSet[];
   /** Whether uses from before the record began may be missing. */
   partial: boolean;
   /** The combatants this user may see, in turn order. */
@@ -251,7 +256,20 @@ export class LiveTurns {
     const outsideRules = this.#readRules();
     const tracked = this.#readTracked(record, outside);
     const lasting = this.#readLasting(record);
-    const always = { recording, comparing: game.user?.isGM === true, outside, outsideRules, tracked, lasting };
+    const houseRules = activeRuleSets();
+    const changed = amountsUnder(houseRules);
+    const amounts = Object.fromEntries(Object.entries(changed).map(([id, { amount }]) => [id, amount])) as Partial<
+      Record<Budget, number>
+    >;
+    const always = {
+      houseRules,
+      recording,
+      comparing: game.user?.isGM === true,
+      outside,
+      outsideRules,
+      tracked,
+      lasting,
+    };
     if (!combat?.started) return { ...always, round: 0, partial: false, combatants: [] };
 
     let partial = false;
@@ -271,6 +289,7 @@ export class LiveTurns {
         uses: since.uses,
         continued: longAction?.continued ? 'action' : undefined,
         features,
+        amounts,
         recorded: highest(record.spending.filter(spending => spending.combatant === id)),
         capabilities,
         multiattack: plan,
@@ -295,6 +314,7 @@ export class LiveTurns {
           const token = fromUuidSync(uuid) as { name?: string; actor?: Dnd5eActor | null } | null;
           return token?.actor ? [{ name: token.name ?? '', actor: token.actor }] : [];
         }),
+        changed,
         text: localize,
       };
       const access = this.#accessTo(actor);
@@ -310,7 +330,7 @@ export class LiveTurns {
           wholeMachine: this.#remember(
             turn2024(abilities, { accessible, showInaccessible: true, incapacitated, cannotCast, multiattack }),
           ),
-          reactionMachine: incapacitated ? reactionIncapacitated2024 : reaction2024,
+          reactionMachine: this.#remember(reactionChart(amounts.reaction, incapacitated)),
           inform: fact => readFact(fact, context),
           marksOn: this.#marksOn,
           ...(longAction && { longAction: longAction.view }),

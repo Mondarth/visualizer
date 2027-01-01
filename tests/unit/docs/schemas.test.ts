@@ -31,6 +31,8 @@ const FILES: Record<string, string[]> = {
   'src/module/model/formulas.ts': [],
   // `Abilities` and `Answer` are only passed around.
   'src/module/model/rules.ts': ['Abilities', 'Answer'],
+  // `ChangedAmount` is only passed around.
+  'src/module/model/rule-sets.ts': ['RuleChange', 'ChangedAmount'],
   'src/module/model/runtime.ts': ['Certainty', 'PendingWait'],
 };
 /** Files of which it describes only some types. */

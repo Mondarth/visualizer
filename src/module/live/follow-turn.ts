@@ -77,6 +77,19 @@ const UNSEEN = ['movement', 'interaction'];
 
 const count = ({ values }: Configuration, path: string): number => Number(values[valueKey('self', path)]);
 
+/**
+ * Keep what may have come of something that can have gone in two ways.
+ * @param one - What came of it one way
+ * @param other - What came of it the other way
+ * @returns The first, with every way in which either can stand
+ */
+const either = (one: Run, other: Run): Run => ({
+  instances: one.instances.map((instance, position) => {
+    const all = [...instance.possible, ...(other.instances[position]?.possible ?? [])];
+    return { ...instance, possible: [...new Map(all.map(standing => [JSON.stringify(standing), standing])).values()] };
+  }),
+});
+
 /** A run that uses are added to. */
 class Follower {
   readonly #definition: MachineDefinition;
@@ -245,7 +258,7 @@ function chartsFor(input: TurnInput): Followed['charts'] {
   if (hasSurged(uses)) accessible.add('surge');
   return {
     turn: turn2024({ features }, { accessible, incapacitated, followed: { casting: { costs }, multiattack } }),
-    reaction: followedReaction2024(incapacitated, features),
+    reaction: followedReaction2024(incapacitated, features, input.amounts?.reaction),
   };
 }
 
@@ -307,13 +320,14 @@ export function followTurn(given: TurnInput): TurnState {
  */
 function budgetsIn(pass: Pass, input: TurnInput): Record<Budget, Spent> {
   const { turn, reaction, unexplained } = pass;
-  const { uses, recorded } = input;
+  const { uses, recorded, amounts = {} } = input;
   // What there was nothing left for was spent all the same.
   const over = uses
     .filter(({ id, kind }) => kind === 'use' && unexplained.includes(id))
     .map(use => costOf(use))
     .filter(cost => cost !== undefined);
-  return eachBudget((budget, amount) => {
+  return eachBudget((budget, usual) => {
+    const amount = amounts[budget] ?? usual;
     const counter = dnd5e2024.budgets.find(({ id }) => id === budget)?.counter ?? budget;
     const of = budget === 'action' && hasSurged(uses) ? amount + 1 : amount;
     const left = (budget === 'reaction' ? reaction : turn).possible.map(standing => count(standing, counter));
@@ -601,11 +615,12 @@ class Following {
 
   /** Takes account of what holds now, and of what else is known to be spent. */
   settle(): void {
-    const { uses, recorded, current } = this.#input;
+    const { uses, recorded, current, amounts = {} } = this.#input;
     if (!current) this.turn.see('turn.end');
     const surged = hasSurged(uses);
-    const left = dnd5e2024.budgets.flatMap(({ id, counter, amount }) => {
+    const left = dnd5e2024.budgets.flatMap(({ id, counter, amount: usual }) => {
       const spent = recorded[id];
+      const amount = amounts[id] ?? usual;
       const total = id === 'action' && surged ? amount + 1 : amount;
       return spent === undefined ? [] : [[counter, Math.max(0, total - spent)] as const];
     });
@@ -663,11 +678,22 @@ class Following {
     const ordinary = ways.filter(({ option }) => option?.grant.id === 'attack-action');
     const tries = [...(inMultiattack.length > 0 ? [[...inMultiattack, ...ordinary]] : []), ways];
     const reactions = (pinned ? [pinned] : ways).filter(({ option }) => option?.grant.cost === 'reaction');
+    const before = this.reaction.run;
     if (reactions.length > 0 && this.#spend('reaction')) {
-      this.origins.set(use.id, reactions);
       for (const chart of [this.turn, this.reaction]) {
         chart.see('roll.attack', { ...data, grant: 'reaction', cost: 'reaction' });
       }
+      const paid = this.reaction.run;
+      // Even with a Reaction left, it may be an extra attack that the one before allowed.
+      const free = pinned ? [] : ways.filter(({ option }) => option?.grant.cost !== 'reaction');
+      this.reaction.run = before;
+      const isEither = this.reaction.accept(
+        'roll.attack',
+        data,
+        free.map(({ data: assumed }) => assumed),
+      );
+      this.reaction.run = isEither ? either(paid, this.reaction.run) : paid;
+      this.origins.set(use.id, isEither ? [...reactions, ...free] : reactions);
       return true;
     }
     const machine = inOwnTurn(use) ? this.turn : this.reaction;
