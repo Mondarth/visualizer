@@ -86,7 +86,7 @@ It follows EMMA, which already releases two products from one repository, each w
   is part of the layout.
 - **Each module has its own releases**, from the commits that change it or `api`: `v<version>` for Visualizer and `dnd5e-v<version>` for the other, each with its changelog. A change to `api` releases both.
 - **The manifest's address changes.** It pointed to the newest release on GitHub, which could be that of the other module. As in EMMA, it now points to the manifest on `main`.
-- **Three sets of documentation**: a user guide for each module, published at its release, and the developer guide, which now shares a set with the user guide.
+- **Three sets of documentation**: a user guide for each module, published on docs.mondarth.com at its release, and the developer guide, on GitHub Pages.
 - **Foundry's package listing** needs an entry for the second module, with a release token of its own.
 - **Development servers** have to be made again once, as the folders that they show to Foundry move.
 
@@ -438,8 +438,7 @@ What follows from it:
 Each is a pull request of its own:
 
 1. **The experiments.** **Done**, see [](#ed-tried).
-2. **The workspace**, laid out as in EMMA, with releases for each package. Only files move. **Done**, but for two parts: `packages/api` comes with the module for dnd5e, and the user guide still shares a set with the
-   developer guide.
+2. **The workspace**, laid out as in EMMA, with releases for each package. Only files move. **Done**, but for `packages/api`, which comes with the module for dnd5e.
 3. **The module for dnd5e**, as a package that registers through the API. Nothing looks different, but a GM then installs *Mondarth Visualizer (D&D 5e)*, which brings Visualizer. This needs several pull requests, as 28 files refer to 5e
    directly. It is not shipped as a module of its own until the last of them.
 4. **One form for changes, and blocks in force.** The three homebrew sets are converted. Nothing looks different.

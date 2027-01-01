@@ -1,7 +1,7 @@
 {
-  "product": "mondarth-visualizer",
-  "set": "guide",
-  "title": "Mondarth Visualizer",
+  "product": "visualizer",
+  "set": "developer",
+  "title": "Mondarth Visualizer developer guide",
   "audience": "internal",
   "author": "Ulenar of Mondarth",
   "source": "https://github.com/Mondarth/visualizer",

@@ -1,5 +1,4 @@
-# Mondarth Visualizer
+# Mondarth Visualizer developer guide
 
-A graphical way to view and edit DnD 5e actions
-
-See [](usage.md) for how to install and use it, and the pages for developers for how to work on it.
+How Mondarth Visualizer is built, and how to work on it. The guide for those who use it is published on docs.mondarth.com:
+[Mondarth Visualizer](https://docs.mondarth.com/visualizer/module/latest/).

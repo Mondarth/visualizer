@@ -11,12 +11,12 @@ The Node.js version is in `.nvmrc`, and the pnpm version is pinned by `packageMa
 
 The repository is a workspace of packages:
 
-| Folder                | Holds                                                                    |
-| --------------------- | ------------------------------------------------------------------------ |
-| `packages/visualizer` | The module: its manifest, source, tests, and the scripts that package it |
-| `packages/release`    | What lets semantic-release release each package by itself                |
-| `docs`                | The documentation                                                        |
-| The root              | Tools and settings that all packages share                               |
+| Folder                | Holds                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `packages/visualizer` | The module: its manifest, source, tests, user guide, and the scripts that package it |
+| `packages/release`    | What lets semantic-release release each package by itself                            |
+| `docs`                | The developer guide                                                                  |
+| The root              | Tools and settings that all packages share                                           |
 
 Run the commands in the root. `pnpm build`, `pnpm test` and the like then run in each package that has them. To run one in a single package, name it, such as `pnpm --filter @mondarth/visualizer test`.
 
@@ -33,14 +33,15 @@ set up the GitHub repository for them.
 
 ## Checks
 
-| Command                  | What it does                                                           |
-| ------------------------ | ---------------------------------------------------------------------- |
-| `pnpm typecheck`         | Type-checks the module, the tooling scripts and the unit tests         |
-| `pnpm run eslint`        | Lints the whole repository (Prettier formatting is reported by ESLint) |
-| `pnpm test`              | Runs the unit tests                                                    |
-| `pnpm run test:coverage` | Runs the unit tests and enforces the coverage thresholds               |
-| `pnpm build`             | Builds the bundle and type declarations into its `dist/`               |
-| `pnpm docs:guide:build`  | Builds the documentation, in Docker                                    |
+| Command                     | What it does                                                           |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `pnpm typecheck`            | Type-checks the module, the tooling scripts and the unit tests         |
+| `pnpm run eslint`           | Lints the whole repository (Prettier formatting is reported by ESLint) |
+| `pnpm test`                 | Runs the unit tests                                                    |
+| `pnpm run test:coverage`    | Runs the unit tests and enforces the coverage thresholds               |
+| `pnpm build`                | Builds the bundle and type declarations into its `dist/`               |
+| `pnpm docs:module:build`    | Builds the user guide, in Docker                                       |
+| `pnpm docs:developer:build` | Builds the developer guide, in Docker                                  |
 
 Every bug fix needs a regression test: write the failing test first, then the fix.
 
@@ -110,7 +111,7 @@ to `main` and merge it, with a merge commit, once **CI passed** and **E2E passed
    creates `releases/module-v<version>.zip`, both in `packages/visualizer`.
 4. The module's `CHANGELOG.md` and `module.json` are committed back to `main` as `chore(release): <version>`, the
    commit is tagged, and a GitHub release is published with the zip and `module.json` attached.
-5. The documentation is rebuilt and deployed, and `dev` is fast-forwarded to the release commit (or, if `dev` has moved
+5. The user guide is published on docs.mondarth.com for that version, and `dev` is fast-forwarded to the release commit (or, if `dev` has moved
    on, a pull request from `main` to `dev` is opened; merge it with a merge commit).
 
 The workflow pushes to the protected branches as a GitHub App, whose credentials are the `RELEASE_APP_CLIENT_ID`

@@ -46,16 +46,17 @@ Under *Settings → Secrets and variables → Actions → Secrets*:
 | `FOUNDRY_LICENSE_KEY`   | E2E     | A Foundry VTT licence key for the test server                                     |
 | `FOUNDRY_ADMIN_KEY`     | E2E     | Any password; the tests use it to administer the test server                      |
 | `FOUNDRY_PACKAGE_RELEASE_TOKEN` | Release | Optional. Publishes each release to Foundry VTT's package listing (step 9) |
+| `MONDARTH_DOCS_KEY_VISUALIZER_MODULE` | Release | The upload key for `visualizer/module` on docs.mondarth.com. Publishes the user guide |
 | `CODECOV_TOKEN`         | Dev CI  | Optional. Uploads coverage to [Codecov](https://about.codecov.io) (step 8)        |
 
 Pull requests from forks cannot read secrets, so the end-to-end tests are skipped for them.
 
 ## 4. Enable GitHub Pages and code security
 
-- *Settings → Pages → Build and deployment → Source*: **GitHub Actions**. The documentation is deployed straight from
-  the workflow; there is no `gh-pages` branch. Once `dev` is the default branch (step 5), check that *Settings →
+- *Settings → Pages → Build and deployment → Source*: **GitHub Actions**. The developer guide is deployed straight from
+  its workflow; there is no `gh-pages` branch. Once `dev` is the default branch (step 5), check that *Settings →
   Environments → github-pages → Deployment branches and tags* allows `main`: GitHub allows only the default branch at
-  first. `pnpm docs:guide:check` checks both.
+  first. `pnpm docs:developer:check` checks both.
 - *Settings → Advanced Security* (*Code security* on some accounts):
   - **Dependency graph**: on. The *Dependency review* workflow fails without it.
   - **Dependabot alerts** and **Dependabot security updates**: on.

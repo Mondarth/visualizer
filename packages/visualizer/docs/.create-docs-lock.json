@@ -1,0 +1,19 @@
+{
+  "version": "1.2.0",
+  "layout": {
+    "name": "module",
+    "tagPrefix": "v",
+    "branch": "main",
+    "publish": "workflow"
+  },
+  "files": {
+    "packages/visualizer/docs/.gitignore": "abb9ae1090ec63098c8b2a3fe3c45f3b991c4b36e45dc82ecdcd88232a7fb6b7",
+    "packages/visualizer/docs/compose.yaml": "1e53fe9ad6411daccb7348ad806471ddc821f58289cbcd88f19903baa4fc9040",
+    ".github/workflows/docs-visualizer-module.yml": "2581a6f5ce2d044bf50902dbd5800a4cc1ad469cbf93d49a96ef640c1bb5bf9c"
+  },
+  "scripts": {
+    "docs:module:build": "pnpm run --if-present docs:module:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f packages/visualizer/docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html",
+    "docs:module:dev": "pnpm run --if-present docs:module:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f packages/visualizer/docs/compose.yaml run --rm --service-ports docs mondarth-docs livehtml",
+    "docs:module:check": "create-docs check --dir packages/visualizer/docs"
+  }
+}
