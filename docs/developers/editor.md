@@ -55,6 +55,31 @@ About a third of the code is about 5e or modules for it (5,300 of 16,400 lines),
 **The API comes earlier than planned.** It starts with what the game system module needs: to register its sets, its adapter and its readers of other modules. It has a version, and is marked as *not yet stable* until an
 extension and the small test system use it too.
 
+### How modules are loaded
+
+Nothing depends on the order in which modules start. Visualizer says when it is ready, a module then registers, and says when it is ready itself:
+
+```{mermaid}
+sequenceDiagram
+  participant V as Visualizer
+  participant M as Game system or extension module
+  M->>M: as its code loads: listens for Visualizer's hook
+  V->>M: hook mondarth-visualizer.ready, with the API
+  M->>V: registers its sets, adapter and readers
+  Note over M: prepares whatever else it needs
+  M->>V: hook mondarth-visualizer.moduleReady, with its ID
+  V->>V: checks and loads it as a whole, then works everything out again
+```
+
+- **Visualizer signals during Foundry's `setup`.** By then the code of every module has loaded and `init` is over for all of them, so each has had the chance to listen. Without Visualizer, the signal never
+  comes, and the module does nothing.
+- **Whoever comes too late can ask.** The API is also on Visualizer's own module entry from then on, for a module or macro that only starts to listen afterwards.
+- **Nothing registered is used before the module's own hook.** A module can take its time, to read a compendium for example.
+- **The module's hook also loads it again.** What the module registered before is replaced as a whole, so nothing of it stays behind, and its old listeners are removed.
+- **All or nothing.** If a module's registration has errors, what was loaded before stays, and the GM is told what is wrong.
+- **An extension waits for what it extends.** Until then, and if that never comes, the Change Sets window says what it is waiting for.
+- **Turns in progress are worked out again** from the chat cards and what was recorded, as after a change to the sets that are on.
+
 (ed-system)=
 
 ## The game system as a set
@@ -236,12 +261,20 @@ The present window, with more in it:
 │     ☐ Disengage ends after the first move…  [Copy]        │
 │     ☐ Gritty casting         2 problems   [Edit] [⋮]      │
 │                                                           │
-│ Game system: D&D 2024, version 3          [View] [Copy]   │
+│ Extensions, from active modules                           │
+│     ☑ More Masteries, version 2           [View] [Copy]   │
+│       • 4 rules, 1 budget                                 │
+│     ☐ Sea Travel, version 1               [View] [Copy]   │
+│                                                           │
+│ Game system                                               │
+│       D&D 2024, version 3                 [View] [Copy]   │
 └───────────────────────────────────────────────────────────┘
 ```
 
 - **The order is shown where it matters**: only sets that are on have one. They can be dragged, or moved with the buttons.
-- **The game system stands at the bottom.** *View* opens it in the same editor, without the buttons to change it.
+- **The list reads from the top**: a GM's own sets decide first, then extensions, then the game system. Sets that are off stand between them, out of the way.
+- **Extensions** can be turned off, but not edited. They are on from the start, and their order only matters if two change the same thing. Then they can be moved as well.
+- **The game system stands at the bottom**, without a box to tick, as there is always one. *View* opens it or an extension in the same editor, without the buttons to change it.
 - **A change that has no effect says so**, and names the set that decided instead.
 
 ### Editing a set
@@ -328,7 +361,7 @@ In a separate test world, as each of these could change the design:
 2. **A journal page whose sheet is a Svelte component**, both by itself and inside the journal's window.
 3. **Import a page from a compendium**, and find its original again.
 4. **A second module** whose compendium holds pages of Visualizer's type, built from files. What becomes of them without Visualizer?
-5. **In what order the two modules start**, so that everything is registered before Visualizer needs it.
+5. **Loading as described above**, with the two modules starting in either order, one that says late that it is ready, and one that is loaded again in the middle of a turn.
 6. **What a player's client receives** of a page that the player may not see. The editor should not promise a secrecy that Foundry does not give.
 
 ## Order of work
