@@ -1,5 +1,4 @@
 import type { Expression, Operand, Provenance, Ruleset } from './definition';
-import { rules2024 } from './definitions/rules-2024';
 import type { EvaluationContext } from './evaluate';
 import { evaluate, readOperand } from './evaluate';
 import { expressionProperties } from './validate';
@@ -212,10 +211,16 @@ export function registerRules(ruleset: Ruleset, rules: readonly Rule[]): void {
 }
 
 /**
+ * Forget the rules of a game system.
+ * @param ruleset - The ID of its vocabulary
+ */
+export function forgetRules(ruleset: Ruleset): void {
+  known.delete(ruleset);
+}
+
+/**
  * Find the rules of a game system.
  * @param ruleset - The ID of its vocabulary
  * @returns The rules, none if nobody described them
  */
 export const rulesOf = (ruleset: Ruleset): readonly Rule[] => known.get(ruleset) ?? [];
-
-registerRules('2024', rules2024);

@@ -1,3 +1,4 @@
+import { currentSystem } from '@module/api/systems';
 import { mount } from 'svelte';
 
 import HouseRules from '@component/HouseRules.svelte';
@@ -27,9 +28,9 @@ export class HouseRulesApp extends SvelteApp {
   }
 }
 
-/** Add the window to the module's settings, for GMs. To be called once, during `init`. */
+/** Add the window to the module's settings, for GMs. To be called once a game system is loaded. */
 export function registerHouseRulesMenu(): void {
-  if (game.system.id !== 'dnd5e') return;
+  if (!currentSystem()) return;
   game.settings.registerMenu(MODULE_ID, 'houseRulesMenu', {
     name: `${LANG}.HouseRules.Title`,
     label: `${LANG}.HouseRules.Open`,

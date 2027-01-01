@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { CombatMoment, Observation } from '@module/model/runtime';
 
@@ -13,8 +14,9 @@ export type Announce = (announcement: Announcement) => void;
  */
 export interface PlaySource {
   /** The package whose signals it reads. */
-  id: 'foundry' | 'dnd5e' | 'midi-qol';
-  start: (announce: Announce) => void;
+  id: string;
+  /** Begin. Whatever it listens to has to go through `listen`, so that it can be stopped. */
+  start: (announce: Announce, listen: Listen) => void;
 }
 
 /** What is read of a combat. */
@@ -31,15 +33,20 @@ export function momentOf(combat: CombatTurns | null | undefined): CombatMoment |
 }
 
 /**
- * Start naming what happens in play. To be called once, when the game is ready.
+ * Start naming what happens in play.
  * @param sources - Recognize what happens
  * @param heard - Told of everything, in the order it reached this client
+ * @param listen - Listens to Foundry's hooks
  */
-export function startCatalogue(sources: readonly PlaySource[], heard: (observation: Observation) => void): void {
+export function startCatalogue(
+  sources: readonly PlaySource[],
+  heard: (observation: Observation) => void,
+  listen: Listen,
+): void {
   for (const { id, start } of sources) {
     start(({ ref, ...announcement }) => {
       const moment = announcement.moment ?? momentOf(game.combat);
       heard({ ...announcement, provenance: { origin: id, ref }, ...(moment && { moment }) });
-    });
+    }, listen);
   }
 }

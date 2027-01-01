@@ -16,6 +16,7 @@ project:
     - file: "developers/building-blocks.md"
     - file: "developers/editor.md"
     - file: "developers/schemas.md"
+    - file: "developers/api.md"
     - file: "developers/workflow.md"
     - file: "developers/github-setup.md"
     - file: "developers/documentation.md"

@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { Announce } from '@module/events/catalogue';
 import { incapacityOf } from './incapacity';
 import type { Dnd5eActor } from './types';
@@ -136,9 +137,10 @@ export function leavesReach(token: Token, path: readonly Step[]): boolean {
 /**
  * Announce that somebody leaves the reach of an enemy in its own turn. In another's turn, it is somebody else who moves it.
  * @param announce - Passes on what happened
+ * @param listen - Listens to Foundry's hooks
  */
-export function watchReach(announce: Announce): void {
-  Hooks.on('moveToken', (document, operation) => {
+export function watchReach(announce: Announce, listen: Listen): void {
+  listen('moveToken', (document, operation) => {
     const token = document as unknown as Token;
     const { id, chain, method, origin: from, passed } = operation as unknown as Movement;
     const { actor } = token;

@@ -11,9 +11,8 @@ interface MidiActions {
 /** Reports what midi-qol itself counts as spent. */
 export const midiSpendingSource: Source = {
   id: 'midi-qol',
-  isAvailable: () => game.modules.get('midi-qol')?.active ?? false,
-  start: sink => {
-    Hooks.on('updateActor', (actor, _changes, _options, userId) => {
+  start: (sink, listen) => {
+    listen('updateActor', (actor, _changes, _options, userId) => {
       if (userId !== game.userId || !game.combat?.started) return;
       const flags = actor.flags as { 'midi-qol'?: { actions?: MidiActions } };
       const actions = flags['midi-qol']?.actions;

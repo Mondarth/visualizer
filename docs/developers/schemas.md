@@ -434,7 +434,7 @@ shown.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `origin` | `rules`, `foundry`, `dnd5e`, `midi-qol`, `dae`, `cat`, `chris-premades`, `user` or `set` | Where it comes from. `rules` is the game system as published, and `set` a change set |
+| `origin` | `rules`, `user`, `set`, or the ID of a package | Where it comes from. `rules` is the game system as published, `set` a change set, and a package is for example `foundry`, `dnd5e` or `midi-qol` |
 | `ref` | text | A page, UUID, flag or macro there |
 
 ## Multiattack

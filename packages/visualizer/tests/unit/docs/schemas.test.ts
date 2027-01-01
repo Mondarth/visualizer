@@ -135,8 +135,9 @@ describe('the page about the schemas', () => {
     const missing = (ids: readonly string[]): string[] => ids.filter(id => !PAGE.includes(`\`${id}\``));
     expect(missing(dnd5e2024.questions.map(({ id }) => id))).toEqual([]);
     const globals = read('src/types/global.d.ts');
-    const settings = [...globals.matchAll(/'mondarth-visualizer\.(\w+)'/g)].map(([, id = '']) => id);
-    const flags = [...globals.matchAll(/'mondarth-visualizer': \{([^}]*)\}/g)].flatMap(([, inner = '']) =>
+    const within = (name: string): string => globals.split(`interface ${name} {`)[1]?.split('\n  }\n')[0] ?? '';
+    const settings = [...within('SettingConfig').matchAll(/'mondarth-visualizer\.(\w+)'/g)].map(([, id = '']) => id);
+    const flags = [...within('FlagConfig').matchAll(/'mondarth-visualizer': \{([^}]*)\}/g)].flatMap(([, inner = '']) =>
       [...inner.matchAll(/(\w+)\?:/g)].map(([, id = '']) => id),
     );
     expect(settings.length).toBeGreaterThan(5);

@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { Announce } from '@module/events/catalogue';
 import type { Dnd5eMessage } from './types';
 
@@ -25,8 +26,9 @@ export function isDisengage(message: Dnd5eMessage): boolean {
 /**
  * Announce that somebody disengages: by something used, or by the effect for it, which a GM can apply by hand.
  * @param announce - Passes on what happened
+ * @param listen - Listens to Foundry's hooks
  */
-export function watchDisengage(announce: Announce): void {
+export function watchDisengage(announce: Announce, listen: Listen): void {
   const tell = (subject: string, ref: string, card?: string): void => {
     const event = 'disengage';
     announce({
@@ -39,12 +41,12 @@ export function watchDisengage(announce: Announce): void {
       ...(card !== undefined && { card }),
     });
   };
-  Hooks.on('createChatMessage', document => {
+  listen('createChatMessage', document => {
     const message = document as unknown as Dnd5eMessage;
     const subject = message.type === 'usage' && isDisengage(message) && message.getAssociatedActor()?.uuid;
     if (subject) tell(subject, message.uuid, message.id);
   });
-  Hooks.on('createActiveEffect', document => {
+  listen('createActiveEffect', document => {
     const { name, img, active, parent, uuid } = document as unknown as {
       name: string;
       img?: string | null;

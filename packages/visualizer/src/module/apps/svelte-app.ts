@@ -36,3 +36,9 @@ export abstract class SvelteApp extends foundry.applications.api.ApplicationV2 {
     this.#mounted = undefined;
   }
 }
+
+/** Render all of these windows that are open again, and the combat tracker with the button for one, as what they show has changed. */
+export function renderAgain(): void {
+  for (const app of foundry.applications.instances.values()) if (app instanceof SvelteApp) void app.render();
+  void ui.combat?.render();
+}

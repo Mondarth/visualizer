@@ -4,6 +4,7 @@ import { leavesReach, reachOf, watchReach } from '@module/dnd5e/reach';
 import type { Step } from '@module/dnd5e/reach';
 import type { Announcement } from '@module/events/catalogue';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { listen } from '../../mocks/game-system';
 import { createActor } from '../../mocks/live';
 
 type Token = Parameters<typeof leavesReach>[0];
@@ -131,7 +132,7 @@ describe('leaving a reach', () => {
     const turn = { started: true, combatant: { actor: { uuid: 'Actor.hero' } }, ...combat };
     Object.assign(game, { combat: combat && turn });
     const heard: Announcement[] = [];
-    watchReach(announcement => heard.push(announcement));
+    watchReach(announcement => heard.push(announcement), listen);
     hooks.run('moveToken', token, operation);
     return heard;
   };

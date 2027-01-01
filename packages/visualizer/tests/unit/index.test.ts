@@ -12,7 +12,10 @@ async function loadModule(options: FoundryMockOptions = {}) {
   const mocks = installFoundryMocks(options);
   vi.resetModules();
   await import('../../src/index');
-  return mocks;
+  const begin = (): void => {
+    for (const hook of ['init', 'setup', 'ready'] as const) mocks.hooks.run(hook);
+  };
+  return { ...mocks, begin };
 }
 
 describe('module entry point', () => {
@@ -23,8 +26,8 @@ describe('module entry point', () => {
   test('does nothing until Foundry fires init', async () => {
     const { hooks } = await loadModule();
 
-    expect(hooks.once.mock.calls.map(([name]) => name)).toEqual(['init', 'ready']);
-    expect(hooks.on).toHaveBeenCalledTimes(2);
+    expect(hooks.once.mock.calls.map(([name]) => name)).toEqual(['init', 'setup', 'init', 'mondarth-visualizer.ready']);
+    expect(hooks.on).toHaveBeenCalledTimes(4);
     expect(console.info).not.toHaveBeenCalled();
   });
 
@@ -47,26 +50,54 @@ describe('module entry point', () => {
 
   test('follows play once Foundry is ready, in dnd5e only', async () => {
     const elsewhere = await loadModule({ system: 'pf2e' });
-    elsewhere.hooks.run('init');
-    elsewhere.hooks.run('ready');
+    elsewhere.begin();
     expect(elsewhere.hooks.on.mock.calls.map(([name]) => name)).not.toContain('createChatMessage');
+    expect(elsewhere.game.settings.registerMenu).not.toHaveBeenCalled();
+    expect(console.info).toHaveBeenLastCalledWith('mondarth-visualizer |', 'No module describes pf2e.');
 
-    const { hooks } = await loadModule();
-    hooks.run('init');
-    hooks.run('ready');
+    const { hooks, begin } = await loadModule();
+    begin();
     expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
   });
 
   test('reports a former display option that cannot be carried over, and goes on', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { game, hooks } = await loadModule({ settings: { 'mondarth-visualizer.trackActivity': true } });
+    const { game, hooks, begin } = await loadModule({ settings: { 'mondarth-visualizer.trackActivity': true } });
     game.settings.set.mockRejectedValue(new Error('Not saved'));
-    hooks.run('init');
-    hooks.run('ready');
+    begin();
     await vi.waitFor(() => {
       expect(error).toHaveBeenCalledOnce();
     });
     expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
+  });
+
+  test('loads a game system again without listening twice, and renders what is open again', async () => {
+    const { hooks, begin } = await loadModule();
+    begin();
+    const count = (name: string): number =>
+      hooks.on.mock.calls.filter(([hook]) => hook === name).length -
+      hooks.off.mock.calls.filter(([hook]) => hook === name).length;
+    const before = count('createChatMessage');
+    const { SvelteApp } = await import('@module/apps/svelte-app');
+    class Open extends SvelteApp {
+      prepareContent = vi.fn();
+      override render = vi.fn();
+    }
+    const [open, other, tracker] = [new Open(), { render: vi.fn() }, { render: vi.fn() }];
+    const instances = new Map<string, object>([
+      ['open', open],
+      ['other', other],
+    ]);
+    vi.stubGlobal('foundry', { ...foundry, applications: { ...foundry.applications, instances } });
+    Object.assign(ui, { combat: tracker });
+
+    hooks.run('mondarth-visualizer.moduleReady', 'mondarth-visualizer-dnd5e');
+
+    expect(before).toBeGreaterThan(0);
+    expect(count('createChatMessage')).toBe(before);
+    expect(open.render).toHaveBeenCalledOnce();
+    expect(tracker.render).toHaveBeenCalledOnce();
+    expect(other.render).not.toHaveBeenCalled();
   });
 
   test('compares damage with what was expected, for a GM only', async () => {
@@ -74,10 +105,9 @@ describe('module entry point', () => {
     vi.stubGlobal('fromUuidSync', () => null);
     vi.stubGlobal('foundry', { ...foundry, applications: { ...foundry.applications, instances: new Map() } });
     for (const isGM of [true, false]) {
-      const { hooks } = await loadModule({ isGM });
+      const { hooks, begin } = await loadModule({ isGM });
       CONFIG.debug.hooks = true;
-      hooks.run('init');
-      hooks.run('ready');
+      begin();
       const note = { message: 'ChatMessage.roll', card: 'card', amount: 7 };
       hooks.run('updateActor', { uuid: 'Actor.bear' }, {}, { 'mondarth-visualizer': note }, 'gm');
     }
@@ -88,10 +118,9 @@ describe('module entry point', () => {
 
   test('writes what happens to the console while hooks are being debugged', async () => {
     const debug = vi.spyOn(console, 'debug').mockImplementation(() => undefined);
-    const { hooks } = await loadModule();
+    const { hooks, begin } = await loadModule();
     CONFIG.debug.hooks = true;
-    hooks.run('init');
-    hooks.run('ready');
+    begin();
 
     hooks.run('dnd5e.damageActor', { uuid: 'Actor.bear' }, { hp: -7, temp: 0, total: -7 }, {}, 'gm');
 

@@ -7,6 +7,7 @@ import { Differences, KEPT_CASES, registerKeptCases, reportOf } from '@module/co
 import type { Observation } from '@module/model/runtime';
 import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { listen } from '../../mocks/game-system';
 
 const NONE = { types: [], bypasses: [] };
 const CARE = { asks: true, endsOnFailure: false, endsOnDrop: false, clears: true };
@@ -100,10 +101,13 @@ test('a card that is cleared for another attack says nothing of the one before',
     modifierBypasses: [],
   };
   const comparisons = new Comparisons(
-    { defencesOf: () => defences, ruleOf: () => ({ kind: 'attack', onSave: 'none' }) },
-    () => judgement,
+    () => ({
+      ...CONCENTRATION,
+      defencesOf: () => defences,
+      ruleOf: () => ({ kind: 'attack', onSave: 'none' }),
+      judge: () => judgement,
+    }),
     uuid => uuid,
-    CONCENTRATION,
   );
   const hear = (event: Observation['event'], data: object, subject = 'Actor.merric'): void => {
     const targets = subject === 'Actor.merric' ? ['Actor.bear'] : [];
@@ -116,7 +120,7 @@ test('a card that is cleared for another attack says nothing of the one before',
   hear('damage.applied', { amount: 5, message: 'ChatMessage.card' }, 'Actor.bear');
   expect(comparisons.of('card').map(({ result }) => result)).toEqual(['expected', 'explained']);
 
-  comparisons.start();
+  comparisons.start(listen);
   judgement = { applied: false, finished: false, targets: {} };
   (Hooks as unknown as ReturnType<typeof installFoundryMocks>['hooks']).run('updateChatMessage', { id: 'card' });
   expect(comparisons.of('card').map(({ result }) => result)).toEqual(['expected', 'explained']);
@@ -126,7 +130,8 @@ test('two attacks from one card at the same moment are two cases', () => {
   installFoundryMocks();
   vi.useFakeTimers();
   const comparisons = new Comparisons(
-    {
+    () => ({
+      ...CONCENTRATION,
       defencesOf: () => ({
         ac: 11,
         immunity: NONE,
@@ -136,10 +141,8 @@ test('two attacks from one card at the same moment are two cases', () => {
         modifierBypasses: [],
       }),
       ruleOf: () => ({ kind: 'attack', onSave: 'none' }),
-    },
-    () => undefined,
+    }),
     uuid => uuid,
-    CONCENTRATION,
   );
   const common = { subject: 'Actor.merric', targets: ['Actor.bear'], card: 'card', certainty: 'recorded' as const };
   const provenance = { origin: 'dnd5e' as const, ref: 'ChatMessage.roll' };
@@ -156,10 +159,8 @@ test('Concentration is listed among the others by time, and a report names nobod
   installFoundryMocks();
   vi.useFakeTimers();
   const comparisons = new Comparisons(
-    { defencesOf: () => undefined, ruleOf: () => undefined },
-    () => undefined,
+    () => ({ ...CONCENTRATION, defencesOf: () => undefined, ruleOf: () => undefined }),
     uuid => uuid,
-    CONCENTRATION,
   );
   const hear = (event: Observation['event'], data: Record<string, unknown>): void => {
     const provenance = { origin: 'foundry' as const, ref: 'deleteActiveEffect' };

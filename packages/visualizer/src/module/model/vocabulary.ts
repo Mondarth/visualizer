@@ -1,5 +1,4 @@
 import type { Operand } from './definition';
-import { dnd5e2014, dnd5e2024 } from './definitions/vocabulary-5e';
 
 /*
  * What a game system has names for. Charts, and the rules and formulas to come, refer to these by ID, so that nothing else
@@ -108,7 +107,7 @@ export interface Vocabulary {
   health?: string;
 }
 
-const known = new Map<string, Vocabulary>([dnd5e2024, dnd5e2014].map(vocabulary => [vocabulary.id, vocabulary]));
+const known = new Map<string, Vocabulary>();
 
 /**
  * Make a vocabulary known.
@@ -119,6 +118,14 @@ export function registerVocabulary(vocabulary: Vocabulary): void {
   const problems = checkVocabulary(vocabulary);
   if (problems.length > 0) throw new Error(`Vocabulary ${vocabulary.id}: ${problems.join('; ')}`);
   known.set(vocabulary.id, vocabulary);
+}
+
+/**
+ * Forget a vocabulary.
+ * @param id - Its ID
+ */
+export function forgetVocabulary(id: string): void {
+  known.delete(id);
 }
 
 /**

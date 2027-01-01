@@ -1,4 +1,5 @@
 import { canView } from '@module/access/access';
+import { currentSystem } from '@module/api/systems';
 import { asDnd5eItem } from '@module/dnd5e/types';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { MODULE_ID } from '@module/lib/constants';
@@ -81,7 +82,7 @@ export function registerTurnsButton(live: LiveTurns, preferences: PreferenceStor
   Hooks.on('renderCombatTracker', (_app, element) => {
     const action = `${MODULE_ID}.showTurns`;
     const header = element.querySelector('.combat-tracker-header');
-    if (game.system.id !== 'dnd5e' || !header || header.querySelector(`[data-action="${action}"]`)) return;
+    if (!currentSystem() || !header || header.querySelector(`[data-action="${action}"]`)) return;
 
     const button = document.createElement('button');
     const label = localize(`${LANG}.Live.Open`);

@@ -1,10 +1,13 @@
 import { createSubscriber } from 'svelte/reactivity';
 
+import type { ComparisonReaders } from '@module/api/game-system';
+import type { Listen } from '@module/api/listeners';
 import { log } from '@module/lib/logger';
 import type { Observation } from '@module/model/runtime';
 import type { Finding, Judgement } from './compare';
 import { compare } from './compare';
-import type { ConcentrationCase, ConcentrationNotes } from './concentrations';
+import type { Care } from './concentration';
+import type { ConcentrationCase } from './concentrations';
 import { Concentrations } from './concentrations';
 import type { Evidence, Notes } from './evidence';
 import { cardFor, gather } from './evidence';
@@ -39,6 +42,9 @@ interface Noted {
   names: Record<string, string>;
 }
 
+/** Without anything that says so, nobody sees to Concentration. */
+const UNATTENDED: Care = { asks: false, endsOnFailure: false, endsOnDrop: false, clears: false };
+
 /** How many events are kept in case they turn out to belong to something that does damage. */
 const RECENT = 200;
 
@@ -47,8 +53,8 @@ const RECENT = 200;
  * only, and nothing of it leaves the GM's client.
  */
 export class Comparisons {
+  readonly #readers: () => ComparisonReaders | undefined;
   readonly #notes: Notes;
-  readonly #judge: (card: string) => Judgement | undefined;
   readonly #nameOf: (uuid: string) => string;
   readonly #concentrations: Concentrations;
   #evidence: readonly Evidence[] = [];
@@ -63,32 +69,34 @@ export class Comparisons {
 
   /**
    * Create the comparisons.
-   * @param notes - Reads how things are at the moment
-   * @param judge - Reads what a module that automates play decided about a card
+   * @param readers - Finds what reads how things are at the moment, if anything does
    * @param nameOf - Names a document, by its UUID
-   * @param concentration - What following Concentration takes besides
    */
-  constructor(
-    notes: Notes,
-    judge: (card: string) => Judgement | undefined,
-    nameOf: (uuid: string) => string,
-    concentration: Pick<ConcentrationNotes, 'careOf' | 'remnantsOf'>,
-  ) {
-    this.#notes = notes;
-    this.#judge = judge;
+  constructor(readers: () => ComparisonReaders | undefined, nameOf: (uuid: string) => string) {
+    this.#readers = readers;
+    this.#notes = {
+      defencesOf: actor => readers()?.defencesOf(actor),
+      ruleOf: activity => readers()?.ruleOf(activity),
+    };
     this.#nameOf = nameOf;
-    const canResist = (actor: string): boolean => notes.defencesOf(actor)?.legendaryResistance === true;
-    this.#concentrations = new Concentrations({ ...concentration, nameOf, canResist }, () => {
+    const concentration = {
+      careOf: () => readers()?.careOf() ?? UNATTENDED,
+      remnantsOf: (effects: readonly string[]) => readers()?.remnantsOf(effects) ?? [],
+      canResist: (actor: string) => readers()?.defencesOf(actor)?.legendaryResistance === true,
+      nameOf,
+    };
+    this.#concentrations = new Concentrations(concentration, () => {
       this.#tell();
     });
   }
 
   /**
-   * Begin to notice what is decided about a card later. To be called once, when the game is ready, and after the events are
-   * listened to: an update that brings another attack has to be known as such first.
+   * Begin to notice what is decided about a card later. To be called after the events are listened to: an update that brings
+   * another attack has to be known as such first.
+   * @param listen - Listens to Foundry's hooks
    */
-  start(): void {
-    Hooks.on('updateChatMessage', ({ id }) => {
+  start(listen: Listen): void {
+    listen('updateChatMessage', ({ id }) => {
       if (id && this.#evidence.some(({ card }) => card === id)) this.#review(id);
     });
   }
@@ -155,7 +163,7 @@ export class Comparisons {
     // The others have the target as their subject.
     const use = events.find(({ event }) => !['roll.save', 'damage.applied', 'effect.applied'].includes(event));
     const item = events.map(({ data }) => data['item']).find(uuid => typeof uuid === 'string');
-    const judgement = this.#judge(card);
+    const judgement = this.#readers()?.judge?.(card);
     const targets = Object.keys({ ...evidence.targets, ...judgement?.targets });
     const names = Object.fromEntries(targets.map(uuid => [uuid, this.#nameOf(uuid)]));
     // The card is cleared before another attack is made from it, which says nothing of this one.

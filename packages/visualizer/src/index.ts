@@ -1,27 +1,21 @@
-import { Comparisons } from '@module/compare/comparisons';
-import { Differences, registerKeptCases } from '@module/compare/differences';
-import { registerHouseRules } from '@module/house-rules/settings';
-import { nameOfDocument } from '@module/lib/names';
+import { openApi } from '@module/api/api';
+import { currentSystem } from '@module/api/systems';
 import { registerHouseRulesMenu } from '@module/apps/house-rules-app';
 import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entries';
-import { remnantsOf } from '@module/dnd5e/concentration';
-import { defencesOf, ruleOf } from '@module/dnd5e/defences';
-import { castings, registerHoldCasting, startHoldingCasting } from '@module/dnd5e/hold-casting';
-import { availablePlaySources } from '@module/events/sources';
+import { renderAgain } from '@module/apps/svelte-app';
+import { Comparisons } from '@module/compare/comparisons';
+import { Differences, registerKeptCases } from '@module/compare/differences';
+import { registerDnd5e } from '@module/dnd5e/register';
+import { registerHouseRules } from '@module/house-rules/settings';
 import { log } from '@module/lib/logger';
+import { nameOfDocument } from '@module/lib/names';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
 import { carryOverPreferences, registerPreferences } from '@module/live/preferences';
-import { availableSources } from '@module/live/sources';
 import { startLive } from '@module/live/start';
-import { careOf } from '@module/midi-qol/concentration';
-import { midiJudgement } from '@module/midi-qol/judgement';
 import { registerOutsideRules } from '@module/outside/settings';
 
-const comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument, {
-  careOf,
-  remnantsOf,
-});
+const comparisons = new Comparisons(() => currentSystem()?.comparison, nameOfDocument);
 const differences = new Differences(comparisons);
 
 Hooks.once('init', () => {
@@ -29,25 +23,39 @@ Hooks.once('init', () => {
   registerRecords();
   registerOutsideRules();
   registerHouseRules();
-  registerHouseRulesMenu();
-  registerHoldCasting();
   registerKeptCases();
   registerMenuEntries();
   registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences(), differences);
 });
 
-Hooks.once('ready', () => {
-  if (game.system.id !== 'dnd5e') return;
-  carryOverPreferences().catch((error: unknown) => {
-    log.error('The former display options could not be carried over.', error);
+Hooks.once('setup', () => {
+  let follow: ReturnType<typeof startLive> | undefined;
+  const begin = (): void => {
+    const system = currentSystem();
+    if (!system) return;
+    registerHouseRulesMenu();
+    follow ??= startLive({ channel: gmChannel, store: foundryStore, comparisons });
+    follow(system);
+  };
+  let isReady = false;
+  openApi(() => {
+    // Until then there is nothing to follow.
+    if (!isReady) return;
+    begin();
+    renderAgain();
   });
-  startLive({
-    channel: gmChannel,
-    store: foundryStore,
-    sources: availableSources(),
-    events: availablePlaySources(),
-    castings,
-    comparisons,
+
+  Hooks.once('ready', () => {
+    isReady = true;
+    if (!currentSystem()) {
+      log.info(`No module describes ${game.system.id}.`);
+      return;
+    }
+    carryOverPreferences().catch((error: unknown) => {
+      log.error('The former display options could not be carried over.', error);
+    });
+    begin();
   });
-  startHoldingCasting();
 });
+
+registerDnd5e();

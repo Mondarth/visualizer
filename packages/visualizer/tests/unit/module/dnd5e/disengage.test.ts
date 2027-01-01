@@ -3,12 +3,13 @@ import { expect, test } from 'vitest';
 import { watchDisengage } from '@module/dnd5e/disengage';
 import type { Announcement } from '@module/events/catalogue';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { listen } from '../../mocks/game-system';
 import { createMessage } from '../../mocks/live';
 
 const hear = (hook: 'createChatMessage' | 'createActiveEffect', document: object): Announcement[] => {
   const { hooks } = installFoundryMocks();
   const heard: Announcement[] = [];
-  watchDisengage(announcement => heard.push(announcement));
+  watchDisengage(announcement => heard.push(announcement), listen);
   hooks.run(hook, document);
   return heard;
 };

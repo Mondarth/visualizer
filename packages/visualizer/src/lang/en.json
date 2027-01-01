@@ -1,6 +1,9 @@
 {
   "MONDARTH-VISUALIZER": {
     "Title": "Mondarth Visualizer",
+    "Api": {
+      "LoadFailed": "{module} could not be loaded, as something is wrong with what it describes. The console says what."
+    },
     "Diagram": {
       "Show": "Show State Diagram",
       "Title": "State Diagram: {name}",

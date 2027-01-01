@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { CombatMoment } from '@module/model/runtime';
 import type { Announce, CombatTurns, PlaySource } from './catalogue';
 import { momentOf } from './catalogue';
@@ -55,8 +56,9 @@ function isEarlier(now: CombatMoment, before: CombatMoment, combat: CombatTurns)
  * Announce turns as they end and start. Foundry's `combatTurnChange` is not enough by itself: it comes late to the active
  * GM's client, and names the wrong turns if several pass quickly. So this compares with the last turn seen in the combat.
  * @param announce - Passes on what happened
+ * @param listen - Listens to Foundry's hooks
  */
-function watchTurns(announce: Announce): void {
+function watchTurns(announce: Announce, listen: Listen): void {
   const seen = new Map<string | null, SeenTurn | undefined>();
   game.combats?.forEach(combat => {
     seen.set(combat.id, turnOf(combat));
@@ -79,10 +81,10 @@ function watchTurns(announce: Announce): void {
     }
     tell('turn.start', now);
   };
-  Hooks.on('updateCombat', notice);
+  listen('updateCombat', notice);
   // Turns also change as a combatant is removed.
-  Hooks.on('combatTurnChange', notice);
-  Hooks.on('deleteCombat', combat => {
+  listen('combatTurnChange', notice);
+  listen('deleteCombat', combat => {
     seen.delete(combat.id);
   });
 }
@@ -90,8 +92,9 @@ function watchTurns(announce: Announce): void {
 /**
  * Announce effects on actors, and the conditions they bring.
  * @param announce - Passes on what happened
+ * @param listen - Listens to Foundry's hooks
  */
-function watchEffects(announce: Announce): void {
+function watchEffects(announce: Announce, listen: Listen): void {
   const tell = (
     event: 'effect.applied' | 'effect.removed' | 'duration.expired' | 'status.gained' | 'concentration.start',
     effect: Effect,
@@ -133,10 +136,10 @@ function watchEffects(announce: Announce): void {
     }
   };
 
-  Hooks.on('createActiveEffect', document => {
+  listen('createActiveEffect', document => {
     applied(document as unknown as Effect, 'createActiveEffect');
   });
-  Hooks.on('updateActiveEffect', (document, changed) => {
+  listen('updateActiveEffect', (document, changed) => {
     const effect = document as unknown as Effect;
     const { disabled, duration, system } = changed as EffectChange;
     if (duration?.expired) tell('duration.expired', effect, 'updateActiveEffect');
@@ -145,7 +148,7 @@ function watchEffects(announce: Announce): void {
     // An effect that is there already is not made again, but starts anew.
     else if (system?.origin?.message && effect.active) tell('effect.applied', effect, 'updateActiveEffect');
   });
-  Hooks.on('deleteActiveEffect', document => {
+  listen('deleteActiveEffect', document => {
     const effect = document as unknown as Effect;
     const { expired, remaining } = effect.duration;
     // Foundry can be set to delete what expires, instead of marking it first.
@@ -159,10 +162,10 @@ function watchEffects(announce: Announce): void {
 /** What Foundry itself shows: turns, movement and effects. */
 export const foundryEvents: PlaySource = {
   id: 'foundry',
-  start: announce => {
-    watchTurns(announce);
-    watchEffects(announce);
-    Hooks.on('moveToken', (token, movement) => {
+  start: (announce, listen) => {
+    watchTurns(announce, listen);
+    watchEffects(announce, listen);
+    listen('moveToken', (token, movement) => {
       const { distance } = movement.passed;
       const subject = token.actor?.uuid;
       if (!subject || !(distance > 0)) return;
