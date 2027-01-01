@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { Announce, PlaySource } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
@@ -111,13 +112,14 @@ const SETTLE = 50;
  * Announce that an activity goes on without an area, and whom its user chooses as targets. dnd5e keeps to itself that no area
  * was placed, so the client that used the activity marks its card, which reaches every client.
  * @param announce - Passes on what happened
+ * @param listen - Listens to Foundry's hooks
  */
-function watchTargeting(announce: Announce): void {
+function watchTargeting(announce: Announce, listen: Listen): void {
   /** The latest card of each user, by the user's ID. */
   const cards = new Map<string, Dnd5eMessage>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  Hooks.on('dnd5e.postUseActivity', (activity, _usage, { message, templates }) => {
+  listen('dnd5e.postUseActivity', (activity, _usage, { message, templates }) => {
     const { target } = activity as Dnd5eActivity;
     const isPlaced = (templates ?? []).some(Boolean);
     if (!target.prompt || !target.template.type || isPlaced || !(message instanceof ChatMessage)) return;
@@ -132,15 +134,15 @@ function watchTargeting(announce: Announce): void {
     const { uuid: ref } = message;
     announce({ event, subject, targets, card: cardOf(message), certainty: 'recorded', ref, data: {} });
   };
-  Hooks.on('updateChatMessage', (document, changed) => {
+  listen('updateChatMessage', (document, changed) => {
     const flags = changed.flags as Dnd5eMessage['flags'];
     if (flags?.[MODULE_ID]?.areaSkipped) tell('area.skipped', document as unknown as Dnd5eMessage, []);
   });
-  Hooks.on('createChatMessage', (document, _options, userId) => {
+  listen('createChatMessage', (document, _options, userId) => {
     const message = document as unknown as Dnd5eMessage;
     if (message.type === 'usage') cards.set(userId, message);
   });
-  Hooks.on('targetToken', user => {
+  listen('targetToken', user => {
     const { id } = user;
     if (!id) return;
     clearTimeout(timers.get(id));
@@ -158,8 +160,8 @@ function watchTargeting(announce: Announce): void {
 /** What dnd5e shows: activities, rolls and areas in documents, and damage in a hook that follows from one. */
 export const dnd5eEvents: PlaySource = {
   id: 'dnd5e',
-  start: announce => {
-    Hooks.on('createChatMessage', document => {
+  start: (announce, listen) => {
+    listen('createChatMessage', document => {
       const message = document as unknown as Dnd5eMessage;
       const event = SHOWN_BY[message.type];
       const subject = event && message.getAssociatedActor()?.uuid;
@@ -175,7 +177,7 @@ export const dnd5eEvents: PlaySource = {
         data: { ...activityData(message), ...rollData(message) },
       });
     });
-    watchCasting(announce);
+    watchCasting(announce, listen);
     const changed = (
       event: 'damage.taken' | 'healing.received',
       ref: string,
@@ -185,18 +187,18 @@ export const dnd5eEvents: PlaySource = {
       if (!uuid) return;
       announce({ event, subject: uuid, targets: [], certainty: 'recorded', ref, data: { amount: Math.abs(total) } });
     };
-    Hooks.on('dnd5e.damageActor', (actor, { total }) => {
+    listen('dnd5e.damageActor', (actor, { total }) => {
       changed('damage.taken', 'dnd5e.damageActor', actor.uuid, total);
     });
-    Hooks.on('dnd5e.healActor', (actor, { total }) => {
+    listen('dnd5e.healActor', (actor, { total }) => {
       changed('healing.received', 'dnd5e.healActor', actor.uuid, total);
     });
-    watchAppliedDamage(announce);
-    watchConcentration(announce);
-    watchTargeting(announce);
-    watchDisengage(announce);
-    watchReach(announce);
-    Hooks.on('createRegion', region => {
+    watchAppliedDamage(announce, listen);
+    watchConcentration(announce, listen);
+    watchTargeting(announce, listen);
+    watchDisengage(announce, listen);
+    watchReach(announce, listen);
+    listen('createRegion', region => {
       const flags = region.flags as { dnd5e?: { item?: string } };
       const item = flags.dnd5e?.item;
       const owner = item ? (fromUuidSync(item) as { actor?: { uuid: string } | null } | null)?.actor : undefined;

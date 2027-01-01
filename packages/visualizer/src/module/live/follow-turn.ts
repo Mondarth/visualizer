@@ -16,7 +16,7 @@ import { activationsFor, budgetFor, dnd5e2024, eachBudget } from '@module/model/
 import { evaluate } from '@module/model/evaluate';
 import type { Casting, GrantOption } from '@module/model/grants';
 import { grantOptions, grantsIn } from '@module/model/grants';
-import { rulesOf } from '@module/model/rules';
+import { rules2024 } from '@module/model/definitions/rules-2024';
 import { withTransitions } from '@module/model/rule-sets';
 import type { MultiattackPlan, Progress } from '@module/model/multiattack';
 import { attacksLeftIn } from '@module/model/multiattack';
@@ -61,7 +61,7 @@ interface Moment {
   reaction: Run;
 }
 
-const RULES = rulesOf('2024');
+const RULES = rules2024;
 const GRANTS = grantsIn(RULES);
 const SELF = 'self';
 /** Whoever else takes a turn. */

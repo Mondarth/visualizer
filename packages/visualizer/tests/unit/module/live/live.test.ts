@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { currentSystem } from '@module/api/systems';
 import { LiveTurnsApp } from '@module/apps/live-turns-app';
 import type { KeptCase } from '@module/compare/differences';
 import { Differences, registerKeptCases } from '@module/compare/differences';
@@ -9,12 +10,10 @@ import { nameOfDocument } from '@module/lib/names';
 import { registerTurnsButton } from '@module/apps/menu-entries';
 import type { Judgement } from '@module/compare/compare';
 import { Comparisons } from '@module/compare/comparisons';
-import { remnantsOf } from '@module/dnd5e/concentration';
-import { defencesOf, ruleOf } from '@module/dnd5e/defences';
+import { describeDnd5e } from '@module/dnd5e/register';
 import { findMachines } from '@module/dnd5e/find-machines';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { advance, lastingOf, startRun } from '@module/engine/run';
-import { availablePlaySources } from '@module/events/sources';
 import { HouseRulesApp } from '@module/apps/house-rules-app';
 import { houseRulesControl, registerHouseRules } from '@module/house-rules/settings';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
@@ -22,15 +21,13 @@ import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
 import type { CombatRecord, RecordedRun } from '@module/live/record';
 import { emptyRecord } from '@module/live/record';
-import { availableSources } from '@module/live/sources';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Observation } from '@module/model/runtime';
 import { startLive } from '@module/live/start';
-import { careOf } from '@module/midi-qol/concentration';
-import { midiJudgement } from '@module/midi-qol/judgement';
 import { registerOutsideRules } from '@module/outside/settings';
 import { bless, identify, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { loadDnd5e } from '../../mocks/game-system';
 import { BEAR, createBlessCard, createMessage, createUse, FakeDamageRoll } from '../../mocks/live';
 
 const PLAYERS = [
@@ -177,17 +174,11 @@ const recordOf = (use: ReturnType<typeof createUse>): CombatRecord => ({
   runs: [],
 });
 
-const CONCENTRATION = { careOf, remnantsOf };
-let comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument, CONCENTRATION);
+let comparisons = new Comparisons(() => currentSystem()?.comparison, nameOfDocument);
 
 const start = (): void => {
-  startLive({
-    channel: gmChannel,
-    store: foundryStore,
-    sources: availableSources(),
-    events: availablePlaySources(),
-    comparisons,
-  });
+  const { sources, events } = loadDnd5e();
+  startLive({ channel: gmChannel, store: foundryStore, comparisons })({ sources, events });
 };
 const attack = (id: string): Dnd5eMessage => createMessage({ id, type: 'attack', rolls: [{ total: 15 }] });
 
@@ -207,7 +198,7 @@ async function open(): Promise<LiveTurnsApp> {
 }
 
 beforeEach(() => {
-  comparisons = new Comparisons({ defencesOf, ruleOf }, midiJudgement, nameOfDocument, CONCENTRATION);
+  comparisons = new Comparisons(() => currentSystem()?.comparison, nameOfDocument);
   document.body.replaceChildren();
 });
 
@@ -496,9 +487,9 @@ describe('on a player’s client', () => {
 describe('optional modules', () => {
   test('are used only where active', () => {
     createWorld();
-    expect(availableSources().map(({ id }) => id)).toEqual(['dnd5e']);
+    expect(describeDnd5e().sources.map(({ id }) => id)).toEqual(['dnd5e']);
     createWorld({ modules: ['midi-qol', 'cat'] });
-    expect(availableSources().map(({ id }) => id)).toEqual(['dnd5e', 'midi-qol']);
+    expect(describeDnd5e().sources.map(({ id }) => id)).toEqual(['dnd5e', 'midi-qol']);
   });
 
   test("midi-qol's own count of what is spent is recorded", async () => {
@@ -1598,7 +1589,7 @@ describe('comparing with what was expected', () => {
   test('keeps only what belongs to the latest cards', () => {
     const { hooks } = createWorld({ items });
     const judge = vi.fn((_card: string): Judgement => ({ applied: true, finished: true, targets: {} }));
-    comparisons = new Comparisons({ defencesOf, ruleOf }, judge, nameOfDocument, CONCENTRATION);
+    comparisons = new Comparisons(() => ({ ...describeDnd5e().comparison, judge }), nameOfDocument);
     start();
     for (let card = 0; card <= 51; card++) {
       const note = { message: 'ChatMessage.damage', card: `card${String(card)}`, amount: 1 };

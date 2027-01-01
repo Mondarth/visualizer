@@ -5,6 +5,7 @@
  * `fvtt-types/configuration` (`SettingConfig`, `FlagConfig`, `ModuleConfig`, `Hooks.HookConfig`).
  * @see https://github.com/League-of-Foundry-Developers/foundry-vtt-types
  */
+import type { VisualizerApi } from '@module/api/api';
 import type { Casting } from '@module/dnd5e/hold-casting';
 import type { KeptCase } from '@module/compare/differences';
 import type { View } from '@module/live/preferences';
@@ -27,6 +28,10 @@ declare module 'fvtt-types/configuration' {
 
   namespace Hooks {
     interface HookConfig {
+      /** Sent by this module during `setup`, for others to register what they bring. */
+      'mondarth-visualizer.ready': (api: VisualizerApi) => void;
+      /** Sent by a module, with its ID, once it has registered all that it brings. Sent again, it is loaded again. */
+      'mondarth-visualizer.moduleReady': (module: string) => void;
       /** Fired by dnd5e as the menu of an item in an actor's sheet opens. Entries can be added to `options`. */
       'dnd5e.getItemContextOptions': (
         item: Item.Implementation,
@@ -68,6 +73,10 @@ declare module 'fvtt-types/configuration' {
       /** Fired by dnd5e on every client, after an actor regained Hit Points or got temporary ones. */
       'dnd5e.healActor': Hooks.HookConfig['dnd5e.damageActor'];
     }
+  }
+
+  interface ModuleConfig {
+    'mondarth-visualizer': { api?: VisualizerApi };
   }
 
   interface SettingConfig {

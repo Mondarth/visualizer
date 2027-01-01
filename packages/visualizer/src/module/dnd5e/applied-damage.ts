@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { Announce } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
 import { cardOf } from './card-reading';
@@ -29,12 +30,13 @@ const isSame = (changed: HitPoints, announced: Record<string, unknown>): boolean
  * this client passes it on as an option of the update, which reaches every client together with the Hit Points. midi-qol calls
  * the same hooks as dnd5e.
  * @param announce - Passes on what happened
+ * @param listen - Listens to Foundry's hooks
  */
-export function watchAppliedDamage(announce: Announce): void {
+export function watchAppliedDamage(announce: Announce, listen: Listen): void {
   /** What is about to be applied on this client, by the UUID of the actor. */
   const pending = new Map<string | null, { note: Note; updates: Record<string, unknown> }>();
 
-  Hooks.on('dnd5e.preApplyDamage', (actor, amount, updates, options) => {
+  listen('dnd5e.preApplyDamage', (actor, amount, updates, options) => {
     const message = options.originatingMessage as Dnd5eMessage | undefined;
     pending.delete(actor.uuid);
     if (!message) return;
@@ -45,7 +47,7 @@ export function watchAppliedDamage(announce: Announce): void {
     const note: Note = { message: message.uuid, card: cardOf(message), amount, ...(isFull && { full: true }) };
     pending.set(actor.uuid, { note, updates });
   });
-  Hooks.on('preUpdateActor', (actor, changed, options) => {
+  listen('preUpdateActor', (actor, changed, options) => {
     const found = pending.get(actor.uuid);
     const { hp } = (changed.system as { attributes?: { hp?: HitPoints } } | undefined)?.attributes ?? {};
     if (!found || !hp || !isSame(hp, found.updates)) return;
@@ -53,10 +55,10 @@ export function watchAppliedDamage(announce: Announce): void {
     pending.delete(actor.uuid);
   });
   // Nothing is updated if the damage changes nothing.
-  Hooks.on('dnd5e.applyDamage', actor => {
+  listen('dnd5e.applyDamage', actor => {
     pending.delete(actor.uuid);
   });
-  Hooks.on('updateActor', (actor, _changed, options) => {
+  listen('updateActor', (actor, _changed, options) => {
     const { [MODULE_ID]: note } = options as { [MODULE_ID]?: Note };
     if (!note || !actor.uuid) return;
     const { card, message, amount, full } = note;

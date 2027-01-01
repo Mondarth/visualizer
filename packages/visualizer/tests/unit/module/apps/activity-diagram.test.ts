@@ -9,6 +9,7 @@ import { readOutsideRules, registerOutsideRules } from '@module/outside/settings
 import { DocumentSheetV2Mock } from '../../mocks/application';
 import { bless, createActivity, createGuarded, createItem, english, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { loadDnd5e } from '../../mocks/game-system';
 import { FakeRoll } from '../../mocks/live';
 
 interface Control {
@@ -72,6 +73,7 @@ describe('ActivityDiagramApp', () => {
 
   test('shows the use that a change set adds, until the item has an activity for it', async () => {
     registerHouseRules();
+    loadDnd5e();
     await game.settings.set('mondarth-visualizer', 'houseRules', ['potion-as-action']);
     vi.stubGlobal('Roll', FakeRoll);
     const drink = (name: string, type: string) =>

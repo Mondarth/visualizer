@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { OUTSIDE, CombatRecord, RecordedUse, TurnReport } from './record';
 
 /** Carries reports from the client that observed something to the one that keeps the record. */
@@ -29,9 +30,8 @@ export interface Sink {
 export interface Source {
   /** The ID of the package it reads. */
   id: string;
-  /** Whether that package is there to be read. */
-  isAvailable: () => boolean;
-  start: (sink: Sink) => void;
+  /** Begin. Whatever it listens to has to go through `listen`, so that it can be stopped. */
+  start: (sink: Sink, listen: Listen) => void;
 }
 
 /** Acts on what somebody takes several turns for, if the module makes that wait for the last of them. */

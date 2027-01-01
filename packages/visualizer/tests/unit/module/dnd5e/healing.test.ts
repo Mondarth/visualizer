@@ -6,6 +6,7 @@ import { healingBy, houseHealingOf } from '@module/dnd5e/healing';
 import { registerHouseRules } from '@module/house-rules/settings';
 import { createActivity, createItem } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { loadDnd5e } from '../../mocks/game-system';
 import { FakeRoll } from '../../mocks/live';
 
 const drink = (cost: string) =>
@@ -25,6 +26,7 @@ const SET = 'MONDARTH-VISUALIZER.HouseRules.Set.potion-as-action.Name';
 beforeEach(async () => {
   const { game } = installFoundryMocks({ system: 'dnd5e' });
   registerHouseRules();
+  loadDnd5e();
   await game.settings.set('mondarth-visualizer', 'houseRules', ['potion-as-action']);
   vi.stubGlobal('Roll', FakeRoll);
 });

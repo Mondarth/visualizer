@@ -14,12 +14,14 @@ import { validateDefinitions } from '@module/model/validate';
 import { amountsUnder, healingUnder, transitionsUnder, usesUnder, withTransitions } from '@module/model/rule-sets';
 import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { loadDnd5e } from '../../mocks/game-system';
 
-const install = (system = 'dnd5e'): ReturnType<typeof installFoundryMocks> => {
-  const mocks = installFoundryMocks({ system });
+const install = (): ReturnType<typeof installFoundryMocks> => {
+  const mocks = installFoundryMocks();
   mocks.game.i18n.localize.mockImplementation(english);
   mocks.game.i18n.format.mockImplementation(english);
   registerHouseRules();
+  loadDnd5e();
   const { set } = mocks.game.settings;
   const store = set.getMockImplementation();
   set.mockImplementation(async (...setting) => {
@@ -51,7 +53,7 @@ test('a GM turns a set on and off, and sees what it changes', async () => {
   await expect.poll(() => hooks.off.mock.calls.map(([name]) => name)).toContain('updateSetting');
 });
 
-test('only GMs of this game system get the window', () => {
+test('only GMs get the window', () => {
   const { game } = install();
   registerHouseRulesMenu();
   expect(game.settings.registerMenu).toHaveBeenCalledExactlyOnceWith(
@@ -59,17 +61,12 @@ test('only GMs of this game system get the window', () => {
     'houseRulesMenu',
     expect.objectContaining({ restricted: true, type: HouseRulesApp }),
   );
-  const other = install('other');
-  registerHouseRulesMenu();
-  expect(other.game.settings.registerMenu).not.toHaveBeenCalled();
 });
 
-test('sets for another game system, or that no longer exist, have no effect', async () => {
+test('sets that no longer exist have no effect', async () => {
   const { game } = install();
   await game.settings.set('mondarth-visualizer', 'houseRules', ['gone', 'two-reactions']);
   expect(active()).toEqual(['two-reactions']);
-  game.system.id = 'other';
-  expect(active()).toEqual([]);
 });
 
 test('the first set that changes something decides it', () => {

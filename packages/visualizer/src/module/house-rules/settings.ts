@@ -1,7 +1,7 @@
 import { createSubscriber } from 'svelte/reactivity';
 
+import { currentSystem } from '@module/api/systems';
 import { MODULE_ID } from '@module/lib/constants';
-import { houseRules5e } from '@module/model/definitions/house-rules-5e';
 import type { RuleSet } from '@module/model/rule-sets';
 
 /** What a GM uses to see the change sets, and to turn them on and off. */
@@ -18,7 +18,7 @@ export function registerHouseRules(): void {
 }
 
 const chosen = (): string[] => game.settings.get(MODULE_ID, 'houseRules');
-const available = (): RuleSet[] => houseRules5e.filter(({ system }) => system === game.system.id);
+const available = (): readonly RuleSet[] => currentSystem()?.sets ?? [];
 
 /**
  * Find the change sets that are on.

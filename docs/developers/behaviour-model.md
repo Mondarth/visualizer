@@ -242,7 +242,7 @@ Store
 Views read the record and nothing else. `followTurn` (`packages/visualizer/src/module/live/follow-turn.ts`) works out the state of a turn from
 it, by letting the engine follow what was done on the chart of the turn, with a least and most for whatever is uncertain. The interfaces are in `packages/visualizer/src/module/live/ports.ts`, and `packages/visualizer/src/index.ts` puts the parts together.
 
-**Other modules are optional.** `packages/visualizer/src/module/live/sources.ts` is the only place that knows of them all. dnd5e's chat cards
+**Other modules are optional.** `packages/visualizer/src/module/dnd5e/register.ts` is the only place that knows of them all, and passes them on through [the API](api.md). dnd5e's chat cards
 are read completely without them; an adapter in a folder of its own, such as `packages/visualizer/src/module/midi-qol`, adds or corrects what a
 module changes about them. When this module comes to do itself what another does now, it becomes one more source.
 

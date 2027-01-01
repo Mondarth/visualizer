@@ -142,8 +142,7 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
 
   return {
     id,
-    isAvailable: () => game.system.id === id,
-    start: sink => {
+    start: (sink, listen) => {
       const examineSoon = (): void => {
         clearTimeout(timer);
         timer = setTimeout(() => {
@@ -157,21 +156,21 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
         }
       }
 
-      Hooks.on('createChatMessage', (message, _options, userId) => {
+      listen('createChatMessage', (message, _options, userId) => {
         if (userId === game.userId) track(message as unknown as Dnd5eMessage);
         examineSoon();
       });
-      Hooks.on('deleteChatMessage', (message, _options, userId) => {
+      listen('deleteChatMessage', (message, _options, userId) => {
         const card = message.id ?? '';
         tracked.delete(card);
         // Whoever deletes it is there to say so. Its author may not be.
         const known = userId === game.userId && sink.recorded().find(use => use.id === card);
         if (known) sink.report({ type: 'retract', id: card }, placeOf(known));
       });
-      Hooks.on('updateChatMessage', examineSoon);
-      Hooks.on('createActiveEffect', examineSoon);
-      Hooks.on('deleteActiveEffect', examineSoon);
-      Hooks.on('updateActor', examineSoon);
+      listen('updateChatMessage', examineSoon);
+      listen('createActiveEffect', examineSoon);
+      listen('deleteActiveEffect', examineSoon);
+      listen('updateActor', examineSoon);
     },
   };
 }

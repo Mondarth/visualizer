@@ -12,14 +12,14 @@ import { requestedDc } from './concentration';
  */
 export const midiEvents: PlaySource = {
   id: 'midi-qol',
-  start: announce => {
-    Hooks.on('createChatMessage', document => {
+  start: (announce, listen) => {
+    listen('createChatMessage', document => {
       const dc = requestedDc(document.content);
       const message = document as unknown as Dnd5eMessage;
       const subject = dc === undefined ? undefined : message.getAssociatedActor()?.uuid;
       if (subject) announceRequest(announce, message, subject, dc);
     });
-    Hooks.on('updateChatMessage', (document, changed) => {
+    listen('updateChatMessage', (document, changed) => {
       const { midi: news } = (changed.system ?? {}) as { midi?: MidiCard };
       const message = document as unknown as Dnd5eMessage;
       const { midi } = message.system as { midi?: MidiCard };

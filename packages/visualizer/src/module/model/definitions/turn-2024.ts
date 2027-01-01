@@ -9,8 +9,9 @@ import type {
 } from '../definition';
 import type { AttackGrant, Casting, GrantOption } from '../grants';
 import { grantOptions, grantsIn } from '../grants';
+import { rules2024 } from './rules-2024';
 import type { Abilities, Scope } from '../rules';
-import { isWithin, rulesOf } from '../rules';
+import { isWithin } from '../rules';
 import { expressionProperties } from '../validate';
 import type { Localize } from '@module/lib/localize';
 import type { MultiattackPlan } from '../multiattack';
@@ -463,7 +464,7 @@ const interaction = budget('interaction', text('Interaction'), {
   provenance: rules('XPHB p24, Interacting with Things'),
 });
 
-const RULES = rulesOf('2024');
+const RULES = rules2024;
 const extraGrants = grantsIn(RULES).filter(({ unlockedBy }) => unlockedBy);
 
 /** A region of the turn that not everybody can use. */

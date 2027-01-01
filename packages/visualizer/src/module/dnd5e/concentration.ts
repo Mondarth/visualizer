@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { Care, Remnant } from '@module/compare/concentration';
 import type { Announce } from '@module/events/catalogue';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
@@ -23,9 +24,10 @@ const CONCENTRATING = 'concentrating';
  * Announce damage to whoever concentrates, and the saves asked for because of it. Everything about the damage is in one update,
  * which reaches every client.
  * @param announce - Passes on what happened
+ * @param listen - Listens to Foundry's hooks
  */
-export function watchConcentration(announce: Announce): void {
-  Hooks.on('updateActor', (document, changed, options) => {
+export function watchConcentration(announce: Announce, listen: Listen): void {
+  listen('updateActor', (document, changed, options) => {
     const { hp } = (changed.system as { attributes?: { hp?: HitPoints } } | undefined)?.attributes ?? {};
     const { dnd5e, isRest, isAdvancement } = options as UpdateOptions;
     const before = dnd5e?.hp;
@@ -64,7 +66,7 @@ export function watchConcentration(announce: Announce): void {
       },
     });
   });
-  Hooks.on('createChatMessage', document => {
+  listen('createChatMessage', document => {
     const message = document as unknown as Dnd5eMessage;
     const request = message.type === 'prompt' && message.system.buttons?.find(({ type }) => type === 'concentration');
     const subject = request && message.getAssociatedActor()?.uuid;

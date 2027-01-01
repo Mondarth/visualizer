@@ -1,5 +1,4 @@
 import type { Provenance, Ruleset } from './definition';
-import { formulas2014, formulas2024 } from './definitions/formulas-5e';
 import type { Formula } from './formula';
 import { parseFormula, valuesIn } from './formula';
 import { vocabularyOf } from './vocabulary';
@@ -44,6 +43,14 @@ export function registerFormulas(ruleset: Ruleset, entries: readonly FormulaEntr
 }
 
 /**
+ * Forget the formulas of a game system.
+ * @param ruleset - The ID of its vocabulary
+ */
+export function forgetFormulas(ruleset: Ruleset): void {
+  known.delete(ruleset);
+}
+
+/**
  * Find a formula.
  * @param ruleset - The ID of the vocabulary
  * @param id - The ID of the formula
@@ -51,6 +58,3 @@ export function registerFormulas(ruleset: Ruleset, entries: readonly FormulaEntr
  */
 export const formulaOf = (ruleset: Ruleset | undefined, id: string): Known | undefined =>
   known.get(ruleset ?? '')?.get(id);
-
-registerFormulas('2024', formulas2024);
-registerFormulas('2014', formulas2014);

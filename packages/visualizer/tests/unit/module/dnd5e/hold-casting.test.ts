@@ -5,6 +5,7 @@ import type { Casting } from '@module/dnd5e/hold-casting';
 import type { Dnd5eActivity } from '@module/dnd5e/types';
 import { createActivity, identify } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { listen } from '../../mocks/game-system';
 
 const MERRIC = 'Actor.merric';
 const ITEM = `${MERRIC}.Item.identify`;
@@ -80,14 +81,14 @@ function createWorld({ on = true, activity = {} }: { on?: boolean; activity?: Pa
   const users = Object.assign([{ id: 'gm', active: true }], { activeGM: {} });
   Object.assign(game.user ?? {}, { isActiveGM: true });
   Object.assign(game, { users, combat: { started: true, combatant: { actor: { uuid: MERRIC } } } });
-  startHoldingCasting();
+  startHoldingCasting(listen);
   const heard = vi.fn();
-  watchCasting(heard);
+  watchCasting(heard, listen);
   const cast = async (usage: object = { consume: { spellSlot: true, resources: [] } }): Promise<unknown> => {
     let answer: unknown;
     const { calls } = hooks.on.mock;
-    for (const [name, listen] of calls as unknown as [string, (...args: object[]) => unknown][]) {
-      if (name === 'dnd5e.preActivityConsumption') answer = listen(spell, usage, {});
+    for (const [name, handle] of calls as unknown as [string, (...args: object[]) => unknown][]) {
+      if (name === 'dnd5e.preActivityConsumption') answer = handle(spell, usage, {});
     }
     await new Promise(resolve => setTimeout(resolve, 5));
     return answer;

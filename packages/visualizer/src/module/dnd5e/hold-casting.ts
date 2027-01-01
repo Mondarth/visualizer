@@ -1,3 +1,4 @@
+import type { Listen } from '@module/api/listeners';
 import type { Announce } from '@module/events/catalogue';
 import { MODULE_ID } from '@module/lib/constants';
 import { LANG, localize } from '@module/lib/localize';
@@ -208,10 +209,13 @@ async function finish({ item, activity: id, usage }: Casting): Promise<void> {
   await activity?.use(foundry.utils.deepClone(usage), { configure: false }, {});
 }
 
-/** Start making actions of several turns wait, for as long as the GM's setting says so. To be called once, when ready. */
-export function startHoldingCasting(): void {
-  Hooks.on('dnd5e.preActivityConsumption', (activity, usage) => decide(activity as UsableActivity, usage));
-  Hooks.on('updateActiveEffect', (document, changed) => {
+/**
+ * Start making actions of several turns wait, for as long as the GM's setting says so.
+ * @param listen - Listens to Foundry's hooks
+ */
+export function startHoldingCasting(listen: Listen): void {
+  listen('dnd5e.preActivityConsumption', (activity, usage) => decide(activity as UsableActivity, usage));
+  listen('updateActiveEffect', (document, changed) => {
     const flags = changed.flags as { [MODULE_ID]?: { casting?: Partial<Casting> } } | undefined;
     if (flags?.[MODULE_ID]?.casting?.complete !== true) return;
     const casting = castingOf(document as unknown as CastingEffect);
@@ -221,7 +225,7 @@ export function startHoldingCasting(): void {
     const isAway = ![...(users ?? [])].some(({ id, active }) => id === casting.user && active);
     if (user?.id === casting.user || (isAway && user?.isActiveGM)) attempt(finish(casting));
   });
-  Hooks.on('dnd5e.postUseActivity', used => {
+  listen('dnd5e.postUseActivity', used => {
     const { actor, id, item } = used as UsableActivity;
     if (!actor) return;
     for (const { effect, casting } of castingsOf(actor)) {
@@ -234,9 +238,10 @@ export function startHoldingCasting(): void {
 /**
  * Announce that somebody begins something that takes several turns.
  * @param announce - Passes on what happened
+ * @param listen - Listens to Foundry's hooks
  */
-export function watchCasting(announce: Announce): void {
-  Hooks.on('createActiveEffect', document => {
+export function watchCasting(announce: Announce, listen: Listen): void {
+  listen('createActiveEffect', document => {
     const effect = document as unknown as CastingEffect;
     const { id, uuid, parent } = effect;
     const casting = castingOf(effect);

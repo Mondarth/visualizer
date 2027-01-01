@@ -4,6 +4,7 @@ import { dnd5eCare, remnantsOf, watchConcentration } from '@module/dnd5e/concent
 import type { Announcement } from '@module/events/catalogue';
 import { careOf, requestedDc } from '@module/midi-qol/concentration';
 import { installFoundryMocks } from '../../mocks/foundry';
+import { listen } from '../../mocks/game-system';
 import { createActorEffect, createMessage } from '../../mocks/live';
 
 type Handler = (...args: unknown[]) => void;
@@ -29,7 +30,7 @@ beforeEach(() => {
     messages: { contents: [createMessage({}, { concentration: 'held' }), createMessage({ id: 'later' })] },
   });
   announce.mockClear();
-  watchConcentration(announce);
+  watchConcentration(announce, listen);
 });
 
 /**
