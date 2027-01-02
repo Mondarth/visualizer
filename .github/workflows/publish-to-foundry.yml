@@ -55,7 +55,9 @@ jobs:
             echo "::notice::Not published to Foundry VTT: there is no ${SECRET} secret."
           fi
         env:
-          TOKEN: ${{ secrets[env.SECRET] }}
+          # Each secret by its name: looked up by a computed name, GitHub would hand the runner all of them. Both modules are
+          # named, so that one without a token is never published with the other's.
+          TOKEN: ${{ (inputs.package == 'visualizer' && secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN) || (inputs.package == 'dnd5e' && secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN_DND5E) || '' }}
 
       # The manifest of the version alone: the one its GitHub release attaches, which names that version's own zip.
       - name: Find the release's manifest
@@ -130,7 +132,7 @@ jobs:
             exit 1
           fi
         env:
-          TOKEN: ${{ secrets[env.SECRET] }}
+          TOKEN: ${{ (inputs.package == 'visualizer' && secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN) || (inputs.package == 'dnd5e' && secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN_DND5E) || '' }}
           URL: ${{ steps.manifest.outputs.url }}
           VERSION: ${{ steps.manifest.outputs.version }}
           REPOSITORY: ${{ github.repository }}
