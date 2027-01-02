@@ -586,6 +586,14 @@ What a game system's module relies on in its code: lists of IDs by table, such a
 - **An edition that lacks any of it is refused** as the module is loaded, and a GM is told.
 - **A change set that takes any of it away does not fit**, and is left out as a whole. It can still change all of it.
 
+### On a journal page
+
+A set can be kept on a journal page of the type `mondarth-visualizer.set`. The page's `system` has all fields of the set but its `label`, as the page's name is what it is called. `set-page/data.ts` has Foundry's
+fields for it, and `set-page/sheet.ts` shows it. Nothing reads sets from pages for play yet.
+
+The compendiums of a game system's module hold such pages. Those of dnd5e are built from `packages/dnd5e/src/sets` by `packages/dnd5e/scripts/build-packs.ts`, as part of `pnpm build`: each set gets a journal of its own, whose ID stays
+the same in every build.
+
 ### Blocks in force
 
 The engine, the display and the turn read the blocks **in force**: those of the game system, with every set that is on. `vocabularyOf`, `formulaOf` and `rulesOf` give these.

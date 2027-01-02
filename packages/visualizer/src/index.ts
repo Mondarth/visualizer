@@ -12,6 +12,7 @@ import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-p
 import { LiveTurns } from '@module/live/live-turns';
 import { carryOverPreferences, registerPreferences } from '@module/live/preferences';
 import { startLive } from '@module/live/start';
+import { registerSetPages } from '@module/set-page/sheet';
 import { registerOutsideRules } from '@module/outside/settings';
 
 const comparisons = new Comparisons(() => currentSystem()?.comparison);
@@ -24,6 +25,7 @@ Hooks.once('init', () => {
   registerHouseRules();
   registerKeptCases();
   registerMenuEntries();
+  registerSetPages();
   registerTurnsButton(new LiveTurns(foundryStore, comparisons), registerPreferences(), differences);
 });
 

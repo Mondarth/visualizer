@@ -41,7 +41,7 @@ set up the GitHub repository for them.
 | `pnpm run eslint`           | Lints the whole repository (Prettier formatting is reported by ESLint) |
 | `pnpm test`                 | Runs the unit tests                                                    |
 | `pnpm run test:coverage`    | Runs the unit tests and enforces the coverage thresholds               |
-| `pnpm build`                | Builds the bundle and type declarations into its `dist/`               |
+| `pnpm build`                | Builds the bundles into `dist/`, and the compendiums into `packs/`     |
 | `pnpm docs:module:build`    | Builds Visualizer's user guide, in Docker                              |
 | `pnpm docs:dnd5e:build`     | Builds the user guide of the module for dnd5e, in Docker               |
 | `pnpm docs:developer:build` | Builds the developer guide, in Docker                                  |
@@ -120,6 +120,7 @@ Foundry installs and updates each module from its manifest on `main`, which each
 
 To try the packaging step locally, run `node packages/release/scripts/package-module.ts packages/dnd5e dnd5e-v0.1.0`, and then discard the changes it
 makes to the module's `module.json`. It makes `dist` anew, so restart the development Foundry VTT afterwards.
+Stop that server first if the package is to have the newest compendiums, as they cannot be built while it has them open.
 
 ## End-to-end tests
 

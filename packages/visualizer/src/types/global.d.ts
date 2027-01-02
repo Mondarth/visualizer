@@ -11,8 +11,13 @@ import type { KeptCase } from '@module/compare/differences';
 import type { Scope } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
 import type { OutsideRules } from '@module/outside/rules';
+import type { SetData } from '@module/set-page/data';
 
 declare module 'fvtt-types/configuration' {
+  interface DataModelConfig {
+    JournalEntryPage: { 'mondarth-visualizer.set': typeof SetData };
+  }
+
   interface FlagConfig {
     Actor: { 'mondarth-visualizer': { viewers?: string[] } };
     Item: { 'mondarth-visualizer': { viewers?: string[]; outsideCombat?: Ruling } };

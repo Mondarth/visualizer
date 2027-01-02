@@ -13,6 +13,11 @@
       "layer": "modules"
     }
   ],
+  "documentTypes": {
+    "JournalEntryPage": {
+      "set": {}
+    }
+  },
   "languages": [
     {
       "lang": "en",

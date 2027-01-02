@@ -9,6 +9,7 @@ module.zip
 _build/
 ref/
 dist/
+packages/*/packs/
 coverage/
 releases/
 **/tests/e2e/.data/

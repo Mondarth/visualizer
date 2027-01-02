@@ -114,7 +114,7 @@ test('the window names whatever a set changes, as the game system has it', async
     'Cleave: left out',
     'Action: different',
     'concentration.dc: different',
-    'mine',
+    'mine: 10',
   ]);
 });
 

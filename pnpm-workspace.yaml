@@ -8,3 +8,5 @@ allowBuilds:
   # matching whenever main moves. A bare package name cannot approve a git-hosted build (pnpm/pnpm#12294).
   "@league-of-foundry-developers/foundry-vtt-types@git+https://github.com/League-of-Foundry-Developers/foundry-vtt-types.git": true
   svelte-preprocess: true
+  # Comes with compiled binaries, which it uses without its script.
+  classic-level: false

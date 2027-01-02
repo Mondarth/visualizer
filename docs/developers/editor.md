@@ -446,8 +446,8 @@ Each is a pull request of its own:
    through [the API](api.md), and `packages/api` has what the two share. For now a game system follows its turns in code.
 4. **One form for changes, and blocks in force.** The three homebrew sets are converted. Nothing looks different. **Done**, see [](#schema-change-sets).
 5. **The game system's vocabulary, formulas and rules** become such a set in the compendium of its module, with a version and the check of what the adapter needs. Nothing looks different.
-   This is done in two pull requests. In the first, each set is a JSON file, and the code only names what it needs from them. **Built**, see [](#schema-editions). In the second, the compendiums are built from the
-   same files: one for the game system, and one for the three homebrew sets, as examples to copy.
+   **Done**: each set is a JSON file, and the code only names what it needs from them, see [](#schema-editions). Two compendiums are built from the same files: one for the game system, and one for the three
+   homebrew sets, as examples to copy. The pages in them show a set, and cannot be edited yet.
 6. **The editor's window with the tree of sets**, and sets as journal pages: make, copy, rename, describe, order, apply and delete. It replaces the Change Sets window. The first useful step, as the sets in
    the compendium can be combined into one's own.
 7. **Vocabulary**, with the toolbox. The chart of the turn learns to count more than one Action and Bonus Action, as it did for the Reaction.

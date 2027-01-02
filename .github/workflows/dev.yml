@@ -114,6 +114,7 @@ jobs:
             packages/visualizer/module.json
             packages/dnd5e/dist/
             packages/dnd5e/module.json
+            packages/dnd5e/packs/
           if-no-files-found: error
           retention-days: 7
 

@@ -122,6 +122,7 @@ export function installFoundryMocks(options: FoundryMockOptions = {}) {
   };
   const config = {
     debug: { hooks: debugHooks },
+    JournalEntryPage: { dataModels: {} as Record<string, unknown> },
     queries: {} as Record<string, (data: unknown) => unknown>,
     // As dnd5e sets them: the seconds in a round, and the minutes in a unit of time.
     time: { roundTime: 6 },
