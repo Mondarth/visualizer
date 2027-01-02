@@ -2,7 +2,7 @@ import type { Observation } from '@mondarth/visualizer-api';
 import { activeNodes } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
-import { houseRules5e } from '@dnd5e/definitions/house-rules-5e';
+import { houseRules5e } from '@dnd5e/definitions/sets-5e';
 import { readMultiattack } from '@dnd5e/read-multiattack';
 import { advance, startRun } from '@module/engine/run';
 import { followTurn } from '@dnd5e/follow-turn';

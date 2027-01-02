@@ -109,7 +109,7 @@ function check(rules: readonly Rule[], terms: Vocabulary): string[] {
   for (const [index, rule] of rules.entries()) {
     const { id, scope, unlockedBy, gives } = rule;
     if (rules.findIndex(other => other.id === id) !== index) problems.push(`${id} is there twice`);
-    if (scope?.needs !== undefined && !capabilities.includes(scope.needs)) {
+    if (scope?.needs !== undefined && !capabilities.some(capability => capability.id === scope.needs)) {
       problems.push(`${id} needs unknown capability ${scope.needs}`);
     }
     const read = [rule.when, unlockedBy?.when].flatMap(condition => (condition ? expressionProperties(condition) : []));

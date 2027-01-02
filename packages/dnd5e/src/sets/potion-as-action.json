@@ -1,0 +1,265 @@
+{
+  "id": "potion-as-action",
+  "label": "MONDARTH-VISUALIZER-DND5E.HouseRules.Set.potion-as-action.Name",
+  "hint": "MONDARTH-VISUALIZER-DND5E.HouseRules.Set.potion-as-action.Hint",
+  "kind": "homebrew",
+  "system": "dnd5e",
+  "source": "mondarth-visualizer-dnd5e",
+  "changes": [
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "healing-potion.use",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.HouseRules.Rule.potion-use",
+        "about": ["use"],
+        "when": {
+          "op": "any",
+          "of": [
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "potion-of-healing"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "greater-potion-of-healing"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "potion-of-greater-healing"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "potion-of-healing-greater"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "superior-potion-of-healing"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "potion-of-superior-healing"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "potion-of-healing-superior"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "supreme-potion-of-healing"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "potion-of-supreme-healing"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "identifier"
+              },
+              "is": "=",
+              "right": {
+                "value": "potion-of-healing-supreme"
+              }
+            }
+          ]
+        },
+        "gives": {
+          "use.cost": {
+            "value": "action"
+          }
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "healing-potion.most",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.HouseRules.Rule.potion-most",
+        "about": ["healing"],
+        "when": {
+          "op": "all",
+          "of": [
+            {
+              "op": "any",
+              "of": [
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "potion-of-healing"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "greater-potion-of-healing"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "potion-of-greater-healing"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "potion-of-healing-greater"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "superior-potion-of-healing"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "potion-of-superior-healing"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "potion-of-healing-superior"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "supreme-potion-of-healing"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "potion-of-supreme-healing"
+                  }
+                },
+                {
+                  "op": "compare",
+                  "left": {
+                    "event": "identifier"
+                  },
+                  "is": "=",
+                  "right": {
+                    "value": "potion-of-healing-supreme"
+                  }
+                }
+              ]
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "cost"
+              },
+              "is": "=",
+              "right": {
+                "value": "action"
+              }
+            }
+          ]
+        },
+        "gives": {
+          "healing.part": {
+            "formula": "@healing.most"
+          }
+        }
+      }
+    }
+  ]
+}

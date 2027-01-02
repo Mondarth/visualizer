@@ -13,6 +13,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
+    // The change sets in `src/sets`.
+    "resolveJsonModule": true,
     "paths": { "@dnd5e/*": ["./src/module/*"] }
   },
   "include": ["src/**/*"]

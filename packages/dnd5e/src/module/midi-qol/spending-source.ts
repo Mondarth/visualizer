@@ -1,5 +1,5 @@
 import type { Source } from '@mondarth/visualizer-api';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
 
 /** What midi-qol records of an actor's turn, as far as its settings have it do so. Read from its 14.7 source. */
 interface MidiActions {

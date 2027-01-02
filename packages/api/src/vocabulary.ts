@@ -18,6 +18,8 @@ export interface BudgetEntry {
   counter: string;
   /** Whether it can only be spent in one's own turn. */
   ownTurnOnly?: true;
+  /** Whether a GM can limit how many there are for each actor outside combat. Of one budget at most. */
+  limitedOutside?: true;
 }
 
 /** What using something takes. */
@@ -100,18 +102,18 @@ export interface CategoryEntry {
   inline: string;
 }
 
-/** What a GM can limit outside combat. */
-export interface OutsideEntry {
-  /** The ID of the budget that there can be a number of for each actor. */
-  budget?: string;
-  /** Kinds of use. The rest is never forbidden as a whole. */
-  categories?: readonly CategoryEntry[];
+/** What an actor can have that rules need, where that is not a feature. */
+export interface CapabilityEntry {
+  id: string;
 }
 
-/** What a path within the data of an actor, or of its turn, is called in a diagram. */
+/** A path within the data of an actor, or of its turn. */
 export interface PathEntry {
   id: string;
-  label: string;
+  /** What it is called in a diagram. It is shown as it is, if left out. */
+  label?: string;
+  /** Whether damage is taken from it. Of one path at most. */
+  health?: true;
 }
 
 /** Everything that a game system has names for. */
@@ -128,12 +130,9 @@ export interface Vocabulary {
   /** A path without an entry is shown as it is. */
   paths?: readonly PathEntry[];
   questions?: readonly QuestionEntry[];
-  /** What an actor can have that rules need, where that is not a feature. */
-  capabilities?: readonly string[];
-  /** The path of what damage is taken from. */
-  health?: string;
-  /** What a GM can limit outside combat. Nothing, if left out. */
-  outside?: OutsideEntry;
+  capabilities?: readonly CapabilityEntry[];
+  /** The kinds of use that a GM can allow or forbid outside combat. The rest is never forbidden as a whole. */
+  categories?: readonly CategoryEntry[];
 }
 
 /**

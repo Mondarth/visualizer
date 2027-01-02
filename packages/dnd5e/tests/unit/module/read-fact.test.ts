@@ -10,7 +10,7 @@ import type { TurnInput } from '@dnd5e/turn-state';
 import { followTurn } from '@dnd5e/follow-turn';
 import { concentration2024 } from '@dnd5e/definitions/hold-person-2024';
 import { reaction2024, turn2024 } from '@dnd5e/definitions/turn-2024';
-import { houseRules5e } from '@dnd5e/definitions/house-rules-5e';
+import { houseRules5e } from '@dnd5e/definitions/sets-5e';
 import { UNKNOWN_MULTIATTACK } from '@dnd5e/multiattack';
 import { factsAt } from '@module/model/facts';
 import { translateActivity } from '@dnd5e/translate-activity';

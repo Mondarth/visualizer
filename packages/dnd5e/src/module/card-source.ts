@@ -1,8 +1,8 @@
 import type { OutsideTraits, RecordedUse, Sink, Source, Turn } from '@mondarth/visualizer-api';
-import { NO_TURN, OUTSIDE, sameTurn } from '@mondarth/visualizer-api';
+import { budgetIn, NO_TURN, OUTSIDE, sameTurn } from '@mondarth/visualizer-api';
 import { ownRuling, rulesOf } from '@dnd5e/visualizer';
 import { grantOptions } from '@dnd5e/grants';
-import type { Category } from '@dnd5e/definitions/vocabulary-5e';
+import type { Category } from '@dnd5e/definitions/needs-5e';
 import { budgetEachTurn, budgetFor, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import type { CardContext, CardRefiner } from './card-reading';
 import { readCard } from './card-reading';
@@ -38,7 +38,9 @@ const placeOf = ({ turn }: { turn: Turn }): typeof OUTSIDE | undefined =>
  * @returns Whether it does, at once or on every turn that it lasts
  */
 const isLimited = (activation: string | null): boolean =>
-  [budgetFor(activation), budgetEachTurn(activation)].includes(dnd5e2024.outside.budget);
+  [budgetFor(activation), budgetEachTurn(activation)].some(
+    paid => paid !== undefined && budgetIn(dnd5e2024, paid)?.limitedOutside,
+  );
 
 /**
  * Find what the GM's rules for outside combat need to know about a use.

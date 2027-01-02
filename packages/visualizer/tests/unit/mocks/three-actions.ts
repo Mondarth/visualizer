@@ -1,6 +1,9 @@
 import type {
+  Blocks,
   Case,
+  Change,
   Comparison,
+  EditionSet,
   Expression,
   Finding,
   GameSystem,
@@ -21,7 +24,15 @@ import { advance, startRun } from '@module/engine/run';
 export const threeActions: Vocabulary = {
   id: 'three-actions',
   budgets: [
-    { id: 'effort', label: 'effort', plural: 'Efforts', amount: 3, counter: 'turn.efforts', ownTurnOnly: true },
+    {
+      id: 'effort',
+      label: 'effort',
+      plural: 'Efforts',
+      amount: 3,
+      counter: 'turn.efforts',
+      ownTurnOnly: true,
+      limitedOutside: true,
+    },
   ],
   activations: [{ id: 'quick', pays: 'effort' }],
   resources: [{ id: 'turn.strikes', label: 'strike' }],
@@ -42,10 +53,9 @@ export const threeActions: Vocabulary = {
     { id: 'strike.cost', combine: 'mostSpecific', otherwise: 1 },
     { id: 'strike.most', combine: 'highest' },
   ],
-  capabilities: ['long-arms'],
+  capabilities: [{ id: 'long-arms' }],
   rolls: [{ id: 'clash', label: 'clash', bonus: 'system.skills.{ability}' }],
-  health: 'system.wounds',
-  outside: { budget: 'effort' },
+  paths: [{ id: 'system.wounds', health: true }],
 };
 
 const set = (path: string, value: number): Operation => ({
@@ -98,6 +108,29 @@ export const threeActionRules: readonly Rule[] = [
     provenance,
   },
 ];
+
+/**
+ * Put blocks into the form that a module describes an edition in.
+ * @param blocks - The blocks
+ * @param blocks.vocabulary - Their vocabulary
+ * @param blocks.rules - Their rules
+ * @param more - What differs
+ * @returns The set
+ */
+export function editionOf({ vocabulary, rules = [] }: Blocks, more: Partial<EditionSet> = {}): EditionSet {
+  const { id, ...tables } = vocabulary;
+  const isGeneral = (entry: string): boolean => generalEvents.some(event => event.id === entry);
+  const added = (block: Change['block'], table: string, entries: readonly { id: string }[]): Change[] =>
+    entries.flatMap(({ id: entry, ...value }) =>
+      isGeneral(entry) ? [] : [{ block, table, id: entry, do: 'add', value }],
+    );
+  const changes = [
+    ...Object.entries(tables).flatMap(([table, entries]) => added('vocabulary', table, entries)),
+    ...added('rules', 'rules', rules),
+  ];
+  const words = { label: id, hint: '', system: 'three-actions', source: 'test' };
+  return { id, ...words, kind: 'system', version: 1, changes, ...more };
+}
 
 /** Its turn. */
 export const threeActionTurn: MachineDefinition = {
@@ -193,7 +226,7 @@ const threeActionTurns: TurnReader = {
  */
 export const describeThreeActions = (more: Partial<GameSystem> = {}): GameSystem => ({
   system: 'three-actions',
-  blocks: [{ vocabulary: threeActions, rules: threeActionRules }],
+  editions: [editionOf({ vocabulary: threeActions, rules: threeActionRules })],
   sets: [],
   events: [],
   sources: [],

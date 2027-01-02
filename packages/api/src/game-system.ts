@@ -1,7 +1,6 @@
-import type { Blocks } from './blocks';
 import type { Comparison } from './comparison';
 import type { DocumentReaders } from './documents';
-import type { RuleSet } from './rule-sets';
+import type { EditionSet, Needs, RuleSet } from './rule-sets';
 import type { Castings, Listen, PlaySource, Source } from './sources';
 import type { TurnReader } from './turns';
 import type { UseReader } from './uses';
@@ -10,8 +9,10 @@ import type { UseReader } from './uses';
 export interface GameSystem {
   /** The ID of Foundry's package for it, such as `dnd5e`. */
   system: string;
-  /** The vocabulary, formulas and rules, for each edition of the game. */
-  blocks: readonly Blocks[];
+  /** The vocabulary, formulas and rules, as a set for each edition of the game. */
+  editions: readonly EditionSet[];
+  /** What the code of the module relies on in every edition. */
+  needs?: Needs;
   /** The change sets that come with it. All of them are off until a GM turns them on. */
   sets: readonly RuleSet[];
   /** Name what happens in play, for charts to follow. */

@@ -45,7 +45,7 @@ The vocabulary:
   "rolls": [],
   "values": [{ "id": "force", "label": "the force", "from": { "event": "force" } }],
   "questions": [{ "id": "strike.cost", "combine": "mostSpecific", "otherwise": 1 }],
-  "capabilities": ["two-hands"]
+  "capabilities": [{ "id": "two-hands" }]
 }
 ```
 
@@ -128,7 +128,7 @@ And the chart of a turn. Charts cannot ask rules yet, so every strike in it cost
 
 ## Vocabulary
 
-What a game system has names for. The types are in `vocabulary.ts`, and the rows for 5e in `definitions/vocabulary-5e.ts`. What dnd5e defines itself, such as
+What a game system has names for. The types are in `vocabulary.ts`, and the rows for 5e in [the sets](#schema-editions) of its module. What dnd5e defines itself, such as
 conditions and damage types, is read from dnd5e and not listed.
 
 ### `Vocabulary`
@@ -145,9 +145,8 @@ conditions and damage types, is read from dnd5e and not listed.
 | `values?` | list of `ValueEntry` | What formulas can read |
 | `paths?` | list of `PathEntry` | What diagrams call a path. One without an entry is shown as it is |
 | `questions?` | list of `QuestionEntry` | What rules can answer |
-| `capabilities?` | list of text | What an actor can have that rules need, where that is not a feature, such as `light-weapons` |
-| `health?` | text | The path of what damage is taken from |
-| `outside?` | `OutsideEntry` | What a GM can limit outside combat. Nothing, if left out |
+| `capabilities?` | list of `CapabilityEntry` | What an actor can have that rules need, where that is not a feature |
+| `categories?` | list of `CategoryEntry` | The kinds of use that a GM can allow or forbid outside combat |
 
 IDs must be unique within each table. Budgets and resources share one.
 
@@ -161,6 +160,7 @@ IDs must be unique within each table. Budgets and resources share one.
 | `amount` | number | How many there are, unless something says otherwise |
 | `counter` | text | The path where a chart counts what is left, such as `turn.bonusActions` |
 | `ownTurnOnly?` | `true` | It can only be spent in one's own turn |
+| `limitedOutside?` | `true` | A GM can limit how many there are for each actor outside combat. Of one budget at most. For 5e, `action` |
 
 ### `ActivationEntry`
 
@@ -221,7 +221,8 @@ passed on, and the console says so.
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `id` | text | The path, such as `system.bonuses.abilities.save` |
-| `label` | text | What a diagram calls it, such as *Saving throws* |
+| `label?` | text | What a diagram calls it, such as *Saving throws*. Without it, the path is shown as it is |
+| `health?` | `true` | Damage is taken from it. Of one path at most |
 
 ### `QuestionEntry`
 
@@ -256,12 +257,11 @@ The questions of 5e:
 
 (schema-formulas)=
 
-### `OutsideEntry`
+### `CapabilityEntry`
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `budget?` | budget ID | What there can be a number of for each actor. For 5e, `action` |
-| `categories?` | list of `CategoryEntry` | Kinds of use that can be allowed or forbidden |
+| `id` | text | Such as `light-weapons`. Rules name it in `needs` |
 
 ### `CategoryEntry`
 
@@ -273,7 +273,7 @@ The questions of 5e:
 
 ## Formulas
 
-The type is in `formulas.ts`, and the formulas of 5e in `definitions/formulas-5e.ts`. `formula.ts` reads and calculates them.
+The type is in `formulas.ts`, and the formulas of 5e in [the sets](#schema-editions) of its module. `formula.ts` reads and calculates them.
 
 ### `FormulaEntry`
 
@@ -297,7 +297,7 @@ The result is not known if a value is missing, if there are dice, or if somethin
 
 ## Rules
 
-The types are in `rules.ts`, and those for D&D 2024 in `definitions/rules-2024.ts`.
+The types are in `rules.ts`, and those for D&D 2024 in [the set](#schema-editions) for it.
 
 ### `Rule`
 
@@ -513,19 +513,28 @@ What a monster's Multiattack allows, as read from its description. It is a plan,
 ## Change sets
 
 A change set holds only what differs from the game system. A GM turns it on and off as a whole. The types are in `rule-sets.ts`, and the sets that
-come with the module in `definitions/house-rules-5e.ts`.
+come with the module for dnd5e, as examples, in `packages/dnd5e/src/sets`.
 
-### `RuleSet`
+### `ChangeSet`
+
+What all kinds of sets have:
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `id` | text | Unique |
+| `id` | text | Unique. For an edition, what charts name as their `ruleset`, such as `2024` |
 | `label` | text or key | What it is called |
 | `hint` | text or key | What it does, for a person |
-| `kind` | `homebrew` or `correction` | Whether it changes how the game is played, or corrects how this module describes it |
-| `system` | text | The ID of the game system that it changes, such as `dnd5e`. It cannot be used with another |
+| `system` | text | The ID of Foundry's package for the game system that it is for, such as `dnd5e`. It cannot be used with another |
 | `source` | text | What it came with, such as the ID of a module |
 | `changes` | list of `Change` | What it changes |
+
+### `RuleSet`
+
+A set that changes the game system has this as well:
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `kind` | `homebrew` or `correction` | Whether it changes how the game is played, or corrects how the game system is described |
 
 If several sets that are on change the same field of an entry, the first decides. Homebrew decides before corrections, whatever the order.
 
@@ -541,6 +550,7 @@ One entry that is added, changed or taken away. There is one form for all buildi
 | `id` | text | The ID of the entry |
 | `do` | `add`, `change` or `remove` | |
 | `value?` | an entry, or part of one | The entry without its `id`, or the fields that change. A field is replaced as a whole. Where it has a `provenance`, that is filled in with the set |
+| `note?` | text | Why it is so, for whoever reads or edits it. Nothing shows it yet |
 | `was?` | part of an entry | What those fields were when the change was made, to tell whether the game system has changed since. Nothing reads it yet |
 
 For example, two Reactions each round:
@@ -552,6 +562,29 @@ For example, two Reactions each round:
 - **All editions are changed.** What a set adds is added to each edition of the game, and what it changes is changed in those that have it.
 - **A set that does not fit is left out as a whole**, and a GM is told. That is the case if it changes an entry that no edition has, or if the blocks with it have an error, such as a rule that reads an unknown property.
 - **A transition is left out** where the chart does not have one of its states.
+
+(schema-editions)=
+
+### `EditionSet`
+
+The game system itself is described by sets too, one for each edition. Nothing is below them, so all their changes are `add`. They are a `ChangeSet` with these as well:
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `kind` | `system` | |
+| `version` | number | Counts up with each release that changes something in it, from 1 |
+| `vocabularyOf?` | edition ID | The edition whose vocabulary it has as well. That has to come before it |
+
+- **They are JSON files**: for dnd5e, `dnd5e-2024.json` and `dnd5e-2014.json` in `packages/dnd5e/src/sets`. `blocksOf` makes the blocks from them.
+- **What can happen in any game is not repeated in them**, such as the start of a turn. All have the events of `general-events.ts`.
+- **Nobody can change them.** They are part of the module's code, so they always fit its adapter.
+
+### `Needs`
+
+What a game system's module relies on in its code: lists of IDs by table, such as `{ budgets: ['action'] }`. Those for dnd5e are in `definitions/needs-5e.ts`, and the types of its code are made from them.
+
+- **An edition that lacks any of it is refused** as the module is loaded, and a GM is told.
+- **A change set that takes any of it away does not fit**, and is left out as a whole. It can still change all of it.
 
 ### Blocks in force
 

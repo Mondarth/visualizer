@@ -34,8 +34,8 @@ translation, so a definition does not change with the modules installed.
 ### The vocabulary
 
 A definition refers to budgets, resources, events, their properties and rolls by ID. What those mean is in a `Vocabulary`
-(`packages/api/src/vocabulary.ts`), which the definition names as its `ruleset`. The one for 5e is in `definitions/vocabulary-5e.ts`, for both
-editions. It gives each ID its label, and says for example that the activation `bonus` takes one of the budget `bonusAction`. The diagram's words,
+(`packages/api/src/vocabulary.ts`), which the definition names as its `ruleset`. The one for 5e is part of the set for D&D 2024
+(`packages/dnd5e/src/sets/dnd5e-2024.json`), and D&D 2014 has it as well. It gives each ID its label, and says for example that the activation `bonus` takes one of the budget `bonusAction`. The diagram's words,
 `factsAt` and the turn all read it, so such a thing is written down once.
 
 - `validateDefinitions` reports whatever a definition names that its vocabulary does not have.
@@ -146,7 +146,7 @@ action is one among others. Each has:
 - which attacks it allows, such as one with a different Light weapon
 - whether the damage includes the ability modifier
 
-Grants are made from rules (`definitions/rules-2024.ts`), whose form is described in [](building-blocks.md). A rule either brings a way to attack, or
+Grants are made from rules (in `packages/dnd5e/src/sets/dnd5e-2024.json`), whose form is described in [](building-blocks.md). A rule either brings a way to attack, or
 alters what others say about one. Extra Attack answers how many attacks the Attack action allows, and the highest number counts. Nick is a second way of using
 Light's extra attack, which does not cost the Bonus Action. `turn2024` gives each extra attack a region of the turn, so a new feature adds a rule and leaves
 the rest as it was.

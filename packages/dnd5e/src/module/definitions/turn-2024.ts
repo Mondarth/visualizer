@@ -20,8 +20,8 @@ import type { MultiattackPlan } from '@dnd5e/multiattack';
 import { followedMultiattack, NO_ROUTINE, ROUTINE } from '@dnd5e/definitions/followed-multiattack';
 import { canAct } from '@dnd5e/definitions/conditions';
 import { beginMultiattack, isMultiattack, multiattackMachine } from '@dnd5e/definitions/multiattack';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
-import { activationsFor, amountsInForce, dnd5e2024, eachBudget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
+import { activationsFor, amountsInForce, budgets5e, eachBudget } from '@dnd5e/definitions/vocabulary-5e';
 
 type Region = Pick<MachineDefinition, 'nodes' | 'transitions'>;
 
@@ -95,7 +95,7 @@ const all = (...of: Expression[]): Expression => ({ op: 'all', of });
 const any = (...of: Expression[]): Expression => ({ op: 'any', of });
 
 /** Where a budget is counted. */
-const counters = eachBudget(kind => dnd5e2024.budgets.find(({ id }) => id === kind)?.counter ?? kind);
+const counters = eachBudget(kind => budgets5e.find(({ id }) => id === kind)?.counter ?? kind);
 
 /*
  * What only following a turn takes, and is not drawn: which transitions account for what was seen, counting every budget, and

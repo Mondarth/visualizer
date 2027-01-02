@@ -1,0 +1,25 @@
+{
+  "id": "2014",
+  "label": "MONDARTH-VISUALIZER-DND5E.Edition.2014.Name",
+  "hint": "MONDARTH-VISUALIZER-DND5E.Edition.2014.Hint",
+  "kind": "system",
+  "system": "dnd5e",
+  "source": "mondarth-visualizer-dnd5e",
+  "version": 1,
+  "vocabularyOf": "2024",
+  "changes": [
+    {
+      "block": "formulas",
+      "table": "formulas",
+      "id": "concentration.dc",
+      "do": "add",
+      "value": {
+        "formula": "max(10, floor(@damage / 2))",
+        "provenance": {
+          "origin": "rules",
+          "ref": "PHB, Concentration"
+        }
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import { followTurn } from '@dnd5e/follow-turn';
 import type { Spent, TurnInput, TurnState } from '@dnd5e/turn-state';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
 import { createAttack, createUse } from '@mocks/live';
 
 type Data = Record<string, unknown>;

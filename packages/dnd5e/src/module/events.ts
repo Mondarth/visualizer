@@ -1,7 +1,7 @@
 import { MODULE_ID, log } from '@dnd5e/lib';
 import type { Announce, Listen, PlaySource } from '@mondarth/visualizer-api';
 import type { DamagePart } from '@dnd5e/compare/evidence';
-import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/needs-5e';
 import { budgetEachTurn, budgetFor } from '@dnd5e/definitions/vocabulary-5e';
 import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';

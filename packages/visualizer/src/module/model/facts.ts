@@ -74,8 +74,10 @@ function factsOfOperation(operation: Operation, terms: Terms): Fact[] {
       return [value(terms, operation.role, operation.resource)];
     case 'change':
       return [value(terms, operation.role, operation.path)];
-    case 'damage':
-      return terms?.health === undefined ? [] : [value(terms, operation.role, terms.health)];
+    case 'damage': {
+      const health = terms?.paths?.find(path => path.health);
+      return health ? [value(terms, operation.role, health.id)] : [];
+    }
     case 'roll': {
       const bonus = terms?.rolls.find(({ id }) => id === operation.roll)?.bonus;
       return bonus !== undefined && operation.ability !== undefined

@@ -1,4 +1,5 @@
 import type { Observation, PlaySource } from '@mondarth/visualizer-api';
+import { blocksOf } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { Dnd5eMessage } from '@dnd5e/types';
@@ -28,8 +29,8 @@ function watch({ midi = false, started = true } = {}) {
     uuid === 'Actor.merric.Item.fireball' ? { actor: { uuid: 'Actor.merric' } } : null,
   );
   const heard: Observation[] = [];
-  const { blocks, events } = describeSystem();
-  const named = blocks.flatMap(({ vocabulary }) => vocabulary.events);
+  const { editions, events } = describeSystem();
+  const named = blocksOf(editions).flatMap(({ vocabulary }) => vocabulary.events);
   startCatalogue([createFoundryEvents(named), ...events], observation => heard.push(observation), listen, named);
   return {
     ...mocks,

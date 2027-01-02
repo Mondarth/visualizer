@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { createGuarded } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
-import { describeThreeActions, threeActionRules, threeActions } from '../../mocks/three-actions';
+import { describeThreeActions, editionOf, threeActionRules, threeActions } from '../../mocks/three-actions';
 
 const MODULE = 'my-three-actions';
 const SWORD = createGuarded();
@@ -12,7 +12,7 @@ const describeSystem = (more: Partial<GameSystem> = {}): GameSystem => {
   system.documents.asItem = document => (document === SWORD ? (SWORD as never) : undefined);
   return system;
 };
-const BROKEN = { vocabulary: { ...threeActions, activations: [{ id: 'quick', pays: 'gold' }] } };
+const BROKEN = editionOf({ vocabulary: { ...threeActions, activations: [{ id: 'quick', pays: 'gold' }] } });
 
 /**
  * Open the API of a module that has just been loaded.
@@ -58,7 +58,7 @@ describe('the API', () => {
 
     load();
     expect(currentSystem()).toBe(system);
-    expect(vocabularyOf(threeActions.id)).toBe(threeActions);
+    expect(vocabularyOf(threeActions.id)).toEqual(threeActions);
     expect(loaded).toHaveBeenCalledExactlyOnceWith(system);
   });
 
@@ -101,9 +101,9 @@ describe('the API', () => {
     expect(rulesOf(threeActions.id)).not.toHaveLength(0);
 
     const renamed = { ...threeActions, id: 'four-actions' };
-    api.registerSystem(MODULE, describeSystem({ blocks: [{ vocabulary: renamed }] }));
+    api.registerSystem(MODULE, describeSystem({ editions: [editionOf({ vocabulary: renamed })] }));
     load();
-    expect(vocabularyOf('four-actions')).toBe(renamed);
+    expect(vocabularyOf('four-actions')).toEqual(renamed);
     expect(vocabularyOf(threeActions.id)).toBeUndefined();
     expect(rulesOf(threeActions.id)).toHaveLength(0);
   });
@@ -114,13 +114,13 @@ describe('the API', () => {
     const system = describeSystem();
     api.registerSystem(MODULE, system);
     load();
-    const good = { vocabulary: { ...threeActions, id: 'good' } };
-    api.registerSystem(MODULE, describeSystem({ blocks: [good, BROKEN] }));
+    const good = editionOf({ vocabulary: { ...threeActions, id: 'good' } });
+    api.registerSystem(MODULE, describeSystem({ editions: [good, BROKEN] }));
     load();
 
     expect(currentSystem()).toBe(system);
-    expect(vocabularyOf(threeActions.id)).toBe(threeActions);
-    expect(rulesOf(threeActions.id)).toBe(threeActionRules);
+    expect(vocabularyOf(threeActions.id)).toEqual(threeActions);
+    expect(rulesOf(threeActions.id)).toEqual(threeActionRules);
     expect(vocabularyOf('good')).toBeUndefined();
     expect(loaded).toHaveBeenCalledOnce();
     expect(error).toHaveBeenCalledOnce();

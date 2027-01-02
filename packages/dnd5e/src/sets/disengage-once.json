@@ -1,0 +1,25 @@
+{
+  "id": "disengage-once",
+  "label": "MONDARTH-VISUALIZER-DND5E.HouseRules.Set.disengage-once.Name",
+  "hint": "MONDARTH-VISUALIZER-DND5E.HouseRules.Set.disengage-once.Hint",
+  "kind": "homebrew",
+  "system": "dnd5e",
+  "source": "mondarth-visualizer-dnd5e",
+  "changes": [
+    {
+      "block": "charts",
+      "table": "transitions",
+      "chart": "turn-2024",
+      "id": "leaving.used",
+      "do": "add",
+      "value": {
+        "from": "leaving.disengaged",
+        "to": "leaving.provoking",
+        "trigger": {
+          "event": "reach.left",
+          "role": "self"
+        }
+      }
+    }
+  ]
+}

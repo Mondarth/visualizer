@@ -1,7 +1,7 @@
 import { LANG } from '@dnd5e/lib';
 import type { Fact, Info, Localize, RuleSet } from '@mondarth/visualizer-api';
 import { budgetIn, decidedBy } from '@mondarth/visualizer-api';
-import { dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
+import { budgets5e, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { castingOf } from './casting';
 import { incapacityOf } from './incapacity';
 import type { Spent, TurnState } from './turn-state';
@@ -33,7 +33,7 @@ function readBudget(path: string, context: FactContext): Info[] | undefined {
     const count = range(Math.max(0, of - max), Math.max(0, of - min));
     return { label: text(label), value: text(`${LANG}.Fact.Of`, { left: count, of: `${of}` }) };
   };
-  const budget = dnd5e2024.budgets.find(({ id }) => id === budgetIn(dnd5e2024, path)?.id);
+  const budget = budgets5e.find(({ id }) => id === budgetIn(dnd5e2024, path)?.id);
   if (budget) {
     const by = decidedBy(context.sets ?? [], 'budgets', budget.id, 'amount');
     return [
@@ -44,7 +44,7 @@ function readBudget(path: string, context: FactContext): Info[] | undefined {
   switch (path) {
     case 'castingTime': {
       const { costs } = castingOf(actor);
-      return dnd5e2024.budgets.filter(({ id }) => costs.has(id)).map(({ id, plural }) => left(budgets[id], plural));
+      return budgets5e.filter(({ id }) => costs.has(id)).map(({ id, plural }) => left(budgets[id], plural));
     }
     case 'turn.attacks': {
       const none = state.attacksUncounted ? text(`${LANG}.Fact.Unknown`) : '0';

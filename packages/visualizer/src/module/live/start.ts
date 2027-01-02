@@ -1,5 +1,5 @@
 import type { Castings, GameSystem, Sink } from '@mondarth/visualizer-api';
-import { OUTSIDE } from '@mondarth/visualizer-api';
+import { blocksOf, OUTSIDE } from '@mondarth/visualizer-api';
 import { Listeners } from '@module/api/listeners';
 import type { Comparisons } from '@module/compare/comparisons';
 import { startCatalogue } from '@module/events/catalogue';
@@ -13,7 +13,7 @@ import { recordTurnEvents } from './turn-events';
 import { Watcher } from './watcher';
 
 /** What is needed of a game system to observe play. */
-type Observed = Pick<GameSystem, 'blocks' | 'events' | 'sources' | 'turns' | 'castings' | 'start'>;
+type Observed = Pick<GameSystem, 'editions' | 'events' | 'sources' | 'turns' | 'castings' | 'start'>;
 
 /**
  * Start recording what every client observes. To be called once, when the game is ready.
@@ -87,7 +87,7 @@ export function startLive(options: {
       recorded: () => [game.combat?.id ?? '', OUTSIDE].flatMap(place => store.read(place)?.uses ?? []),
     };
     for (const source of system.sources) source.start(sink, listen);
-    const named = system.blocks.flatMap(({ vocabulary }) => vocabulary.events);
+    const named = blocksOf(system.editions).flatMap(({ vocabulary }) => vocabulary.events);
     startCatalogue(
       [createFoundryEvents(named), ...system.events],
       observation => {

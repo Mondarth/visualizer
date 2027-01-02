@@ -105,7 +105,7 @@ Several rules can answer the same question. Each question says in the vocabulary
 | **All, to choose from** | Options | The ways to make an extra attack |
 
 This part exists for the turn. `model/rules.ts` has the form and answers questions, the vocabulary's `questions` say how answers combine, and
-`definitions/rules-2024.ts` holds the rules: the ways to attack, what alters them, and the parts of the turn that not everybody can use. Rules that
+the set for D&D 2024 (`packages/dnd5e/src/sets/dnd5e-2024.json`) holds the rules: the ways to attack, what alters them, and the parts of the turn that not everybody can use. Rules that
 refer to something unknown, or that contradict each other, are refused as they are registered.
 
 - **An answer says where it comes from**: `ask` returns the rules that gave it. Nothing shows that yet.
@@ -125,7 +125,7 @@ A formula is written as text, such as `min(30, max(10, floor(@damage / 2)))`, an
 
 This part exists. `packages/api/src/formula.ts` reads and calculates a formula, `diagram/describe-formula.ts` puts it into words, and the vocabulary's
 `values` say what `@damage` is and where it is found. The game system's own formulas have an ID and are registered for each ruleset
-(`definitions/formulas-5e.ts`), so the DC to keep Concentration is written down once: the chart and the comparison both refer to it as
+(in `packages/dnd5e/src/sets`), so the DC to keep Concentration is written down once: the chart and the comparison both refer to it as
 `{ calculated: 'concentration.dc' }`. D&D 2014 has a formula of its own, without the limit of 30.
 
 - **Known**: numbers, values, dice, `+ - * /`, brackets, `min`, `max`, `floor` and `ceil`. Anything else, such as dnd5e's `1d8[fire]`, is shown
@@ -203,7 +203,7 @@ A **game system** is a package of the four blocks, and an adapter where Foundry 
 D&D 2014 is the mildest case: a second package of blocks with the same adapter.
 
 **Where 5e is still built in.** `Ruleset`, the budgets, the events, the kinds of roll and what a state depends on are rows of
-`definitions/vocabulary-5e.ts` since step 1. These words remain in the code:
+the vocabulary since step 1, which is now part of the sets in `packages/dnd5e/src/sets`. These words remain in the code:
 
 | In the code | Now |
 | --- | --- |
@@ -333,7 +333,7 @@ below replaces something that exists and is worth it without the next, and nothi
 Each is a pull request of its own, and only watches:
 
 1. **Vocabulary**: tables for budgets, activations, values and events, replacing the copies in code and the built-in words of 5e. The small test system
-   begins here. Nothing looks different. **Built**: `packages/api/src/vocabulary.ts` has the tables' form, and `definitions/vocabulary-5e.ts` the rows for
+   begins here. Nothing looks different. **Built**: `packages/api/src/vocabulary.ts` has the tables' form, and the sets in `packages/dnd5e/src/sets` the rows for
    5e. Questions follow with the rules in step 3.
 2. **Formulas** that are calculated and explain themselves. The DC for Concentration is the first.
 3. **Rules**: the attack grants, their modifiers and the conditional regions of the turn in the new form.

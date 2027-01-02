@@ -1,4 +1,4 @@
-import type { Capability } from '@dnd5e/definitions/vocabulary-5e';
+import type { Capability } from '@dnd5e/definitions/needs-5e';
 import { budgetFor } from '@dnd5e/definitions/vocabulary-5e';
 import type { Dnd5eActor } from './types';
 

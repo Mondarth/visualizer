@@ -9,8 +9,8 @@ export default {
   // ESLint also applies Prettier (eslint-plugin-prettier), so these files need no separate format step.
   '*.{ts,mts,js,mjs,svelte}': 'eslint --fix',
   'packages/visualizer/**/*.{ts,mts,js,mjs,svelte}': related('@mondarth/visualizer'),
-  // Visualizer's tests play dnd5e, as its module describes it.
-  'packages/dnd5e/**/*.{ts,mts,js,mjs}': files => [
+  // Visualizer's tests play dnd5e, as its module describes it. Its sets are JSON.
+  'packages/dnd5e/{**/*.{ts,mts,js,mjs},src/sets/*.json}': files => [
     related('@mondarth/visualizer-dnd5e')(files),
     related('@mondarth/visualizer')(files),
   ],

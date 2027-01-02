@@ -15,8 +15,8 @@ import { accessibleRegions, conditionalRegions, followedReaction2024, turn2024 }
 import type { MultiattackPart } from '@dnd5e/definitions/followed-multiattack';
 import { multiattackParts, NO_ROUTINE, poolCount, ROUTINE } from '@dnd5e/definitions/followed-multiattack';
 import { multiattackStates, poolState } from '@dnd5e/definitions/multiattack';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
-import { activationsFor, budgetFor, dnd5e2024, eachBudget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
+import { activationsFor, budgetFor, budgets5e, eachBudget } from '@dnd5e/definitions/vocabulary-5e';
 import type { Casting, GrantOption } from '@dnd5e/grants';
 import { grantOptions, grantsIn } from '@dnd5e/grants';
 import type { MultiattackPlan, Progress } from '@dnd5e/multiattack';
@@ -328,7 +328,7 @@ function budgetsIn(pass: Pass, input: TurnInput): Record<Budget, Spent> {
     .filter(cost => cost !== undefined);
   return eachBudget((budget, usual) => {
     const amount = amounts[budget] ?? usual;
-    const counter = dnd5e2024.budgets.find(({ id }) => id === budget)?.counter ?? budget;
+    const counter = budgets5e.find(({ id }) => id === budget)?.counter ?? budget;
     const of = budget === 'action' && hasSurged(uses) ? amount + 1 : amount;
     const left = (budget === 'reaction' ? reaction : turn).possible.map(standing => count(standing, counter));
     const more = over.filter(cost => cost === budget).length;
@@ -622,7 +622,7 @@ class Following {
     const { uses, recorded, current, amounts = {} } = this.#input;
     if (!current) this.turn.see('turn.end');
     const surged = hasSurged(uses);
-    const left = dnd5e2024.budgets.flatMap(({ id, counter, amount: usual }) => {
+    const left = budgets5e.flatMap(({ id, counter, amount: usual }) => {
       const spent = recorded[id];
       const amount = amounts[id] ?? usual;
       const total = id === 'action' && surged ? amount + 1 : amount;

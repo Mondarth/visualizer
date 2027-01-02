@@ -36,7 +36,8 @@ const FILES: Record<string, string[]> = {
   '../api/src/formulas.ts': ['Known'],
   // `Abilities` and `Answer` are only passed around.
   '../api/src/rules.ts': ['Abilities', 'Answer'],
-  '../api/src/rule-sets.ts': [],
+  // `Needs` is described in words, as its fields are the names of tables.
+  '../api/src/rule-sets.ts': ['Needs'],
   '../api/src/runtime.ts': ['Certainty', 'PendingWait'],
 };
 /** Files of which it describes only some types. */
@@ -138,7 +139,7 @@ describe('the page about the schemas', () => {
 
   test('lists the questions of 5e, and what is stored', () => {
     const missing = (ids: readonly string[]): string[] => ids.filter(id => !PAGE.includes(`\`${id}\``));
-    expect(missing(dnd5e2024.questions.map(({ id }) => id))).toEqual([]);
+    expect(missing((dnd5e2024.questions ?? []).map(({ id }) => id))).toEqual([]);
     const globals = read('src/types/global.d.ts') + read('../dnd5e/src/types/foundry.d.ts');
     const within = (name: string): string => globals.split(`interface ${name} {`)[1]?.split('\n  }\n')[0] ?? '';
     const settings = [...within('SettingConfig').matchAll(/'mondarth-visualizer(?:-dnd5e)?\.(\w+)'/g)].map(

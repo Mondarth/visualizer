@@ -47,7 +47,9 @@ export function checkVocabulary(vocabulary: Vocabulary): string[] {
     rolls,
     values = [],
     questions = [],
-    outside,
+    paths = [],
+    capabilities = [],
+    categories = [],
   } = vocabulary;
   const tables = {
     budgets: [...budgets, ...resources],
@@ -58,7 +60,9 @@ export function checkVocabulary(vocabulary: Vocabulary): string[] {
     rolls,
     values,
     questions,
-    categories: outside?.categories ?? [],
+    paths,
+    capabilities,
+    categories,
   };
   const twice = Object.entries(tables).flatMap(([table, entries]) => {
     const ids = entries.map(({ id }) => id);
@@ -71,10 +75,11 @@ export function checkVocabulary(vocabulary: Vocabulary): string[] {
         : [`${id} pays with unknown budget ${budget}`],
     ),
   );
-  const limit = outside?.budget;
-  const unlimited =
-    limit === undefined || budgets.some(({ id }) => id === limit)
-      ? []
-      : [`outside combat limits unknown budget ${limit}`];
-  return [...twice, ...unpaid, ...unlimited];
+  const limited = budgets.filter(({ limitedOutside }) => limitedOutside);
+  const healths = paths.filter(({ health }) => health);
+  const onlyOne = [
+    ...(limited.length > 1 ? ['more than one budget is limited outside combat'] : []),
+    ...(healths.length > 1 ? ['damage is taken from more than one path'] : []),
+  ];
+  return [...twice, ...unpaid, ...onlyOne];
 }

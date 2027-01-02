@@ -1,0 +1,22 @@
+{
+  "id": "two-reactions",
+  "label": "MONDARTH-VISUALIZER-DND5E.HouseRules.Set.two-reactions.Name",
+  "hint": "MONDARTH-VISUALIZER-DND5E.HouseRules.Set.two-reactions.Hint",
+  "kind": "homebrew",
+  "system": "dnd5e",
+  "source": "mondarth-visualizer-dnd5e",
+  "changes": [
+    {
+      "block": "vocabulary",
+      "table": "budgets",
+      "id": "reaction",
+      "do": "change",
+      "value": {
+        "amount": 2
+      },
+      "was": {
+        "amount": 1
+      }
+    }
+  ]
+}

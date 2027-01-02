@@ -2,7 +2,7 @@ import { LANG } from '@dnd5e/lib';
 import type { ItemCharts, MachineDefinition } from '@mondarth/visualizer-api';
 import { budgetIn, localize } from '@mondarth/visualizer-api';
 import { multiattackChart } from '@dnd5e/definitions/multiattack';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
 import { budgetFor, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { UNKNOWN_MULTIATTACK } from '@dnd5e/multiattack';
 import { healingBy, houseHealingOf, otherCostsOf } from './healing';

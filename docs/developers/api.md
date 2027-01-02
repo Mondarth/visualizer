@@ -49,7 +49,8 @@ rendered again. Turns in progress are worked out anew from what was recorded, an
 |              |                                                                                                                                    |                                                        |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | `system`     | The ID of Foundry's package for the game system                                                                                    | `dnd5e`                                                |
-| `blocks`     | For each edition: its `vocabulary`, and perhaps `formulas` and `rules`. See [](schemas.md)                                         | 2024 and 2014                                          |
+| `editions` | The vocabulary, formulas and rules, as a set for each edition of the game. See [](#schema-editions) | 2024 and 2014 |
+| `needs?` | What the code of the module relies on in every edition, by table. No change set can take it away | The three budgets, what can happen, the questions |
 | `sets`       | The change sets that come with it, all off at first                                                                                | Three homebrew sets                                    |
 | `events`     | Sources that name what happens in play, for charts to follow. See [](#bm-following-play)                                           | dnd5e's messages and hooks, and midi-qol's             |
 | `sources`    | Sources that report what is used and spent                                                                                         | dnd5e's chat cards, and midi-qol's count               |
@@ -138,7 +139,7 @@ Budgets, events and the rest have the names that the [vocabulary](schemas.md) gi
 
 - A source can only announce events that the vocabulary has. Others are not passed on, and the console says which.
 - A status can have an event of its own, as `concentrating` has in 5e. Visualizer then announces that when an effect brings the status.
-- `outside` in the vocabulary says what a GM can limit outside combat: a budget, and kinds of use. The sources then note for each use whether it counts.
+- The vocabulary says what a GM can limit outside combat: the budget that is `limitedOutside`, and the kinds of use in `categories`. The sources then note for each use whether it counts.
 
 ## Opening the diagrams of an item
 
@@ -147,4 +148,4 @@ Visualizer adds _Show State Diagram_ to the header of item sheets and to chat ca
 
 ## What is still missing
 
-The files that describe 5e are still in Visualizer's package. They move to one of their own next. Everything is registered by code, until charts can be edited.
+Charts are made by code, until they can be edited. Only game systems can register, and no extensions of them yet.
