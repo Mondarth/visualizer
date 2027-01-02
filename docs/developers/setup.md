@@ -17,6 +17,8 @@ The repository is a workspace of packages:
 | Folder | Holds |
 | --- | --- |
 | `packages/visualizer` | The module: its manifest, source, tests, user guide, and the scripts that package it |
+| `packages/dnd5e` | The module that describes dnd5e to Visualizer: its manifest, source and tests |
+| `packages/api` | What the two agree on |
 | `packages/release` | What lets semantic-release release each package by itself |
 | `docs` | This guide for developers |
 | The root | Tools and settings that all packages share |
@@ -26,12 +28,12 @@ Run the commands in the root. `pnpm build`, `pnpm test` and the like then run in
 ## Running a development Foundry VTT
 
 The compose file in `.foundryvtt/` runs the pinned Foundry VTT release (`VERSION` in `.foundryvtt/.env`) with
-`module.json` and `dist` of `packages/visualizer` mounted, read-only, as the `mondarth-visualizer` module: only what Foundry VTT loads, as the release
-package lays it out. If the module gains other folders that Foundry VTT loads, such as `packs`, mount them there too.
+`module.json` and `dist` of `packages/visualizer` and `packages/dnd5e` mounted, read-only, as the modules `mondarth-visualizer` and `mondarth-visualizer-dnd5e`: only what Foundry VTT loads, as the release
+package lays it out. Enable both in your world. If a module gains other folders that Foundry VTT loads, such as `packs`, mount them there too.
 
 1. Copy `.foundryvtt/secrets.example.json` to `.foundryvtt/secrets.json` and fill in your foundryvtt.com credentials,
    your licence key and an admin password for the server. The file is ignored by {program}`git`.
-2. Build the module once, so that Foundry finds the bundle named in `module.json`:
+2. Build the modules once, so that Foundry finds the bundles named in each `module.json`:
 
    ```sh
    pnpm build
@@ -73,7 +75,8 @@ package lays it out. If the module gains other folders that Foundry VTT loads, s
    ```
 
    Open <http://localhost:31002> rather than Foundry VTT's own port. The development server serves the module straight from `packages/visualizer/src/`
-   and passes everything else on to Foundry VTT.
+   and passes everything else on to Foundry VTT. That includes the D&D 5e module, so run `pnpm --filter @mondarth/visualizer-dnd5e build` after a change to it, and
+   reload the page.
 
    The host name the development server answers to (besides `localhost`) and the two ports default to the values in
    `DEFAULTS` at the top of `packages/visualizer/vite.config.ts`. To change them on one machine without editing that file, create

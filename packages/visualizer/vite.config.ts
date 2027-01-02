@@ -155,6 +155,8 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@module': path.resolve(import.meta.dirname, 'src/module/'),
         '@component': path.resolve(import.meta.dirname, 'src/component/'),
+        // Only for the tests, which play dnd5e. A lint rule keeps it out of the source.
+        '@dnd5e': path.resolve(import.meta.dirname, '../dnd5e/src/module/'),
       },
     },
 

@@ -35,6 +35,8 @@ export default defineConfig(
           './packages/visualizer/tsconfig.test.json',
           './packages/visualizer/tsconfig.node.json',
           './packages/api/tsconfig.json',
+          './packages/dnd5e/tsconfig.test.json',
+          './packages/dnd5e/tsconfig.node.json',
           './packages/release/tsconfig.json',
           './packages/release/tsconfig.node.json',
         ],
@@ -59,7 +61,7 @@ export default defineConfig(
   },
   {
     // Module source runs in the Foundry client, where jQuery is still a global.
-    files: ['packages/{api,visualizer}/src/**'],
+    files: ['packages/{api,dnd5e,visualizer}/src/**'],
     languageOptions: { globals: { ...globals.browser, ...globals.jquery } },
   },
   {
@@ -77,15 +79,15 @@ export default defineConfig(
     rules: { '@typescript-eslint/unbound-method': 'off' },
   },
   {
-    // What describes dnd5e becomes a module of its own, so it reaches Visualizer only through the API, and the other way round.
-    files: ['packages/visualizer/src/module/dnd5e/**'],
+    // No package reaches into another. What it needs of one, it names as a dependency. Only tests may, to try them together.
+    files: ['packages/{api,dnd5e}/src/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              regex: '^(@component/|@module/(?!dnd5e/))',
+              regex: '^(@module|@component|@mocks)/|(^|/)\\.\\./(api|release|visualizer)/',
               message: 'Only @mondarth/visualizer-api, and what Visualizer passes on with its API, can be used here.',
             },
           ],
@@ -95,18 +97,19 @@ export default defineConfig(
   },
   {
     files: ['packages/visualizer/src/**'],
-    ignores: ['packages/visualizer/src/module/dnd5e/**', 'packages/visualizer/src/index.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ regex: '^@module/dnd5e/', message: 'Visualizer knows no game system. Use its API.' }] },
+        {
+          patterns: [
+            {
+              regex: '^@dnd5e/|(^|/)\\.\\./(api|dnd5e|release)/',
+              message: 'Visualizer knows no game system. Use its API.',
+            },
+          ],
+        },
       ],
     },
-  },
-  {
-    // No package reaches into another. What it needs of one, it names as a dependency.
-    files: ['packages/api/src/**'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^(@module/|@component/|\\.\\./)' }] }] },
   },
   {
     // Plain JS tool configs are not part of any TypeScript project.

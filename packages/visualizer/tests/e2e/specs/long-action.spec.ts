@@ -24,7 +24,7 @@ async function begin(
       // This world is only for tests, so all of its combats can go.
       await Combat.deleteDocuments(game.combats.map(({ id }) => id));
       await Actor.deleteDocuments(game.actors.filter(known => known.name === caster).map(({ id }) => id));
-      await game.settings.set('mondarth-visualizer', 'holdCasting', on);
+      await game.settings.set('mondarth-visualizer-dnd5e', 'holdCasting', on);
       await game.settings.set('mondarth-visualizer', 'scope', 'whole');
       await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
       const find = async (pack: string, item: string): Promise<object> => {
@@ -94,7 +94,7 @@ async function begin(
 const end = (page: Page): Promise<void> =>
   page.evaluate(async name => {
     if (!game.ready) throw new Error('Foundry is not ready');
-    await game.settings.set('mondarth-visualizer', 'holdCasting', false);
+    await game.settings.set('mondarth-visualizer-dnd5e', 'holdCasting', false);
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
     await game.actors.getName(name)?.delete();
   }, CASTER);

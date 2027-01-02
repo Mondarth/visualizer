@@ -3,9 +3,9 @@ import '@testing-library/jest-dom/vitest';
 
 import { vi } from 'vitest';
 
-import { blocks5e } from '@module/dnd5e/blocks';
+import { blocks5e } from '@dnd5e/blocks';
 import { shared } from '@module/api/shared';
-import { connect } from '@module/dnd5e/visualizer';
+import { connect } from '@dnd5e/visualizer';
 import { replaceBlocks } from '@module/model/blocks';
 
 import { ApplicationV2Mock, DocumentSheetV2Mock } from './mocks/application';

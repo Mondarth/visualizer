@@ -7,9 +7,8 @@ The API is not stable yet, and its `version` is 0. Visualizer is not released be
 followed from its charts and rules alone, which will change much of this. **Do not build a module on it yet.**
 :::
 
-What is described for 5e is still part of Visualizer, in `packages/visualizer/src/module/dnd5e`, but it is registered through the API like that of any
-other module (`register.ts`). It is about to become a package of its own, so lint rules already keep the two apart: nothing else in Visualizer imports it, and it
-imports nothing else from Visualizer.
+D&D 5e is described by a module of its own, *Mondarth Visualizer (D&D 5e)* (`mondarth-visualizer-dnd5e`), in `packages/dnd5e`. It registers like any other module
+(`register.ts`), and lint rules keep the two apart: neither imports anything from the other's folder. Only their tests do, to play dnd5e with both.
 
 ## What is shared
 
@@ -20,7 +19,7 @@ A module gets what it needs of Visualizer in two ways:
 - **The API object**, which comes with the hook `mondarth-visualizer.ready`, has the functions that go by what is loaded, such as `evaluate`, `combine` and `startRun`
   (`Shared` in `api.ts`). A module that bundled its own copy of these would find no vocabulary, formulas or rules in it.
 
-These functions cannot be used before the hook, so a module must not call them while its code loads. For 5e, `dnd5e/visualizer.ts` passes them on under their own
+These functions cannot be used before the hook, so a module must not call them while its code loads. For 5e, `packages/dnd5e/src/module/visualizer.ts` passes them on under their own
 names, and throws an error if it is too early.
 
 ## Registering
@@ -43,6 +42,7 @@ rendered again. Turns in progress are worked out anew from what was recorded, an
 - **All or nothing.** If something is wrong with the vocabulary, formulas or rules, what was loaded before stays. The GM is told, and the console says what is wrong.
 - **One module for each game system.** A second one that describes the same game system is refused.
 - **Another game system than the world's** is passed over.
+- **If no active module describes the world's game system**, Visualizer has nothing to show, and tells the GM so.
 
 ## What a description holds
 
@@ -92,7 +92,7 @@ All text in it is in the user's language already. Return the same machine as bef
 
 `turns.events` names what is to be recorded of a turn besides what is used in it, such as `disengage`. Mark what comes of a move with `ofMove`, and it is taken back if the move is undone.
 
-For 5e, `dnd5e/turns.ts` does this. It lets the engine follow the chart of the turn (`follow-turn.ts`). A made-up game in the tests (`tests/unit/mocks/three-actions.ts`) has a turn with
+For 5e, `packages/dnd5e/src/module/turns.ts` does this. It lets the engine follow the chart of the turn (`follow-turn.ts`). A made-up game in the tests (`tests/unit/mocks/three-actions.ts`) has a turn with
 one chart and one budget. Nothing in the window is written for either.
 
 This is code for now. Once charts can have conditional and repeated parts, the turn becomes a chart that a GM can edit, and this part of the API goes away.
@@ -130,7 +130,7 @@ Findings and cases are plain data, as a GM can keep them. Kept cases can be olde
 
 It is only asked on a GM's client. Without a `comparison`, *Mark unexpected results* is not offered.
 
-For 5e, `dnd5e/compare/` does this. The types are in `packages/api/src/comparison.ts`.
+For 5e, `packages/dnd5e/src/module/compare/` does this. The types are in `packages/api/src/comparison.ts`.
 
 ## Names
 

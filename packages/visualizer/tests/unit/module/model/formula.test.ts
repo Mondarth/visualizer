@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, test } from 'vitest';
 
 import { createDescriber, describeOperation } from '@module/diagram/describe';
 import { describeFormula } from '@module/diagram/describe-formula';
-import { CONCENTRATION_DC } from '@module/dnd5e/definitions/formulas-5e';
-import { concentration2024 } from '@module/dnd5e/definitions/hold-person-2024';
-import { dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
+import { CONCENTRATION_DC } from '@dnd5e/definitions/formulas-5e';
+import { concentration2024 } from '@dnd5e/definitions/hold-person-2024';
+import { dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { evaluate, readOperand } from '@module/model/evaluate';
 import { formulaOf, registerFormulas } from '@module/model/formulas';
 import { validateDefinitions } from '@module/model/validate';

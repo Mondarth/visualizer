@@ -94,7 +94,7 @@ function describeOperand(operand: Operand, describer: Describer): string {
   if ('unlock' in operand) {
     return text(`${LANG}.Property.Earlier`, { property: termIn(terms?.properties, operand.unlock, text) });
   }
-  return `${named('Role', operand.role, text)}: ${named('Path', operand.path, text)}`;
+  return `${named('Role', operand.role, text)}: ${termIn(terms?.paths, operand.path, text)}`;
 }
 
 /**
@@ -168,7 +168,7 @@ export function describeOperation(operation: Operation, describer: Describer): s
       const value = describeOperand(operation.value, describer);
       if (operation.path === 'statuses') return text(`${LANG}.Operation.status`, { status: value });
       const symbol = { add: '+', multiply: '×', override: '=', upgrade: '≥', downgrade: '≤' }[operation.mode];
-      return `${named('Path', operation.path, text)} ${symbol} ${value}`;
+      return `${termIn(terms?.paths, operation.path, text)} ${symbol} ${value}`;
     }
     case 'damage': {
       const amount = describeOperand(operation.amount, describer);

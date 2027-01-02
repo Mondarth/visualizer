@@ -16,7 +16,6 @@ declare module 'fvtt-types/configuration' {
   interface FlagConfig {
     Actor: { 'mondarth-visualizer': { viewers?: string[] } };
     Item: { 'mondarth-visualizer': { viewers?: string[]; outsideCombat?: Ruling } };
-    ChatMessage: { 'mondarth-visualizer': { areaSkipped?: boolean } };
     Combat: { 'mondarth-visualizer': { record?: CombatRecord } };
   }
 

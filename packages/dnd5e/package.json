@@ -1,0 +1,16 @@
+{
+  "name": "@mondarth/visualizer-dnd5e",
+  "description": "Describes the system dnd5e to Visualizer",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest --run",
+    "test:coverage": "vitest --run --coverage"
+  },
+  "devDependencies": {
+    "@mondarth/visualizer-api": "workspace:*"
+  }
+}

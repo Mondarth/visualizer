@@ -11,13 +11,14 @@ The Node.js version is in `.nvmrc`, and the pnpm version is pinned by `packageMa
 
 The repository is a workspace of packages:
 
-| Folder                | Holds                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| `packages/visualizer` | The module: its manifest, source, tests, user guide, and the scripts that package it |
-| `packages/api`        | What the module and those that describe a game system to it agree on                 |
-| `packages/release`    | What lets semantic-release release each package by itself                            |
-| `docs`                | The developer guide                                                                  |
-| The root              | Tools and settings that all packages share                                           |
+| Folder                | Holds                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `packages/visualizer` | The Visualizer module: its manifest, source, tests, user guide, and the scripts that package it |
+| `packages/dnd5e`      | The module that describes dnd5e to it: its manifest, source and tests                           |
+| `packages/api`        | What the two agree on                                                                           |
+| `packages/release`    | What lets semantic-release release each package by itself                                       |
+| `docs`                | The developer guide                                                                             |
+| The root              | Tools and settings that all packages share                                                      |
 
 Run the commands in the root. `pnpm build`, `pnpm test` and the like then run in each package that has them. To run one in a single package, name it, such as `pnpm --filter @mondarth/visualizer test`.
 

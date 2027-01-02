@@ -3,10 +3,17 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "resolveJsonModule": true,
+    "rootDir": "..",
+    // The tests play dnd5e, as its module describes it. The source knows nothing of it.
+    "paths": {
+      "@component/*": ["./src/component/*"],
+      "@module/*": ["./src/module/*"],
+      "@dnd5e/*": ["../dnd5e/src/module/*"]
+    },
     // Tests may import the scripts, which import with `.ts` extensions to run under Node.
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*", "tests/**/*"],
+  "include": ["src/**/*", "tests/**/*", "../dnd5e/src/types/*.d.ts"],
   // Replaces, rather than adds to, the excludes of tsconfig.json. Typed linting takes JS into the program too, and
   // Playwright's report bundles JS that declares globals such as `ui`, hiding Foundry's.
   "exclude": ["./node_modules/*", "tests/e2e/.data", "tests/e2e/test-results", "tests/e2e/playwright-report"]

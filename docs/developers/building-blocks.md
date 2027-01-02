@@ -197,7 +197,7 @@ A **game system** is a package of the four blocks, and an adapter where Foundry 
 | Part | For 5e | For another system |
 | --- | --- | --- |
 | **Blocks** | D&D 2024, as data | Its own, as data |
-| **Adapter** | `packages/visualizer/src/module/dnd5e`: turns dnd5e's documents, rolls and hooks into named values and events | One for that system's package. The only part that needs code |
+| **Adapter** | `packages/dnd5e/src/module`: turns dnd5e's documents, rolls and hooks into named values and events | One for that system's package. The only part that needs code |
 | **Engine, display, editor, comparison** | Shared | The same, unchanged |
 
 D&D 2014 is the mildest case: a second package of blocks with the same adapter.
@@ -211,7 +211,6 @@ D&D 2014 is the mildest case: a second package of blocks with the same adapter.
 | `turn-state.ts`, `follow-turn.ts` | Read their budgets from the vocabulary, but only from that of 5e |
 | `watcher.ts` | Which events belong to which step of an activity |
 | `compare.ts` | The order of resistance, vulnerability and saves |
-| `packages/visualizer/src/index.ts` | Does nothing unless the system is dnd5e |
 
 General events stay in the engine: turns, movement, effects, time, and one machine telling another. Everything else belongs to a system.
 
@@ -291,7 +290,7 @@ A turn that the game system does not allow still shows. An attack that nothing e
 
 ### What changed
 
-The engine has all three, for any chart (see [](schemas.md)), and `followTurn` (`packages/visualizer/src/module/dnd5e/follow-turn.ts`) works out a turn with them. It comes to the same
+The engine has all three, for any chart (see [](schemas.md)), and `followTurn` (`packages/dnd5e/src/module/follow-turn.ts`) works out a turn with them. It comes to the same
 as the code before it, but for these, which are intended:
 
 | Where | The code before | The engine |

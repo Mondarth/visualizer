@@ -1,7 +1,8 @@
 import type { GameSystem, Listen } from '@mondarth/visualizer-api';
 import { offerSystem, loadSystem } from '@module/api/systems';
 import { itemMenuEntry } from '@module/apps/menu-entries';
-import { describeDnd5e, DND5E_MODULE } from '@module/dnd5e/register';
+import { MODULE_ID } from '@dnd5e/lib';
+import { describeDnd5e } from '@dnd5e/register';
 
 /**
  * Describe dnd5e, going by the modules that are active in the mock `game`.
@@ -14,8 +15,8 @@ export const describeSystem = (): GameSystem => describeDnd5e({ itemMenuEntry })
  * @returns What was loaded
  */
 export function loadDnd5e(): GameSystem {
-  offerSystem(DND5E_MODULE, describeSystem());
-  const system = loadSystem(DND5E_MODULE);
+  offerSystem(MODULE_ID, describeSystem());
+  const system = loadSystem(MODULE_ID);
   if (!system) throw new Error('The mock game is of another system');
   return system;
 }

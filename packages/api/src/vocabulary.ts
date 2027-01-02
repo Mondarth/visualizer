@@ -108,6 +108,12 @@ export interface OutsideEntry {
   categories?: readonly CategoryEntry[];
 }
 
+/** What a path within the data of an actor, or of its turn, is called in a diagram. */
+export interface PathEntry {
+  id: string;
+  label: string;
+}
+
 /** Everything that a game system has names for. */
 export interface Vocabulary {
   /** What definitions name as their `ruleset`. */
@@ -119,6 +125,8 @@ export interface Vocabulary {
   properties: readonly PropertyEntry[];
   rolls: readonly RollEntry[];
   values?: readonly ValueEntry[];
+  /** A path without an entry is shown as it is. */
+  paths?: readonly PathEntry[];
   questions?: readonly QuestionEntry[];
   /** What an actor can have that rules need, where that is not a feature. */
   capabilities?: readonly string[];

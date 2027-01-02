@@ -1,0 +1,16 @@
+{
+  // The tests run the module with Visualizer itself, and use the same mocks as its tests do. Only tests may.
+  "extends": "../visualizer/tsconfig.json",
+  "compilerOptions": {
+    "resolveJsonModule": true,
+    "rootDir": "..",
+    "paths": {
+      "@dnd5e/*": ["./src/module/*"],
+      "@mocks/*": ["../visualizer/tests/unit/mocks/*"],
+      "@module/*": ["../visualizer/src/module/*"],
+      "@component/*": ["../visualizer/src/component/*"]
+    }
+  },
+  "include": ["src/**/*", "tests/**/*", "../visualizer/src/types/*.d.ts"],
+  "exclude": ["./node_modules/*"]
+}

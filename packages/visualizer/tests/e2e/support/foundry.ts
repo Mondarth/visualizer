@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 export const MODULE_ID = 'mondarth-visualizer';
+/** The module that describes dnd5e to it. */
+export const DND5E_MODULE_ID = 'mondarth-visualizer-dnd5e';
 export const MODULE_TITLE = 'Mondarth Visualizer';
 
 /** The world created by `setup/bootstrap.setup.ts`. */

@@ -1,10 +1,13 @@
 import type { Localize } from '@mondarth/visualizer-api';
-import type { Dnd5eActivity, Dnd5eEffect, Dnd5eItem } from '@module/dnd5e/types';
+import type { Dnd5eActivity, Dnd5eEffect, Dnd5eItem } from '@dnd5e/types';
 import type { Guarded } from '@module/access/access';
+import en5e from '../../../../dnd5e/src/lang/en.json';
 import en from '../../../src/lang/en.json';
 
+const texts = { ...en, ...en5e };
+
 /**
- * Localize from the module's own `en.json`, as Foundry would. A missing key comes back unchanged.
+ * Localize from the `en.json` of both modules, as Foundry would. A missing key comes back unchanged.
  * @param key - The key, or text
  * @param data - Values for the placeholders
  * @returns The text
@@ -12,7 +15,7 @@ import en from '../../../src/lang/en.json';
 export const english: Localize = (key, data = {}) => {
   const found = key
     .split('.')
-    .reduce<unknown>((group, part) => (group as Record<string, unknown> | undefined)?.[part], en);
+    .reduce<unknown>((group, part) => (group as Record<string, unknown> | undefined)?.[part], texts);
   return typeof found === 'string' ? found.replace(/\{(\w+)\}/g, (_match, name: string) => data[name] ?? '') : key;
 };
 

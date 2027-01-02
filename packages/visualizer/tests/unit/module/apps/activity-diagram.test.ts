@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ActivityDiagramApp } from '@module/apps/activity-diagram-app';
 import { itemMenuEntry, registerMenuEntries } from '@module/apps/menu-entries';
-import { offerDiagrams } from '@module/dnd5e/register';
+import { offerDiagrams } from '@dnd5e/register';
 import { registerHouseRules } from '@module/house-rules/settings';
 import { readOutsideRules, registerOutsideRules } from '@module/outside/settings';
 import { DocumentSheetV2Mock } from '../../mocks/application';

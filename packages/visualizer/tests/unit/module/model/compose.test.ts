@@ -4,12 +4,12 @@ import { describe, expect, test } from 'vitest';
 
 import { createDescriber } from '@module/diagram/describe';
 import { layoutMachine } from '@module/diagram/layout';
-import { uses5e } from '@module/dnd5e/uses';
-import { translateActivity } from '@module/dnd5e/translate-activity';
+import { uses5e } from '@dnd5e/uses';
+import { translateActivity } from '@dnd5e/translate-activity';
 import { advance, startRun } from '@module/engine/run';
 import { nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
-import { multiattackChart } from '@module/dnd5e/definitions/multiattack';
-import { turn2024 } from '@module/dnd5e/definitions/turn-2024';
+import { multiattackChart } from '@dnd5e/definitions/multiattack';
+import { turn2024 } from '@dnd5e/definitions/turn-2024';
 import { validateDefinitions } from '@module/model/validate';
 import { bless, createActivity, english, petrifyingGaze } from '../../mocks/dnd5e';
 

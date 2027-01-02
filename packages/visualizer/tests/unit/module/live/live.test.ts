@@ -9,9 +9,9 @@ import type { KeptCase } from '@module/compare/differences';
 import { Differences, registerKeptCases } from '@module/compare/differences';
 import { registerTurnsButton } from '@module/apps/menu-entries';
 import { Comparisons } from '@module/compare/comparisons';
-import type { ActivityCase } from '@module/dnd5e/compare/comparison';
-import { findMachines } from '@module/dnd5e/find-machines';
-import type { Dnd5eMessage } from '@module/dnd5e/types';
+import type { ActivityCase } from '@dnd5e/compare/comparison';
+import { findMachines } from '@dnd5e/find-machines';
+import type { Dnd5eMessage } from '@dnd5e/types';
 import { advance, lastingOf, startRun } from '@module/engine/run';
 import { HouseRulesApp } from '@module/apps/house-rules-app';
 import { houseRulesControl, registerHouseRules } from '@module/house-rules/settings';
@@ -20,7 +20,7 @@ import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
 import { emptyRecord } from '@module/live/record';
-import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
 import { startLive } from '@module/live/start';
 import { registerOutsideRules } from '@module/outside/settings';
 import { bless, identify, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';
@@ -1121,7 +1121,7 @@ describe('tracking activity', () => {
 
     await tell(2, ...next);
     await track();
-    expect(await screen.findByText(/^Identify: turn 2 of 10\. dnd5e does not wait/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Identify: turn 2 of 10\. The game system does not wait/)).toBeInTheDocument();
     await app.close();
   });
 
@@ -1464,7 +1464,7 @@ describe('comparing with what was expected', () => {
     const origin = { id: 'card' };
     const applyDamage = (amount: number): void => {
       const note = { message: 'ChatMessage.damage', card: 'card', amount };
-      play.hooks.run('updateActor', items[BEAR.actor], {}, { 'mondarth-visualizer': note }, 'gm');
+      play.hooks.run('updateActor', items[BEAR.actor], {}, { 'mondarth-visualizer-dnd5e': note }, 'gm');
     };
     start();
     return {

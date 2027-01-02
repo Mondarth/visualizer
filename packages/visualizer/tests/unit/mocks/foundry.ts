@@ -72,7 +72,7 @@ export function createGameMock(options: GameMockOptions = {}) {
   const listeners = new Map<string, (value: unknown) => void>();
 
   return {
-    system: { id: system },
+    system: { id: system, title: system },
     user: isGM === null ? null : { id: isGM ? 'gm' : 'player', name: 'Me', isGM },
     modules: new Map(Object.entries(modules)),
     settings: {

@@ -12,6 +12,7 @@ async function loadModule(options: FoundryMockOptions = {}) {
   const mocks = installFoundryMocks(options);
   vi.resetModules();
   await import('../../src/index');
+  await import('../../../dnd5e/src/index');
   const begin = (): void => {
     for (const hook of ['init', 'setup', 'ready'] as const) mocks.hooks.run(hook);
   };
@@ -50,14 +51,25 @@ describe('module entry point', () => {
 
   test('follows play once Foundry is ready, in dnd5e only', async () => {
     const elsewhere = await loadModule({ system: 'pf2e' });
+    const warn = vi.fn();
+    vi.stubGlobal('ui', { notifications: { warn } });
     elsewhere.begin();
     expect(elsewhere.hooks.on.mock.calls.map(([name]) => name)).not.toContain('createChatMessage');
     expect(elsewhere.game.settings.registerMenu).not.toHaveBeenCalled();
     expect(console.info).toHaveBeenLastCalledWith('mondarth-visualizer |', 'No module describes pf2e.');
+    expect(warn).toHaveBeenCalledExactlyOnceWith('MONDARTH-VISUALIZER.Api.NoSystem', { format: { system: 'pf2e' } });
 
     const { hooks, begin } = await loadModule();
     begin();
     expect(hooks.on.mock.calls.map(([name]) => name)).toContain('createChatMessage');
+  });
+
+  test('does not tell a player that nothing describes the game system', async () => {
+    const { begin } = await loadModule({ system: 'pf2e', isGM: false });
+    const warn = vi.fn();
+    vi.stubGlobal('ui', { notifications: { warn } });
+    begin();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   test('reports a former display option that cannot be carried over, and goes on', async () => {
@@ -109,7 +121,7 @@ describe('module entry point', () => {
       CONFIG.debug.hooks = true;
       begin();
       const note = { message: 'ChatMessage.roll', card: 'card', amount: 7 };
-      hooks.run('updateActor', { uuid: 'Actor.bear' }, {}, { 'mondarth-visualizer': note }, 'gm');
+      hooks.run('updateActor', { uuid: 'Actor.bear' }, {}, { 'mondarth-visualizer-dnd5e': note }, 'gm');
     }
 
     const written = debug.mock.calls.map(([, what]) => what as unknown);

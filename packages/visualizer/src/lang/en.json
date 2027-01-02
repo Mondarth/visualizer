@@ -2,45 +2,15 @@
   "MONDARTH-VISUALIZER": {
     "Title": "Mondarth Visualizer",
     "Api": {
-      "LoadFailed": "{module} could not be loaded, as something is wrong with what it describes. The console says what."
+      "LoadFailed": "{module} could not be loaded, as something is wrong with what it describes. The console says what.",
+      "NoSystem": "There is nothing to show: no active module describes the game system “{system}” to Mondarth Visualizer. Enable the one for it."
     },
     "Diagram": {
       "Show": "Show State Diagram",
       "Title": "State Diagram: {name}",
       "Activity": "Activity",
-      "UnreadMultiattack": "The description of this Multiattack could not be read, so the number of its attacks is not known.",
       "Failed": "The diagram could not be drawn.",
       "Dismiss": "Dismiss"
-    },
-    "Machine": {
-      "Source": "Source",
-      "Target": "Each target",
-      "Effect": "Effect: {name}",
-      "Concentration": "Source: Concentration",
-      "LongAction": "Source: action of several turns",
-      "LongRitual": "Source: ritual of several turns"
-    },
-    "Node": {
-      "OfferRitual": "Offer ritual casting",
-      "Casting": "Casting, turn by turn",
-      "Ready": "Ready to take effect",
-      "CastRitual": "Cast as a ritual",
-      "LongAction": "Under way",
-      "LongActionTurn": "Taking the turn's Action",
-      "LongActionBetween": "Until the next turn",
-      "Complete": "Complete",
-      "Failed": "Failed",
-      "Use": "Use",
-      "Placing": "Place the area",
-      "Targeting": "Choosing targets",
-      "Resolve": "Resolve",
-      "Applying": "Apply the results",
-      "AttackRoll": "Attack roll",
-      "SavingThrow": "Saving throw",
-      "Active": "Active",
-      "Concentrating": "Concentrating",
-      "KeepingConcentration": "Keeping concentration",
-      "Ended": "Ended"
     },
     "Wait": {
       "roll": "⏳ {role} to roll",
@@ -86,39 +56,20 @@
       "start": "start “{machine}”",
       "startEach": "for each target: “{machine}”"
     },
-    "Opaque": {
-      "Activity": "dnd5e's own “{type}” activity: not described by its data"
-    },
     "Event": {
       "turn-start": "{role}'s turn starts",
       "turn-end": "{role}'s turn ends",
       "activity-use": "{role} uses an activity",
-      "action-begun": "{role} begins an action of several turns",
       "movement": "{role} moves",
       "object-interact": "{role} interacts with an object",
       "area-placed": "area placed",
       "area-skipped": "area not placed",
       "targets-chosen": "targets chosen",
-      "roll-attack": "attack rolled",
-      "roll-save": "save rolled",
-      "roll-damage": "damage rolled",
-      "damage-applied": "damage applied to {role}",
-      "damage-taken": "{role} takes damage",
-      "healing-received": "{role} regains Hit Points",
       "effect-applied": "effects applied",
       "effect-removed": "effect removed",
       "status-gained": "{role} gains a status",
-      "concentration-start": "{role} concentrates on something else",
-      "concentration-damaged": "{role} is damaged while concentrating",
-      "save-requested": "a save is asked for",
-      "disengage": "{role} disengages",
-      "reach-left": "{role} leaves an enemy's reach",
       "machine-ended": "“{machine}” ends",
       "duration-expired": "duration expires"
-    },
-    "Quantity": {
-      "damage": "the damage taken",
-      "healing-most": "the most that the dice can give"
     },
     "Formula": {
       "half": "half of {value}",
@@ -130,38 +81,7 @@
       "atMost": "{value}, at most {limit}"
     },
     "Property": {
-      "Earlier": "earlier attack's {property}",
-      "hit": "hit",
-      "success": "saved",
-      "ritual": "as a ritual",
-      "outcome": "it is",
-      "grant": "made with",
-      "modifier": "altered by",
-      "inAttackAction": "part of the Attack action",
-      "part": "part of the Multiattack",
-      "cost": "cost",
-      "activation": "activation",
-      "identifier": "feature",
-      "spellSlotUsed": "spell slot used",
-      "weapon": "weapon",
-      "baseItem": "weapon type",
-      "properties": "weapon properties",
-      "mastery": "mastery",
-      "melee": "melee",
-      "critical": "critical hit",
-      "killed": "reduced to 0 Hit Points",
-      "ownTurn": "own turn",
-      "target": "target",
-      "ability": "ability",
-      "distance": "distance",
-      "item": "using"
-    },
-    "Roll": {
-      "attack": "attack roll",
-      "save": "saving throw",
-      "check": "ability check",
-      "damage": "damage roll",
-      "initiative": "initiative"
+      "Earlier": "earlier attack's {property}"
     },
     "Modifier": {
       "advantage": "advantage",
@@ -169,143 +89,6 @@
       "critical": "critical hit",
       "autoFail": "fails",
       "autoSucceed": "succeeds"
-    },
-    "Resource": {
-      "spellSlots": "spell slot",
-      "itemUses": "item use",
-      "activityUses": "activity use",
-      "material": "material",
-      "hitDice": "Hit Die",
-      "turn": {
-        "attacks": "attack of the Attack action",
-        "longAction": "turn still needed",
-        "pool": "attack of the Multiattack",
-        "replace": "replacement of an attack",
-        "nick": "use of Nick"
-      },
-      "action": "Action",
-      "bonusAction": "Bonus Action",
-      "reaction": "Reaction",
-      "movement": "movement",
-      "castingTime": "casting time (Action, Bonus Action or Reaction)"
-    },
-    "Path": {
-      "system": {
-        "bonuses": {
-          "abilities": {
-            "check": "Ability checks",
-            "save": "Saving throws",
-            "skill": "Skill checks"
-          },
-          "mwak": {
-            "attack": "Melee weapon attacks",
-            "damage": "Melee weapon damage"
-          },
-          "rwak": {
-            "attack": "Ranged weapon attacks",
-            "damage": "Ranged weapon damage"
-          },
-          "msak": {
-            "attack": "Melee spell attacks",
-            "damage": "Melee spell damage"
-          },
-          "rsak": {
-            "attack": "Ranged spell attacks",
-            "damage": "Ranged spell damage"
-          }
-        },
-        "rolls": {
-          "attack": {
-            "bonus": "Attack rolls",
-            "mwak": {
-              "bonus": "Melee weapon attacks"
-            },
-            "rwak": {
-              "bonus": "Ranged weapon attacks"
-            },
-            "msak": {
-              "bonus": "Melee spell attacks"
-            },
-            "rsak": {
-              "bonus": "Ranged spell attacks"
-            }
-          },
-          "ability": {
-            "save": {
-              "bonus": "Saving throws"
-            },
-            "check": {
-              "bonus": "Ability checks"
-            },
-            "skill": {
-              "bonus": "Skill checks"
-            }
-          },
-          "damage": {
-            "mwak": {
-              "bonus": "Melee weapon damage"
-            },
-            "rwak": {
-              "bonus": "Ranged weapon damage"
-            },
-            "msak": {
-              "bonus": "Melee spell damage"
-            },
-            "rsak": {
-              "bonus": "Ranged spell damage"
-            }
-          }
-        }
-      },
-      "turn": {
-        "reactions": "Reactions",
-        "actions": "Actions",
-        "attacks": "attacks left",
-        "longAction": "turns still needed"
-      },
-      "castingTime": "casting time available",
-      "spellSlots": "spell slots left"
-    },
-    "Turn": {
-      "Turn": "Turn",
-      "Waiting": "Waiting for turn",
-      "Acting": "Taking turn",
-      "Movement": "Movement",
-      "MovementRemaining": "Movement remaining",
-      "Leaving": "Leaving an enemy's reach",
-      "Provoking": "Provokes Opportunity Attacks",
-      "Disengaged": "Disengaged",
-      "Action": "Action",
-      "BonusAction": "Bonus Action",
-      "SpellSlot": "Spell slot",
-      "Interaction": "Object interaction",
-      "Attacking": "Attack action open",
-      "ActionSurge": "Action Surge",
-      "Available": "Available",
-      "Spent": "Spent",
-      "Reaction": "Reaction",
-      "Underway": "In progress",
-      "Unavailable": "Unavailable",
-      "Left": "{count} left",
-      "Or": "or",
-      "AnyAttack": "Any attack",
-      "Optional": "{name} (optional)",
-      "Routine": "Option {number}"
-    },
-    "Grant": {
-      "attack-action": "Attack action",
-      "light": "Light",
-      "dual-wielder": "Dual Wielder",
-      "cleave": "Cleave",
-      "polearm-master": "Polearm Master",
-      "great-weapon-master": "Great Weapon Master",
-      "reaction": "Reaction",
-      "nick": "Nick",
-      "extra-attack": "Extra Attack",
-      "two-extra-attacks": "Two Extra Attacks",
-      "three-extra-attacks": "Three Extra Attacks",
-      "multiattack": "Multiattack",
-      "two-weapon-fighting": "Two-Weapon Fighting"
     },
     "Live": {
       "Sections": "Sections",
@@ -322,12 +105,7 @@
       "Maybe": "maybe spent",
       "Available": "available",
       "Over": "{spent} of {of} spent",
-      "AttacksLeft": "attacks left: {count}",
-      "Extras": "Extra attacks",
       "Uses": "Since its turn began",
-      "Or": "or",
-      "Unverified": "{way} (not all conditions known)",
-      "Unexplained": "not explained by any known feature",
       "OffTurn": "in another's turn",
       "Against": "against {targets}",
       "Nothing": "Nothing yet",
@@ -335,16 +113,6 @@
       "Private": "Private roll",
       "Doing": "{name} against {targets}",
       "Unavailable": "unavailable",
-      "Extra": {
-        "available": {
-          "certain": "available",
-          "possible": "maybe available"
-        },
-        "spent": {
-          "certain": "spent",
-          "possible": "maybe spent"
-        }
-      },
       "Hidden": "Hidden states ({count})",
       "HideChart": "Hide this state diagram",
       "HiddenByPlayer": "Hidden by player",
@@ -358,10 +126,6 @@
       "NoPlayers": "This world has no players."
     },
     "Setting": {
-      "holdCasting": {
-        "Name": "Make long casting times wait",
-        "Hint": "In combat, whatever takes a minute or longer, such as casting Identify, takes effect and costs its spell slot only once its last turn is taken. It fails, and costs nothing, if the Action goes to something else or Concentration is lost. dnd5e does everything at the start otherwise. A GM has to be connected."
-      },
       "scope": {
         "Name": "Scope",
         "Hint": "How much of each state diagram the Turns window shows: all of it, or only the part in which something is being used, such as the Action, and nothing in between.",
@@ -387,78 +151,17 @@
         "Hint": "In the Turns window, mark the step where an attack, a save or damage did not turn out as the game system leads one to expect, and list such differences above. Only GMs see this."
       }
     },
-    "Status": {
-      "incapacitated": "Incapacitated"
-    },
-    "Fact": {
-      "Actions": "Actions",
-      "BonusActions": "Bonus Actions",
-      "Reactions": "Reactions",
-      "Attacks": "Attacks left",
-      "SpellSlots": "Spell slots",
-      "SlotsOfLevel": "Level {level} spell slots",
-      "ArmorClass": "Armor Class",
-      "HitPoints": "Hit Points",
-      "Save": "{ability} saves",
-      "Weapons": {
-        "cleave": "Weapons with Cleave",
-        "nick": "Weapons with Nick",
-        "lgt": "Light weapons",
-        "two": "Two-Handed weapons",
-        "hvy": "Heavy weapons",
-        "rch": "Reach weapons"
-      },
-      "Of": "{left} of {of}",
-      "OfTarget": "{name}: {label}",
-      "None": "none",
-      "Unknown": "not known",
-      "Yes": "yes",
-      "No": "no",
-      "YesAs": "yes ({reason})",
-      "Incapacity": {
-        "dead": "dead",
-        "down": "at 0 Hit Points"
-      }
-    },
-    "Lacks": {
-      "Feature": "needs the {feature} feature or feat.",
-      "cleave": "needs a melee weapon with the Cleave mastery, and mastery of that weapon.",
-      "light-weapons": "needs two weapons with the Light property.",
-      "bonus-action": "needs a feature, spell or item that is used with a Bonus Action.",
-      "spell-slots": "needs spell slots."
-    },
     "HouseRules": {
       "Title": "Change Sets",
       "Open": "Choose Change Sets",
       "Hint": "A change set holds changes that belong together, such as homebrew. A set that is on applies to everybody in this world, as far as this module shows it. It does not change the game system itself, or what other modules do.",
       "Active": "Change sets: {sets}",
       "None": "none",
-      "One": "Change set",
       "Changes": "What it changes",
       "Amount": "{what}: {amount} instead of {usual}",
       "AlsoTakes": "{what}: {cost} as another way to use one",
       "Heals": "{what} ({cost}): each heals {amount}",
-      "Leads": "{chart}: “{from}” also leads to “{to}”: {when}",
-      "Applies": "Change set: {set}",
-      "Use": "{name} ({cost}, change set)",
-      "Missing": "Change set: {set}. The item has no activity for this yet. To use it this way, give it a second one that heals and takes: {cost}.",
-      "Items": {
-        "healingPotions": "Healing potions"
-      },
-      "Set": {
-        "two-reactions": {
-          "Name": "Two Reactions each round",
-          "Hint": "Everybody has two Reactions, and regains both at the start of their turn."
-        },
-        "potion-as-action": {
-          "Name": "Healing potions heal the most as an Action",
-          "Hint": "Whoever takes an Action to drink or give a healing potion regains the most that its dice can give. With a Bonus Action, it is rolled as usual."
-        },
-        "disengage-once": {
-          "Name": "Disengage ends after the first move away",
-          "Hint": "Disengage protects the first move that leaves an enemy's reach, and ends with it. In the game system it lasts for the rest of the turn."
-        }
-      }
+      "Leads": "{chart}: “{from}” also leads to “{to}”: {when}"
     },
     "Outside": {
       "Summary": {
@@ -496,10 +199,7 @@
       "Turn": "{name}: turn {turn} of {of}",
       "Broken": "{name}: broken off on turn {turn} of {of}",
       "Held": "Only its last turn costs anything and takes effect.",
-      "Effect": "Casting: {name}",
-      "Begun": "{name} takes {turns} turns. It goes on by itself until you use your Action for something else. To stop it, use it again.",
-      "Stop": "This is already under way, and has cost nothing yet. Do you want to stop it?",
-      "Early": "dnd5e does not wait for the last turn: what it costs and does came with the first."
+      "Early": "The game system does not wait for the last turn: what it costs and does came with the first."
     },
     "Track": {
       "Lasting": "Lasting effects",
@@ -507,74 +207,7 @@
       "LastingOn": "{title} ({name}) on {targets}"
     },
     "Compare": {
-      "Title": "Unexpected results",
-      "Step": {
-        "hit": "{name}, attack",
-        "save": "{name}, save",
-        "damage": "{name}, damage",
-        "healing": "{name}, healing",
-        "effects": "{name}, effects",
-        "asked": "{name}, Concentration",
-        "ended": "{name}, Concentration",
-        "cleared": "{name}, Concentration"
-      },
-      "Expected": "expected {value}",
-      "Actual": "actually {value}",
-      "Applied": "applied {value}",
-      "NoEffects": "no effects",
-      "Outcome": {
-        "hit": {
-          "yes": "a hit",
-          "no": "a miss"
-        },
-        "save": {
-          "yes": "a success",
-          "no": "a failure"
-        }
-      },
-      "Roll": {
-        "hit": "{total} against AC {against}",
-        "save": "{total} against DC {against}"
-      },
-      "Concentration": {
-        "Save": "a save against DC {dc}",
-        "After": "{save} after {amount} damage",
-        "NoSave": "no save asked for",
-        "Because": {
-          "failed": "its end after a failed save",
-          "dropped": "its end at 0 Hit Points"
-        },
-        "Ended": "it ended",
-        "GoesOn": "it goes on",
-        "Cleared": "its effects to end with it",
-        "Nothing": "nothing left",
-        "On": "still {effect} on {name}"
-      },
-      "OtherDc": "rolled against DC {dc}",
-      "Trait": {
-        "immunity": "immune",
-        "resistance": "resistant",
-        "vulnerability": "vulnerable",
-        "modifier": "changed by a modifier"
-      },
-      "NoReason": "no reason known",
-      "Unknown": "cannot be told for certain",
-      "Reason": {
-        "evasion": "Evasion",
-        "uncannyDodge": "Uncanny Dodge",
-        "legendaryResistance": "can have used Legendary Resistance",
-        "graze": "Graze does damage on a miss",
-        "apart": "some of the damage has a condition of its own",
-        "rules": "the attacker ignores or weakens traits",
-        "traits": "the target has traits that are only described in words",
-        "modifier": "the target's modifier is not a fixed number",
-        "autoHit": "a critical hit can hit whatever the Armor Class",
-        "waived": "the save was left out on purpose, such as by a setting",
-        "choice": "a condition, a choice or a macro decides over it",
-        "full": "fully healed",
-        "houseRule": "change set: {set}",
-        "houseRuleUnpaid": "fits the change set “{set}” if it was used with: {cost}"
-      }
+      "Title": "Unexpected results"
     },
     "Differences": {
       "Title": "Differences ({count})",
@@ -597,16 +230,6 @@
       "Report": {
         "Title": "Unexpected result: {item}",
         "Target": "Target {number}"
-      }
-    },
-    "Category": {
-      "attack": {
-        "Label": "Attacks",
-        "Inline": "attacks"
-      },
-      "spell": {
-        "Label": "Spells",
-        "Inline": "spells"
       }
     }
   }

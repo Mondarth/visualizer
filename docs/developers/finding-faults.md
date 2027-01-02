@@ -125,7 +125,7 @@ flowchart LR
 ```
 
 Expectation and comparison are pure functions of plain data, without Foundry, dnd5e or midi-qol. Reading midi-qol's cards stays in
-`packages/visualizer/src/module/dnd5e/midi-qol`. Without midi-qol, everything works with what dnd5e tells.
+`packages/dnd5e/src/module/midi-qol`. Without midi-qol, everything works with what dnd5e tells.
 
 *Run* will later carry out what is only expected here. This comparison is then the evidence that it can be trusted with a kind of roll.
 
@@ -201,13 +201,13 @@ Not tried: cover, Legendary Resistance, and Concentration at 0 Hit Points that m
 
 Each is a pull request of its own:
 
-1. *Damage rolled*, the noted values, and reading the actual damage. **Built**: `packages/visualizer/src/module/dnd5e/compare/evidence.ts` gathers them by card.
-2. The comparison for attacks, saves and damage, with marks in the chart. **Built**: `packages/visualizer/src/module/dnd5e/compare/compare.ts` compares, and
+1. *Damage rolled*, the noted values, and reading the actual damage. **Built**: `packages/dnd5e/src/module/compare/evidence.ts` gathers them by card.
+2. The comparison for attacks, saves and damage, with marks in the chart. **Built**: `packages/dnd5e/src/module/compare/compare.ts` compares, and
    `describe.ts` puts the result into words. `packages/visualizer/src/module/compare/marks.ts` places it at the states it belongs to, for any game system.
 3. The list of differences, with *Keep* and *Copy report*. **Built**: `packages/visualizer/src/module/compare/differences.ts`. A kept case holds the findings, the
    evidence, what midi-qol decided, and the events, for *Replay*.
 4. Effects. **Built**, in the same files.
-5. Concentration. **Built**: `packages/visualizer/src/module/dnd5e/compare/concentration.ts` gathers and compares, and `concentrations.ts` allows for time. It belongs to
+5. Concentration. **Built**: `packages/dnd5e/src/module/compare/concentration.ts` gathers and compares, and `concentrations.ts` allows for time. It belongs to
    whoever concentrates and not to a target, so it has evidence of its own.
 
 *Try it out* and *Replay* follow, using the kept cases.

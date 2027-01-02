@@ -1,7 +1,7 @@
 import type { Observation, PlaySource } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { Dnd5eMessage } from '@module/dnd5e/types';
+import type { Dnd5eMessage } from '@dnd5e/types';
 import { startCatalogue } from '@module/events/catalogue';
 import { createFoundryEvents } from '@module/events/foundry-events';
 import { installFoundryMocks } from '../../mocks/foundry';
@@ -400,7 +400,7 @@ describe('choosing targets', () => {
     const message = card();
     world.hooks.run('dnd5e.postUseActivity', activity, {}, { message, templates });
 
-    expect(message.setFlag.mock.calls).toEqual(marked ? [['mondarth-visualizer', 'areaSkipped', true]] : []);
+    expect(message.setFlag.mock.calls).toEqual(marked ? [['mondarth-visualizer-dnd5e', 'areaSkipped', true]] : []);
   });
 
   test('without a card there is nothing to mark, and a failure is logged', async () => {
@@ -416,7 +416,7 @@ describe('choosing targets', () => {
   });
 
   test('every client learns from the mark that no area is placed', () => {
-    const flags = { 'mondarth-visualizer': { areaSkipped: true } };
+    const flags = { 'mondarth-visualizer-dnd5e': { areaSkipped: true } };
     world.hooks.run('updateChatMessage', createMessage(), { flags });
     world.hooks.run('updateChatMessage', createMessage({ getAssociatedActor: () => null }), { flags });
 

@@ -1,7 +1,7 @@
 import type { RecordedUse } from '@mondarth/visualizer-api';
-import type { TurnInput } from '@module/dnd5e/turn-state';
-import type { MultiattackPlan } from '@module/dnd5e/multiattack';
-import { UNKNOWN_MULTIATTACK } from '@module/dnd5e/multiattack';
+import type { TurnInput } from '@dnd5e/turn-state';
+import type { MultiattackPlan } from '@dnd5e/multiattack';
+import { UNKNOWN_MULTIATTACK } from '@dnd5e/multiattack';
 import { createAttack, createUse } from './live';
 
 /** What a combatant is known to have done, made up. */

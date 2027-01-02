@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 
 import { createDescriber, describeOperation, describeTransition } from '@module/diagram/describe';
 import { advance, startRun } from '@module/engine/run';
-import { activationsFor, budgetFor, dnd5e2014, dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
+import { activationsFor, budgetFor, dnd5e2014, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { factsAt } from '@module/model/facts';
 import { validateDefinitions } from '@module/model/validate';
 import { checkVocabulary, registerVocabulary, vocabularyOf } from '@module/model/vocabulary';
@@ -149,6 +149,16 @@ describe('another game', () => {
       'target system.wounds',
       'self system.wounds',
     ]);
+    // A state that nothing leads out of has what matters to those beside it.
+    const idle = { id: 'idle', type: 'state', label: 'Idle' } as const;
+    const nodes = [...chart.nodes, idle, { ...idle, id: 'hurting', entry: [wound] }];
+    expect(factsAt({ ...chart, nodes }, 'idle')).toEqual(expect.arrayContaining(factsAt(chart, 'waiting')));
+    // What is done on entry matters too.
+    expect(factsAt({ ...chart, nodes }, 'hurting')).toContainEqual({
+      about: 'value',
+      role: 'target',
+      path: 'system.wounds',
+    });
     // Nothing is made up about a game that nobody described.
     expect(factsAt({ ...chart, ruleset: 'lost' }, 'waiting')).toHaveLength(2);
   });

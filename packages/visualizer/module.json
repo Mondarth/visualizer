@@ -6,17 +6,13 @@
     "minimum": "14",
     "verified": "14"
   },
-  "relationships": {
-    "systems": [
-      {
-        "id": "dnd5e",
-        "type": "system",
-        "compatibility": {}
-      }
-    ]
-  },
   "esmodules": ["dist/mondarth-visualizer.js"],
-  "styles": [{ "src": "dist/mondarth-visualizer.css", "layer": "modules" }],
+  "styles": [
+    {
+      "src": "dist/mondarth-visualizer.css",
+      "layer": "modules"
+    }
+  ],
   "languages": [
     {
       "lang": "en",
@@ -32,7 +28,7 @@
       "flags": {}
     }
   ],
-  "description": "A graphical way to view and edit DnD 5e actions",
+  "description": "Shows how a game system works, and what happens in play, as state and activity diagrams. It needs a module that describes the world's game system, such as Mondarth Visualizer (D&D 5e).",
   "flags": {},
   "url": "https://github.com/Mondarth/visualizer",
   "readme": "https://github.com/Mondarth/visualizer/blob/main/README.md",
