@@ -1,7 +1,7 @@
 import { LANG, MODULE_ID, log } from '@dnd5e/lib';
 import type { Announce, Castings, Listen } from '@mondarth/visualizer-api';
 import { localize } from '@mondarth/visualizer-api';
-import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/needs-5e';
 import { longActionsOf } from './long-action';
 import { ritualCasting } from './ritual';
 import type { Dnd5eActivity, Dnd5eItem } from './types';

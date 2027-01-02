@@ -332,8 +332,8 @@ export class LiveTurns {
     const { spent = [] } = this.#store.read(OUTSIDE) ?? emptyRecord();
     const control = rulesControl();
     const vocabulary = currentVocabulary();
-    const { budget: limited, categories = [] } = vocabulary?.outside ?? {};
-    const budget = vocabulary?.budgets.find(({ id }) => id === limited)?.plural;
+    const { budgets = [], categories = [] } = vocabulary ?? {};
+    const budget = budgets.find(({ limitedOutside }) => limitedOutside)?.plural;
     return {
       rules,
       terms: {

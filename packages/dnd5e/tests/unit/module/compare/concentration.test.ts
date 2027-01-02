@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Care, ConcentrationEvidence, ConcentrationFinding } from '@dnd5e/compare/concentration';
 import { compareConcentration, gatherConcentration, settle } from '@dnd5e/compare/concentration';
 import { Concentrations } from '@dnd5e/compare/concentrations';
-import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/needs-5e';
 
 const MERRIC = 'Actor.merric';
 const HELD = 'Actor.merric.ActiveEffect.held';

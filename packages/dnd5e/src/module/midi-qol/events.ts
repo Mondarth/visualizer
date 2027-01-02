@@ -3,7 +3,7 @@ import { isHidden } from '@dnd5e/card-reading';
 import { activityData, damageParts, known } from '@dnd5e/events';
 import { announceRequest } from '@dnd5e/concentration';
 import type { Dnd5eMessage } from '@dnd5e/types';
-import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/needs-5e';
 import type { MidiCard } from '@dnd5e/midi-qol/card-refiner';
 import { requestedDc } from '@dnd5e/midi-qol/concentration';
 

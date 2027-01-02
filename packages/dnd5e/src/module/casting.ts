@@ -1,5 +1,5 @@
 import type { Casting } from '@dnd5e/grants';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
 import { budgetEachTurn, budgetFor } from '@dnd5e/definitions/vocabulary-5e';
 import type { Dnd5eActor } from './types';
 

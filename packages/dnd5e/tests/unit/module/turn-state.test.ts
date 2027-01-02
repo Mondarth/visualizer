@@ -7,8 +7,8 @@ import { readMultiattack } from '@dnd5e/read-multiattack';
 import type { MultiattackPlan } from '@dnd5e/multiattack';
 import { UNKNOWN_MULTIATTACK } from '@dnd5e/multiattack';
 import { english } from '@mocks/dnd5e';
-import type { Capability } from '@dnd5e/definitions/vocabulary-5e';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Capability } from '@dnd5e/definitions/needs-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
 import { reaction2024, turn2024 } from '@dnd5e/definitions/turn-2024';
 import { createAttack, createUse } from '@mocks/live';
 

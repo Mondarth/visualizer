@@ -1,5 +1,5 @@
 import type { Expression, MachineDefinition, Operand } from '@mondarth/visualizer-api';
-import { CONCENTRATION_DC } from '@dnd5e/definitions/formulas-5e';
+import { CONCENTRATION_DC } from '@dnd5e/definitions/needs-5e';
 
 const saveFailed: Expression = { op: 'compare', left: { event: 'success' }, is: '=', right: { value: false } };
 const saveSucceeded: Expression = { op: 'compare', left: { event: 'success' }, is: '=', right: { value: true } };

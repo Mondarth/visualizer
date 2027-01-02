@@ -1,7 +1,7 @@
 import type { MachineDefinition, Progress, Run } from '@mondarth/visualizer-api';
 import { valueKey } from '@mondarth/visualizer-api';
 import { concentration2024 } from '@dnd5e/definitions/hold-person-2024';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
 
 /** The ID of the machine of an action that takes several turns. */
 export const LONG_ACTION = 'long-action';

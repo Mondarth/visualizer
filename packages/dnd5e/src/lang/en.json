@@ -242,6 +242,16 @@
       "bonus-action": "needs a feature, spell or item that is used with a Bonus Action.",
       "spell-slots": "needs spell slots."
     },
+    "Edition": {
+      "2014": {
+        "Name": "D&D 2014",
+        "Hint": "Only what differs from D&D 2024 in what is shown of it so far: the DC to keep Concentration. Its turn and its rules are not described yet."
+      },
+      "2024": {
+        "Name": "D&D 2024",
+        "Hint": "What the game system has names for, and its formulas and rules, as far as they are described."
+      }
+    },
     "HouseRules": {
       "One": "Change set",
       "Applies": "Change set: {set}",

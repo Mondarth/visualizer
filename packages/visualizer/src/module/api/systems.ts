@@ -14,7 +14,7 @@ import { chosenSets } from '@module/house-rules/chosen';
 import { LANG } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
 import { putInForce } from '@module/model/blocks';
-import { localize } from '@mondarth/visualizer-api';
+import { blocksOf, localize } from '@mondarth/visualizer-api';
 import { vocabularyOf } from '@module/model/vocabulary';
 
 /** What modules registered, by their IDs. Nothing of it is used before it is loaded. */
@@ -25,13 +25,14 @@ let inForce: readonly RuleSet[] = [];
 /**
  * Put the change sets in force that a GM turned on. A set that does not fit the game system is left out, and the GM is told.
  * @param system - What describes the game system
- * @param system.blocks - Its blocks
+ * @param system.editions - Its editions
+ * @param system.needs - What the code of its module relies on
  * @param system.sets - The sets there are for it
  * @throws {Error} If something is wrong with that itself. Then what was there before stays
  */
-function putSetsInForce({ blocks, sets }: GameSystem): void {
+function putSetsInForce({ editions, needs, sets }: GameSystem): void {
   const chosen = chosenSets().flatMap(id => sets.find(set => set.id === id) ?? []);
-  const applied = putInForce(blocks, chosen);
+  const applied = putInForce(blocksOf(editions), chosen, needs);
   inForce = applied.sets;
   for (const { set, error } of applied.unfit) {
     log.warn(`The change set ${set.id} does not fit.`, error);
@@ -90,7 +91,7 @@ export const currentSystem = (): GameSystem | undefined => loaded?.system;
  */
 export const currentVocabulary = (): Vocabulary | undefined => {
   const system = loaded?.system;
-  return vocabularyOf(system?.turns.charts[0]?.ruleset) ?? system?.blocks[0]?.vocabulary;
+  return vocabularyOf(system?.turns.charts[0]?.ruleset) ?? vocabularyOf(system?.editions[0]?.id);
 };
 
 /**

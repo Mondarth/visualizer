@@ -49,7 +49,7 @@ function named(group: string, value: string, text: Localize): string {
 /** An entry of a vocabulary. */
 interface Named {
   id: string;
-  label: string;
+  label?: string;
 }
 
 /**
@@ -69,7 +69,7 @@ function termIn(
   data?: Record<string, string>,
 ): string {
   const entry = found ?? entries?.find(known => known.id === id);
-  return entry ? text(entry.label, data) : id;
+  return entry?.label === undefined ? id : text(entry.label, data);
 }
 
 /**

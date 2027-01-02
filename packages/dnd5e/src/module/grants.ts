@@ -1,6 +1,6 @@
 import type { Expression, Provenance, Rule, Scope } from '@mondarth/visualizer-api';
 import { combine } from '@dnd5e/visualizer';
-import type { AttackCost, AttackModifier, Budget } from '@dnd5e/definitions/vocabulary-5e';
+import type { AttackCost, AttackModifier, Budget } from '@dnd5e/definitions/needs-5e';
 import { dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 
 /** What an actor can cast spells with. */
@@ -55,7 +55,7 @@ function grantFrom(way: Rule, rules: readonly Rule[]): AttackGrant {
   const { id, label, scope = {}, when: allows, unlockedBy, provenance } = way;
   // What the vocabulary lists as possible answers is checked as the rules are registered.
   const answers = Object.fromEntries(
-    dnd5e2024.questions.map(question => [question.id, combine(question, rules, dnd5e2024).value]),
+    (dnd5e2024.questions ?? []).map(question => [question.id, combine(question, rules, dnd5e2024).value]),
   );
   const limit = answers['attack.limit'] as 'none' | 'turn' | 'attackAction';
   return {

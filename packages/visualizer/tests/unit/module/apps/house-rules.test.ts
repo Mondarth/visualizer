@@ -8,7 +8,7 @@ import HouseRules from '@component/HouseRules.svelte';
 import { HouseRulesApp, registerHouseRulesMenu } from '@module/apps/house-rules-app';
 import { activeRuleSets } from '@module/api/systems';
 import { registerHouseRules } from '@module/house-rules/settings';
-import { houseRules5e } from '@dnd5e/definitions/house-rules-5e';
+import { houseRules5e } from '@dnd5e/definitions/sets-5e';
 import { reaction2024, turn2024 } from '@dnd5e/definitions/turn-2024';
 import { factsAt } from '@module/model/facts';
 import { validateDefinitions } from '@module/model/validate';

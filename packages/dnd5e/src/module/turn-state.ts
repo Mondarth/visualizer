@@ -1,7 +1,7 @@
 import type { Activity, RecordedEvent, RecordedUse, RuleSet, Turn } from '@mondarth/visualizer-api';
 import { inOwnTurn } from '@mondarth/visualizer-api';
 import type { AttackGrant, Casting } from '@dnd5e/grants';
-import type { Budget, Capability } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget, Capability } from '@dnd5e/definitions/needs-5e';
 import { budgetEachTurn, budgetFor } from '@dnd5e/definitions/vocabulary-5e';
 import type { MultiattackPlan } from '@dnd5e/multiattack';
 

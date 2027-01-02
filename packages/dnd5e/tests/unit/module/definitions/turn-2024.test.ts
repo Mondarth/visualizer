@@ -2,7 +2,7 @@ import type { MachineDefinition } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
 import { accessibleRegions, turn2024 } from '@dnd5e/definitions/turn-2024';
-import type { Capability } from '@dnd5e/definitions/vocabulary-5e';
+import type { Capability } from '@dnd5e/definitions/needs-5e';
 
 const regions = ({ nodes }: MachineDefinition): string[] =>
   nodes.filter(({ type }) => type === 'region').map(({ id }) => id);

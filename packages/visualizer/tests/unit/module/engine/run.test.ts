@@ -11,7 +11,7 @@ import { describe, expect, test } from 'vitest';
 
 import { translateActivity } from '@dnd5e/translate-activity';
 import { advance, endOf, startRun, waitsOf } from '@module/engine/run';
-import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/needs-5e';
 import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@dnd5e/definitions/hold-person-2024';
 import { rulesOf } from '@module/model/rules';
 import { turn2024 } from '@dnd5e/definitions/turn-2024';

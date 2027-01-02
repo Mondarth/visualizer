@@ -1,6 +1,6 @@
 import type { Observation, Ruleset } from '@mondarth/visualizer-api';
 import { readOperand } from '@dnd5e/visualizer';
-import { CONCENTRATION_DC } from '@dnd5e/definitions/formulas-5e';
+import { CONCENTRATION_DC } from '@dnd5e/definitions/needs-5e';
 
 /** An effect that outlasts the Concentration that sustained it. */
 export interface Remnant {

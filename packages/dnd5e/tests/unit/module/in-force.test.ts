@@ -1,7 +1,7 @@
 import type { Change, RuleSet, TurnInQuestion } from '@mondarth/visualizer-api';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
-import { blocks5e } from '@dnd5e/blocks';
+import { blocks5e } from '@dnd5e/definitions/sets-5e';
 import { compareConcentration } from '@dnd5e/compare/concentration';
 import { createTurnReader } from '@dnd5e/turns';
 import { putInForce } from '@module/model/blocks';

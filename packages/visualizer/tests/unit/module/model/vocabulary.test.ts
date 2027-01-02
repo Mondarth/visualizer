@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, test } from 'vitest';
 
 import { createDescriber, describeOperation, describeTransition } from '@module/diagram/describe';
 import { advance, startRun } from '@module/engine/run';
-import { activationsFor, budgetEachTurn, budgetFor, dnd5e2014, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
+import { blocks5e } from '@dnd5e/definitions/sets-5e';
+import { activationsFor, budgetEachTurn, budgetFor, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { factsAt } from '@module/model/facts';
 import { validateDefinitions } from '@module/model/validate';
 import { checkVocabulary, registerVocabulary, vocabularyOf } from '@module/model/vocabulary';
@@ -15,15 +16,17 @@ describe('the vocabulary of 5e', () => {
   test('contradicts nothing, and has a name for everything', () => {
     expect(checkVocabulary(dnd5e2024)).toEqual([]);
     const { budgets, resources, events, properties, rolls, values } = dnd5e2024;
-    const labels = [...budgets, ...resources, ...events, ...properties, ...rolls, ...values].map(({ label }) => label);
-    const categories = dnd5e2024.outside.categories.flatMap(({ label, inline }) => [label, inline]);
+    const labels = [...budgets, ...resources, ...events, ...properties, ...rolls, ...(values ?? [])].map(
+      ({ label }) => label,
+    );
+    const categories = (dnd5e2024.categories ?? []).flatMap(({ label, inline }) => [label, inline]);
     const all = [...labels, ...categories, ...budgets.map(({ plural }) => plural)];
     expect(all.filter(label => english(label, { role: '', machine: '' }) === label)).toEqual([]);
   });
 
   test('is the same for both editions', () => {
     expect(vocabularyOf('2014')).toEqual({ ...vocabularyOf('2024'), id: '2014' });
-    expect(vocabularyOf('2014')).toBe(dnd5e2014);
+    expect(vocabularyOf('2014')).toBe(blocks5e[1].vocabulary);
     expect(vocabularyOf('1974')).toBeUndefined();
     expect(vocabularyOf(undefined)).toBeUndefined();
   });
@@ -75,10 +78,10 @@ describe('another game', () => {
       registerVocabulary({
         ...broken,
         activations: [...activations, { id: 'slow', paysEachTurn: 'time' }],
-        outside: { budget: 'luck' },
+        paths: [...(threeActions.paths ?? []), { id: 'system.luck', health: true }],
       });
     }).toThrow(
-      'Vocabulary broken: effort is twice in budgets; slow pays with unknown budget time; outside combat limits unknown budget luck',
+      'Vocabulary broken: effort is twice in budgets; slow pays with unknown budget time; more than one budget is limited outside combat; damage is taken from more than one path',
     );
     expect(vocabularyOf('broken')).toBeUndefined();
   });

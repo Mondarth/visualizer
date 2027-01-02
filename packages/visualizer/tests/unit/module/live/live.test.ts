@@ -20,7 +20,7 @@ import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
 import { emptyRecord } from '@module/live/record';
-import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/needs-5e';
 import { startLive } from '@module/live/start';
 import { registerOutsideRules } from '@module/outside/settings';
 import { bless, identify, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';

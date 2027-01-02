@@ -8,8 +8,8 @@ import { careOf } from '@dnd5e/midi-qol/concentration';
 import { midiEvents } from '@dnd5e/midi-qol/events';
 import { midiJudgement } from '@dnd5e/midi-qol/judgement';
 import { midiSpendingSource } from '@dnd5e/midi-qol/spending-source';
-import { houseRules5e } from '@dnd5e/definitions/house-rules-5e';
-import { blocks5e } from './blocks';
+import { needs5e } from '@dnd5e/definitions/needs-5e';
+import { editions5e, houseRules5e } from '@dnd5e/definitions/sets-5e';
 import { createCardSource } from './card-source';
 import { Comparison5e } from './compare/comparison';
 import { remnantsOf } from './concentration';
@@ -44,7 +44,8 @@ export function describeDnd5e(api: Pick<VisualizerApi, 'itemMenuEntry'>): GameSy
   const comparison = new Comparison5e(readers, nameOfDocument);
   return {
     system: 'dnd5e',
-    blocks: blocks5e,
+    editions: editions5e,
+    needs: needs5e,
     sets: houseRules5e,
     events: [dnd5eEvents, ...[midiEvents].filter(isActive)],
     sources: [

@@ -7,7 +7,7 @@ import { emptyRecord, keepRun } from '@module/live/record';
 import type { CombatRecord } from '@module/live/record';
 import { Watcher } from '@module/live/watcher';
 import { progressOf } from '@dnd5e/definitions/long-action';
-import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/needs-5e';
 import { bless, createActivity, createItem, identify, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { loadDnd5e } from '../../mocks/game-system';

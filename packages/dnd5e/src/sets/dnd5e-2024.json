@@ -1,0 +1,1846 @@
+{
+  "id": "2024",
+  "label": "MONDARTH-VISUALIZER-DND5E.Edition.2024.Name",
+  "hint": "MONDARTH-VISUALIZER-DND5E.Edition.2024.Hint",
+  "kind": "system",
+  "system": "dnd5e",
+  "source": "mondarth-visualizer-dnd5e",
+  "version": 1,
+  "changes": [
+    {
+      "block": "vocabulary",
+      "table": "budgets",
+      "id": "action",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.action",
+        "plural": "MONDARTH-VISUALIZER-DND5E.Fact.Actions",
+        "amount": 1,
+        "counter": "turn.actions",
+        "ownTurnOnly": true,
+        "limitedOutside": true
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "budgets",
+      "id": "bonusAction",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.bonusAction",
+        "plural": "MONDARTH-VISUALIZER-DND5E.Fact.BonusActions",
+        "amount": 1,
+        "counter": "turn.bonusActions",
+        "ownTurnOnly": true
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "budgets",
+      "id": "reaction",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.reaction",
+        "plural": "MONDARTH-VISUALIZER-DND5E.Fact.Reactions",
+        "amount": 1,
+        "counter": "turn.reactions"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "activations",
+      "id": "action",
+      "do": "add",
+      "value": {
+        "pays": "action",
+        "paysElsewhere": "reaction"
+      },
+      "note": "Nobody has an action in somebody else's turn: it was readied, or allowed as a Reaction by a feature."
+    },
+    {
+      "block": "vocabulary",
+      "table": "activations",
+      "id": "bonus",
+      "do": "add",
+      "value": {
+        "pays": "bonusAction"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "activations",
+      "id": "reaction",
+      "do": "add",
+      "value": {
+        "pays": "reaction"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "activations",
+      "id": "minute",
+      "do": "add",
+      "value": {
+        "paysEachTurn": "action"
+      },
+      "note": "Casting for longer takes the Action on every turn of it."
+    },
+    {
+      "block": "vocabulary",
+      "table": "activations",
+      "id": "hour",
+      "do": "add",
+      "value": {
+        "paysEachTurn": "action"
+      },
+      "note": "Casting for longer takes the Action on every turn of it."
+    },
+    {
+      "block": "vocabulary",
+      "table": "activations",
+      "id": "day",
+      "do": "add",
+      "value": {
+        "paysEachTurn": "action"
+      },
+      "note": "Casting for longer takes the Action on every turn of it."
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "turn.attacks",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.turn.attacks"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "turn.longAction",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.turn.longAction"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "turn.pool",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.turn.pool"
+      },
+      "note": "What is left of each part of a Multiattack."
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "turn.replace",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.turn.replace"
+      },
+      "note": "How often attacks can still be replaced in a Multiattack."
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "turn.nick",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.turn.nick"
+      },
+      "note": "The use of Nick."
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "movement",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.movement"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "castingTime",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.castingTime"
+      },
+      "note": "Whichever budget the spell takes."
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "spellSlots",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.spellSlots"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "itemUses",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.itemUses"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "activityUses",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.activityUses"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "material",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.material"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "resources",
+      "id": "hitDice",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Resource.hitDice"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "action.begun",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.action-begun"
+      },
+      "note": "Something that takes several turns, of which nothing is spent and nothing comes before the last."
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "roll.attack",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.roll-attack"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "roll.save",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.roll-save"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "roll.damage",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.roll-damage"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "damage.applied",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.damage-applied"
+      },
+      "note": "From a chat message that is known. `damage.taken` tells of any loss of Hit Points."
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "damage.taken",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.damage-taken",
+        "changes": "system.attributes.hp"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "healing.received",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.healing-received"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "concentration.start",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.concentration-start",
+        "status": "concentrating"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "concentration.damaged",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.concentration-damaged"
+      },
+      "note": "Whoever concentrates lost Hit Points."
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "save.requested",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.save-requested"
+      },
+      "note": "Somebody is asked for a save to keep Concentration."
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "disengage",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.disengage"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "events",
+      "id": "reach.left",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Event.reach-left"
+      },
+      "note": "In its own turn, without teleporting."
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "hit",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.hit",
+        "dependsOn": {
+          "role": "target",
+          "path": "system.attributes.ac.value"
+        }
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "success",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.success"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "ritual",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.ritual"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "outcome",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.outcome"
+      },
+      "note": "How a chart ended."
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "grant",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.grant"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "modifier",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.modifier"
+      },
+      "note": "What alters the way that an attack is made, by choice. `none`, if nothing does."
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "inAttackAction",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.inAttackAction"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "part",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.part"
+      },
+      "note": "Which part of a Multiattack it is taken to be."
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "cost",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.cost"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "activation",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.activation"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "identifier",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.identifier"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "spellSlotUsed",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.spellSlotUsed",
+        "dependsOn": {
+          "path": "spellSlots"
+        }
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "weapon",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.weapon"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "baseItem",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.baseItem"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "properties",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.properties",
+        "ofWeapon": "property"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "mastery",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.mastery",
+        "ofWeapon": "mastery"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "melee",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.melee"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "critical",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.critical"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "killed",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.killed"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "ownTurn",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.ownTurn"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "target",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.target"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "ability",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.ability"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "distance",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.distance"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "properties",
+      "id": "item",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Property.item"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "rolls",
+      "id": "attack",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Roll.attack"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "rolls",
+      "id": "save",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Roll.save",
+        "bonus": "system.abilities.{ability}.save.value"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "rolls",
+      "id": "check",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Roll.check"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "rolls",
+      "id": "damage",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Roll.damage"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "rolls",
+      "id": "initiative",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Roll.initiative"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "values",
+      "id": "damage",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Quantity.damage",
+        "from": {
+          "event": "amount"
+        }
+      },
+      "note": "What was lost at once, whatever took it."
+    },
+    {
+      "block": "vocabulary",
+      "table": "values",
+      "id": "healing.most",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Quantity.healing-most",
+        "from": {
+          "event": "most"
+        }
+      },
+      "note": "Of one part of a healing roll."
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.attributes.hp",
+      "do": "add",
+      "value": {
+        "health": true
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.abilities.check",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-abilities-check"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.abilities.save",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-abilities-save"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.abilities.skill",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-abilities-skill"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.mwak.attack",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-mwak-attack"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.mwak.damage",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-mwak-damage"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.rwak.attack",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-rwak-attack"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.rwak.damage",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-rwak-damage"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.msak.attack",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-msak-attack"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.msak.damage",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-msak-damage"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.rsak.attack",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-rsak-attack"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.bonuses.rsak.damage",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.bonuses-rsak-damage"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.attack.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-attack-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.attack.mwak.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-attack-mwak-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.attack.rwak.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-attack-rwak-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.attack.msak.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-attack-msak-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.attack.rsak.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-attack-rsak-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.ability.save.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-ability-save-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.ability.check.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-ability-check-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.ability.skill.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-ability-skill-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.damage.mwak.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-damage-mwak-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.damage.rwak.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-damage-rwak-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.damage.msak.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-damage-msak-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "system.rolls.damage.rsak.bonus",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.rolls-damage-rsak-bonus"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "turn.reactions",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.turn-reactions"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "turn.actions",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.turn-actions"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "turn.attacks",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.turn-attacks"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "turn.longAction",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.turn-longAction"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "castingTime",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.castingTime"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "paths",
+      "id": "spellSlots",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Path.spellSlots"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "attack.way",
+      "do": "add",
+      "value": {
+        "combine": "all"
+      },
+      "note": "The ways to make an attack. Each is one that the others are asked about."
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "attack.cost",
+      "do": "add",
+      "value": {
+        "combine": "mostSpecific",
+        "among": ["action", "bonusAction", "reaction", "none"],
+        "otherwise": "none"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "attack.count",
+      "do": "add",
+      "value": {
+        "combine": "highest",
+        "otherwise": 1
+      },
+      "note": "How many attacks each payment allows."
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "attack.inAttackAction",
+      "do": "add",
+      "value": {
+        "combine": "mostSpecific",
+        "among": [true, false],
+        "otherwise": false
+      },
+      "note": "Whether it counts as made with the Attack action."
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "attack.limit",
+      "do": "add",
+      "value": {
+        "combine": "mostSpecific",
+        "among": ["none", "turn", "attackAction"],
+        "otherwise": "none"
+      },
+      "note": "How often it can be made, where its cost does not limit that already."
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "attack.abilityModifier",
+      "do": "add",
+      "value": {
+        "combine": "mostSpecific",
+        "among": ["normal", "onlyIfNegative"],
+        "otherwise": "normal"
+      },
+      "note": "Whether its damage includes the ability modifier."
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "turn.part",
+      "do": "add",
+      "value": {
+        "combine": "all"
+      },
+      "note": "The parts of a turn that not everybody can use."
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "use.cost",
+      "do": "add",
+      "value": {
+        "combine": "all",
+        "among": ["action", "bonusAction", "reaction", "none"]
+      },
+      "note": "What using an item can cost, besides what its activities say."
+    },
+    {
+      "block": "vocabulary",
+      "table": "questions",
+      "id": "healing.part",
+      "do": "add",
+      "value": {
+        "combine": "mostSpecific"
+      },
+      "note": "How much each part of its healing gives, if that is not what is rolled."
+    },
+    {
+      "block": "vocabulary",
+      "table": "capabilities",
+      "id": "cleave",
+      "do": "add",
+      "note": "It has mastered a weapon with that property."
+    },
+    {
+      "block": "vocabulary",
+      "table": "capabilities",
+      "id": "nick",
+      "do": "add",
+      "note": "It has mastered a weapon with that property."
+    },
+    {
+      "block": "vocabulary",
+      "table": "capabilities",
+      "id": "light-weapons",
+      "do": "add",
+      "note": "It has two weapons with the Light property."
+    },
+    {
+      "block": "vocabulary",
+      "table": "capabilities",
+      "id": "bonus-action",
+      "do": "add",
+      "note": "It has something that costs a Bonus Action."
+    },
+    {
+      "block": "vocabulary",
+      "table": "capabilities",
+      "id": "spell-slots",
+      "do": "add",
+      "note": "It has spell slots, expended or not."
+    },
+    {
+      "block": "vocabulary",
+      "table": "categories",
+      "id": "attack",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Category.attack.Label",
+        "inline": "MONDARTH-VISUALIZER-DND5E.Category.attack.Inline"
+      }
+    },
+    {
+      "block": "vocabulary",
+      "table": "categories",
+      "id": "spell",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Category.spell.Label",
+        "inline": "MONDARTH-VISUALIZER-DND5E.Category.spell.Inline"
+      }
+    },
+    {
+      "block": "formulas",
+      "table": "formulas",
+      "id": "concentration.dc",
+      "do": "add",
+      "value": {
+        "formula": "min(30, max(10, floor(@damage / 2)))",
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Concentration"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "attack-action",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.attack-action",
+        "about": ["attack-action"],
+        "when": {
+          "op": "not",
+          "of": {
+            "op": "any",
+            "of": [
+              {
+                "op": "compare",
+                "left": {
+                  "event": "activation"
+                },
+                "is": "=",
+                "right": {
+                  "value": "bonus"
+                }
+              },
+              {
+                "op": "compare",
+                "left": {
+                  "event": "activation"
+                },
+                "is": "=",
+                "right": {
+                  "value": "reaction"
+                }
+              }
+            ]
+          }
+        },
+        "gives": {
+          "attack.way": {
+            "value": "attack-action"
+          },
+          "attack.cost": {
+            "value": "action"
+          },
+          "attack.inAttackAction": {
+            "value": true
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Attack [Action]"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "bonus-action",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Turn.BonusAction",
+        "about": ["bonus-action"],
+        "scope": {
+          "needs": "bonus-action"
+        },
+        "gives": {
+          "turn.part": {
+            "value": "bonus"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, p15, Bonus Actions"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "light",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.light",
+        "about": ["light"],
+        "scope": {
+          "needs": "light-weapons"
+        },
+        "unlockedBy": {
+          "answering": {
+            "attack.inAttackAction": true
+          },
+          "when": {
+            "op": "includes",
+            "list": {
+              "event": "properties"
+            },
+            "value": {
+              "value": "lgt"
+            }
+          }
+        },
+        "when": {
+          "op": "all",
+          "of": [
+            {
+              "op": "includes",
+              "list": {
+                "event": "properties"
+              },
+              "value": {
+                "value": "lgt"
+              }
+            },
+            {
+              "op": "not",
+              "of": {
+                "op": "compare",
+                "left": {
+                  "event": "weapon"
+                },
+                "is": "=",
+                "right": {
+                  "unlock": "weapon"
+                }
+              }
+            }
+          ]
+        },
+        "gives": {
+          "attack.way": {
+            "value": "light"
+          },
+          "turn.part": {
+            "value": "grant.light"
+          },
+          "attack.cost": {
+            "value": "bonusAction"
+          },
+          "attack.limit": {
+            "value": "attackAction"
+          },
+          "attack.abilityModifier": {
+            "value": "onlyIfNegative"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Light"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "dual-wielder",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.dual-wielder",
+        "about": ["dual-wielder"],
+        "scope": {
+          "feature": "dual-wielder"
+        },
+        "unlockedBy": {
+          "answering": {
+            "attack.inAttackAction": true
+          },
+          "when": {
+            "op": "includes",
+            "list": {
+              "event": "properties"
+            },
+            "value": {
+              "value": "lgt"
+            }
+          }
+        },
+        "when": {
+          "op": "all",
+          "of": [
+            {
+              "op": "compare",
+              "left": {
+                "event": "melee"
+              },
+              "is": "=",
+              "right": {
+                "value": true
+              }
+            },
+            {
+              "op": "not",
+              "of": {
+                "op": "includes",
+                "list": {
+                  "event": "properties"
+                },
+                "value": {
+                  "value": "two"
+                }
+              }
+            },
+            {
+              "op": "not",
+              "of": {
+                "op": "compare",
+                "left": {
+                  "event": "weapon"
+                },
+                "is": "=",
+                "right": {
+                  "unlock": "weapon"
+                }
+              }
+            }
+          ]
+        },
+        "gives": {
+          "attack.way": {
+            "value": "dual-wielder"
+          },
+          "turn.part": {
+            "value": "grant.dual-wielder"
+          },
+          "attack.cost": {
+            "value": "bonusAction"
+          },
+          "attack.limit": {
+            "value": "attackAction"
+          },
+          "attack.abilityModifier": {
+            "value": "onlyIfNegative"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Dual Wielder"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "cleave",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.cleave",
+        "about": ["cleave"],
+        "scope": {
+          "needs": "cleave"
+        },
+        "unlockedBy": {
+          "when": {
+            "op": "all",
+            "of": [
+              {
+                "op": "compare",
+                "left": {
+                  "event": "mastery"
+                },
+                "is": "=",
+                "right": {
+                  "value": "cleave"
+                }
+              },
+              {
+                "op": "compare",
+                "left": {
+                  "event": "melee"
+                },
+                "is": "=",
+                "right": {
+                  "value": true
+                }
+              },
+              {
+                "op": "compare",
+                "left": {
+                  "event": "hit"
+                },
+                "is": "=",
+                "right": {
+                  "value": true
+                }
+              }
+            ]
+          }
+        },
+        "when": {
+          "op": "all",
+          "of": [
+            {
+              "op": "compare",
+              "left": {
+                "event": "weapon"
+              },
+              "is": "=",
+              "right": {
+                "unlock": "weapon"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "melee"
+              },
+              "is": "=",
+              "right": {
+                "value": true
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "activation"
+              },
+              "is": "=",
+              "right": {
+                "unlock": "activation"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "target"
+              },
+              "is": "!=",
+              "right": {
+                "unlock": "target"
+              }
+            }
+          ]
+        },
+        "gives": {
+          "attack.way": {
+            "value": "cleave"
+          },
+          "turn.part": {
+            "value": "grant.cleave"
+          },
+          "attack.limit": {
+            "value": "turn"
+          },
+          "attack.abilityModifier": {
+            "value": "onlyIfNegative"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Cleave"
+        }
+      },
+      "note": "It repeats the attack that unlocked it, so has the same activation. That the second target must be within 5 feet of the first is left out: positions are not part of an attack's data."
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "polearm-master",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.polearm-master",
+        "about": ["polearm-master"],
+        "scope": {
+          "feature": "polearm-master"
+        },
+        "unlockedBy": {
+          "answering": {
+            "attack.inAttackAction": true
+          },
+          "when": {
+            "op": "any",
+            "of": [
+              {
+                "op": "compare",
+                "left": {
+                  "event": "baseItem"
+                },
+                "is": "=",
+                "right": {
+                  "value": "quarterstaff"
+                }
+              },
+              {
+                "op": "compare",
+                "left": {
+                  "event": "baseItem"
+                },
+                "is": "=",
+                "right": {
+                  "value": "spear"
+                }
+              },
+              {
+                "op": "all",
+                "of": [
+                  {
+                    "op": "includes",
+                    "list": {
+                      "event": "properties"
+                    },
+                    "value": {
+                      "value": "hvy"
+                    }
+                  },
+                  {
+                    "op": "includes",
+                    "list": {
+                      "event": "properties"
+                    },
+                    "value": {
+                      "value": "rch"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "when": {
+          "op": "all",
+          "of": [
+            {
+              "op": "compare",
+              "left": {
+                "event": "weapon"
+              },
+              "is": "=",
+              "right": {
+                "unlock": "weapon"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "melee"
+              },
+              "is": "=",
+              "right": {
+                "value": true
+              }
+            }
+          ]
+        },
+        "gives": {
+          "attack.way": {
+            "value": "polearm-master"
+          },
+          "turn.part": {
+            "value": "grant.polearm-master"
+          },
+          "attack.cost": {
+            "value": "bonusAction"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Polearm Master"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "great-weapon-master",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.great-weapon-master",
+        "about": ["great-weapon-master"],
+        "scope": {
+          "feature": "great-weapon-master"
+        },
+        "unlockedBy": {
+          "when": {
+            "op": "all",
+            "of": [
+              {
+                "op": "compare",
+                "left": {
+                  "event": "melee"
+                },
+                "is": "=",
+                "right": {
+                  "value": true
+                }
+              },
+              {
+                "op": "any",
+                "of": [
+                  {
+                    "op": "compare",
+                    "left": {
+                      "event": "critical"
+                    },
+                    "is": "=",
+                    "right": {
+                      "value": true
+                    }
+                  },
+                  {
+                    "op": "compare",
+                    "left": {
+                      "event": "killed"
+                    },
+                    "is": "=",
+                    "right": {
+                      "value": true
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "when": {
+          "op": "compare",
+          "left": {
+            "event": "weapon"
+          },
+          "is": "=",
+          "right": {
+            "unlock": "weapon"
+          }
+        },
+        "gives": {
+          "attack.way": {
+            "value": "great-weapon-master"
+          },
+          "turn.part": {
+            "value": "grant.great-weapon-master"
+          },
+          "attack.cost": {
+            "value": "bonusAction"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Great Weapon Master"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "reaction",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.reaction",
+        "about": ["reaction"],
+        "when": {
+          "op": "any",
+          "of": [
+            {
+              "op": "compare",
+              "left": {
+                "event": "ownTurn"
+              },
+              "is": "=",
+              "right": {
+                "value": false
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "event": "activation"
+              },
+              "is": "=",
+              "right": {
+                "value": "reaction"
+              }
+            }
+          ]
+        },
+        "gives": {
+          "attack.way": {
+            "value": "reaction"
+          },
+          "attack.cost": {
+            "value": "reaction"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Reaction"
+        }
+      },
+      "note": "Opportunity attacks, Retaliation, a readied attack and so on: which of them it was is not told apart. Reactions in the actor's own turn are possible but rare, and would make every other attack ambiguous."
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "action-surge",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Turn.ActionSurge",
+        "about": ["action-surge"],
+        "scope": {
+          "feature": "action-surge"
+        },
+        "gives": {
+          "turn.part": {
+            "value": "surge"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Action Surge"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "spell-slot",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Turn.SpellSlot",
+        "about": ["spell-slot"],
+        "scope": {
+          "needs": "spell-slots"
+        },
+        "gives": {
+          "turn.part": {
+            "value": "slot"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, p236, One Spell with a Spell Slot per Turn"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "extra-attack",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.extra-attack",
+        "about": ["attack-action"],
+        "scope": {
+          "feature": "extra-attack"
+        },
+        "gives": {
+          "attack.count": {
+            "value": 2
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Extra Attack"
+        }
+      },
+      "note": "The numbers of several such features do not add up."
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "two-extra-attacks",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.two-extra-attacks",
+        "about": ["attack-action"],
+        "scope": {
+          "feature": "two-extra-attacks"
+        },
+        "gives": {
+          "attack.count": {
+            "value": 3
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Two Extra Attacks"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "three-extra-attacks",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.three-extra-attacks",
+        "about": ["attack-action"],
+        "scope": {
+          "feature": "three-extra-attacks"
+        },
+        "gives": {
+          "attack.count": {
+            "value": 4
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Three Extra Attacks"
+        }
+      }
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "nick",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.nick",
+        "about": ["light"],
+        "scope": {
+          "needs": "nick"
+        },
+        "when": {
+          "op": "any",
+          "of": [
+            {
+              "op": "compare",
+              "left": {
+                "event": "mastery"
+              },
+              "is": "=",
+              "right": {
+                "value": "nick"
+              }
+            },
+            {
+              "op": "compare",
+              "left": {
+                "unlock": "mastery"
+              },
+              "is": "=",
+              "right": {
+                "value": "nick"
+              }
+            }
+          ]
+        },
+        "optional": {
+          "limit": "turn"
+        },
+        "gives": {
+          "attack.cost": {
+            "value": "none"
+          },
+          "attack.inAttackAction": {
+            "value": true
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Nick"
+        }
+      },
+      "note": "The rules do not say which of the two weapons needs the property, so either will do."
+    },
+    {
+      "block": "rules",
+      "table": "rules",
+      "id": "two-weapon-fighting",
+      "do": "add",
+      "value": {
+        "label": "MONDARTH-VISUALIZER-DND5E.Grant.two-weapon-fighting",
+        "about": ["light", "dual-wielder"],
+        "scope": {
+          "feature": "two-weapon-fighting"
+        },
+        "gives": {
+          "attack.abilityModifier": {
+            "value": "normal"
+          }
+        },
+        "provenance": {
+          "origin": "rules",
+          "ref": "XPHB, Two-Weapon Fighting"
+        }
+      }
+    }
+  ]
+}

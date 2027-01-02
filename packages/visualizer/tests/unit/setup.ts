@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 
 import { vi } from 'vitest';
 
-import { blocks5e } from '@dnd5e/blocks';
+import { blocks5e } from '@dnd5e/definitions/sets-5e';
 import { shared } from '@module/api/shared';
 import { connect } from '@dnd5e/visualizer';
 import { putInForce } from '@module/model/blocks';

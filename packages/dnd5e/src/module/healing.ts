@@ -1,7 +1,7 @@
 import type { Operand } from '@mondarth/visualizer-api';
 import type { HouseHealing } from '@dnd5e/compare/evidence';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
-import { budgetFor, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@dnd5e/definitions/needs-5e';
+import { budgetFor, budgets5e } from '@dnd5e/definitions/vocabulary-5e';
 import { ask, readOperand } from '@dnd5e/visualizer';
 import type { Dnd5eActivity, Dnd5eItem } from './types';
 import { editionOf, featuresOf } from './types';
@@ -64,7 +64,7 @@ export function houseHealingOf(
 ): HouseHealing | undefined {
   if (type !== 'heal' || !item?.system?.identifier) return undefined;
   const paid = budgetFor(activation?.type);
-  const others = dnd5e2024.budgets.map(({ id }) => id).filter(id => id !== paid);
+  const others = budgets5e.map(({ id }) => id).filter(id => id !== paid);
   for (const cost of [...(paid ? [paid] : []), ...others]) {
     const [rule] = askAbout(item, 'healing.part', 'healing', cost).from;
     const part = rule?.gives['healing.part'];

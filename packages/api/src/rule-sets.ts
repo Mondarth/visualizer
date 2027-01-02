@@ -1,10 +1,13 @@
 import type { Blocks } from './blocks';
 import type { MachineDefinition, Provenance, Transition } from './definition';
+import { generalEvents } from './general-events';
 import type { Vocabulary } from './vocabulary';
 
 /*
  * Changes come in sets that a GM turns on and off as a whole. A set holds only what differs from the charts, rules, formulas
  * and vocabulary of the game system. It is plain data, whoever made it.
+ *
+ * The game system is described by such sets too, one for each edition. They have nothing below them, so all that they do is add.
  */
 
 /** What can be changed, by the building block that it belongs to. */
@@ -19,6 +22,8 @@ const TABLES = {
     'values',
     'paths',
     'questions',
+    'capabilities',
+    'categories',
   ] as const satisfies readonly (keyof Vocabulary)[],
   formulas: ['formulas'],
   rules: ['rules'],
@@ -40,29 +45,121 @@ export interface Change {
   value?: object;
   /** What those fields were when the change was made. */
   was?: object;
+  /** Why it is so, for whoever reads or edits it. */
+  note?: string;
 }
 
-/** Changes to the game system that belong together. */
-export interface RuleSet {
+/** Changes that belong together: what all kinds of sets have. */
+export interface ChangeSet {
   id: string;
   /** What it is called. Text, or a localization key. */
   label: string;
   /** What it does, for a person. Text, or a localization key. */
   hint: string;
-  /** Whether it changes how the game is played, or corrects how this module describes it. */
-  kind: 'homebrew' | 'correction';
-  /** The ID of the game system that it changes. It cannot be used with another. */
+  /** The ID of Foundry's package for the game system that it is for. It cannot be used with another. */
   system: string;
   /** What it came with, such as the ID of a module. */
   source: string;
   changes: readonly Change[];
 }
 
+/** Changes to a game system. */
+export interface RuleSet extends ChangeSet {
+  /** Whether it changes how the game is played, or corrects how the game system is described. */
+  kind: 'homebrew' | 'correction';
+}
+
+/** One edition of a game system. Charts name its ID as their `ruleset`. */
+export interface EditionSet extends ChangeSet {
+  kind: 'system';
+  /** Counts up with each release that changes something in it, from 1. */
+  version: number;
+  /** The ID of the edition whose vocabulary it has as well. That has to come before it. */
+  vocabularyOf?: string;
+}
+
+/**
+ * The IDs, by table, of what the code of a game system's module relies on. None of it can be missing from an edition, and no change
+ * set can take any of it away.
+ */
+export type Needs = Partial<Record<(typeof TABLES)[Exclude<keyof typeof TABLES, 'charts'>][number], readonly string[]>>;
+
 interface Entry {
   id: string;
 }
 
 const from = (set: RuleSet): { provenance: Provenance } => ({ provenance: { origin: 'set', ref: set.label } });
+
+const entriesOf = (blocks: Blocks, block: 'vocabulary' | 'formulas' | 'rules', table: string): readonly Entry[] =>
+  (block === 'vocabulary' ? blocks.vocabulary[table as (typeof TABLES)['vocabulary'][number]] : blocks[block]) ?? [];
+
+/**
+ * Put a table in the place of another.
+ * @param blocks - The blocks
+ * @param block - The building block that it belongs to
+ * @param table - Its name
+ * @param entries - What it has now
+ * @returns The blocks with that
+ */
+const withTable = (
+  blocks: Blocks,
+  block: 'vocabulary' | 'formulas' | 'rules',
+  table: string,
+  entries: readonly Entry[],
+): Blocks =>
+  block === 'vocabulary'
+    ? { ...blocks, vocabulary: { ...blocks.vocabulary, [table]: entries } }
+    : { ...blocks, [block]: entries };
+
+/**
+ * Make the blocks of one edition.
+ * @param set - What describes it
+ * @param former - The editions before it
+ * @returns Its blocks
+ * @throws {Error} If it does anything but add, adds something twice, or refers to an edition that does not come before it
+ */
+function blocksOfEdition(set: EditionSet, former: readonly Blocks[]): Blocks {
+  const { id: edition, vocabularyOf, version, changes } = set;
+  const shared = former.find(({ vocabulary }) => vocabulary.id === vocabularyOf)?.vocabulary;
+  if (vocabularyOf !== undefined && !shared) throw new Error(`${edition} needs ${vocabularyOf} before it`);
+  if (!Number.isInteger(version) || version < 1) throw new Error(`${edition} has no version`);
+  const empty = { budgets: [], activations: [], resources: [], events: generalEvents, properties: [], rolls: [] };
+  let blocks: Blocks = { vocabulary: { ...(shared ?? empty), id: edition } };
+  for (const { block, table, id, do: how, value } of changes) {
+    if (block === 'charts' || !(TABLES[block] as readonly string[]).includes(table)) {
+      throw new Error(`${edition}: ${block} has no ${table} for an edition`);
+    }
+    const entries = entriesOf(blocks, block, table);
+    if (how !== 'add') throw new Error(`${edition} has nothing below it that it could ${how}, such as ${id}`);
+    if (entries.some(entry => entry.id === id)) throw new Error(`${edition}: ${id} is twice in ${table}`);
+    blocks = withTable(blocks, block, table, [...entries, { id, ...value }]);
+  }
+  return blocks;
+}
+
+/**
+ * Make the blocks of a game system from the sets that describe it. What can happen in any game is part of all of them.
+ * @param editions - The sets, one for each edition
+ * @returns The blocks, in the same order
+ * @throws {Error} If something is wrong with a set
+ */
+export const blocksOf = (editions: readonly EditionSet[]): Blocks[] =>
+  editions.reduce<Blocks[]>((former, set) => [...former, blocksOfEdition(set, former)], []);
+
+/**
+ * Find what the code of a game system's module relies on, and is not there.
+ * @param blocks - The blocks, for each edition of the game
+ * @param needs - What it relies on
+ * @returns A description of each, empty if nothing is missing
+ */
+export const missingFrom = (blocks: readonly Blocks[], needs: Needs): string[] =>
+  blocks.flatMap(one =>
+    Object.entries(needs).flatMap(([table, ids]) => {
+      const block = table === 'formulas' || table === 'rules' ? table : 'vocabulary';
+      const there = new Set(entriesOf(one, block, table).map(({ id }) => id));
+      return ids.filter(id => !there.has(id)).map(id => `${one.vocabulary.id} lacks ${id} in ${table}`);
+    }),
+  );
 
 /**
  * Change an entry of a table.
@@ -93,15 +190,17 @@ export function blocksUnder(blocks: readonly Blocks[], set: RuleSet): readonly B
     const tables: readonly string[] = TABLES[block];
     if (!tables.includes(table)) throw new Error(`${block} has no ${table}`);
     if (block === 'charts') return current;
-    const entriesOf = (one: Blocks): readonly Entry[] =>
-      (block === 'vocabulary' ? one.vocabulary[table as (typeof TABLES)['vocabulary'][number]] : one[block]) ?? [];
-    if (change.do === 'change' && !current.some(one => entriesOf(one).some(entry => entry.id === id))) {
+    if (change.do === 'change' && !current.some(one => entriesOf(one, block, table).some(entry => entry.id === id))) {
       throw new Error(`${table} has no ${id} to change`);
     }
-    return current.map((one): Blocks => {
-      if (block !== 'vocabulary') return { ...one, [block]: changed(entriesOf(one), change, from(set)) };
-      return { ...one, vocabulary: { ...one.vocabulary, [table]: changed(entriesOf(one), change) } };
-    });
+    return current.map(one =>
+      withTable(
+        one,
+        block,
+        table,
+        changed(entriesOf(one, block, table), change, block === 'vocabulary' ? {} : from(set)),
+      ),
+    );
   }, blocks);
 }
 

@@ -2,7 +2,7 @@ import { LANG } from '@dnd5e/lib';
 import type { DescribedFinding, Words as AnyWords } from '@mondarth/visualizer-api';
 import { budgetIn } from '@mondarth/visualizer-api';
 import { describeFormula, formulaOf, vocabularyOf } from '@dnd5e/visualizer';
-import { CONCENTRATION_DC } from '@dnd5e/definitions/formulas-5e';
+import { CONCENTRATION_DC } from '@dnd5e/definitions/needs-5e';
 import { dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import type { ConcentrationFinding } from './concentration';
 import type { DamageFinding, EffectsFinding, Finding, OutcomeFinding, Reason } from './compare';

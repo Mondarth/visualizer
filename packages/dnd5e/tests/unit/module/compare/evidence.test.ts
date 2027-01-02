@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { DamageTrait, Defences, Evidence, Rule } from '@dnd5e/compare/evidence';
 import { gather } from '@dnd5e/compare/evidence';
-import type { DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
+import type { DomainEvent } from '@dnd5e/definitions/needs-5e';
 
 const NONE: DamageTrait = { types: [], bypasses: [] };
 const defences = (ac: number, resistance = NONE): Defences => ({

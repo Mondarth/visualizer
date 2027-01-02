@@ -11,8 +11,8 @@ import type {
 } from '@mondarth/visualizer-api';
 import { chartUnder, localize } from '@mondarth/visualizer-api';
 import { conditionalRegions, reaction2024, reactionChart, turn2024 } from '@dnd5e/definitions/turn-2024';
-import type { Budget, DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
-import { amountsInForce, dnd5e2024, eachBudget, termsInForce } from '@dnd5e/definitions/vocabulary-5e';
+import type { Budget, DomainEvent } from '@dnd5e/definitions/needs-5e';
+import { amountsInForce, budgets5e, eachBudget, termsInForce } from '@dnd5e/definitions/vocabulary-5e';
 import { rulesOf } from '@dnd5e/visualizer';
 import { capabilitiesOf } from './capabilities';
 import { castingOf } from './casting';
@@ -70,7 +70,7 @@ function describeWays(ways: readonly AttackWay[]): string {
  * @returns The budgets
  */
 const budgetsOf = (state: TurnState): TurnBudget[] =>
-  dnd5e2024.budgets.map(({ id }) => ({
+  budgets5e.map(({ id }) => ({
     id,
     label: localize(BUDGET_LABELS[id]),
     ...state.budgets[id],
