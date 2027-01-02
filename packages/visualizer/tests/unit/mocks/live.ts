@@ -1,5 +1,5 @@
 import type { RecordedUse } from '@mondarth/visualizer-api';
-import type { Dnd5eActor, Dnd5eMessage } from '@module/dnd5e/types';
+import type { Dnd5eActor, Dnd5eMessage } from '@dnd5e/types';
 
 const HALBERD = {
   id: 'halberd',

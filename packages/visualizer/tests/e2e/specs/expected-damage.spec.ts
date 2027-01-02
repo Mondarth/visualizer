@@ -1,5 +1,5 @@
-import { compare } from '../../../src/module/dnd5e/compare/compare';
-import type { DamagePart, Defences } from '../../../src/module/dnd5e/compare/evidence';
+import { compare } from '../../../../dnd5e/src/module/compare/compare';
+import type { DamagePart, Defences } from '../../../../dnd5e/src/module/compare/evidence';
 import { expect, test } from '../support/fixtures';
 import { joinAs, USERS } from '../support/foundry';
 

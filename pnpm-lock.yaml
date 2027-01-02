@@ -326,6 +326,12 @@ importers:
 
   packages/api: {}
 
+  packages/dnd5e:
+    devDependencies:
+      '@mondarth/visualizer-api':
+        specifier: workspace:*
+        version: link:../api
+
   packages/release:
     dependencies:
       '@semantic-release/commit-analyzer':

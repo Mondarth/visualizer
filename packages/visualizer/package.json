@@ -1,6 +1,6 @@
 {
   "name": "@mondarth/visualizer",
-  "description": "A graphical way to view and edit DnD 5e actions",
+  "description": "The Visualizer module: shows how a game system works, and what happens in play, as state and activity diagrams",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "test:e2e:xvfb": "xvfb-run --auto-servernum --server-args=\"-screen 0 1920x1080x24\" playwright test --config tests/e2e/playwright.config.ts",
     "e2e:packages": "node scripts/e2e/install-packages.ts",
-    "e2e:server": "mkdir -p tests/e2e/.data/Data/modules/mondarth-visualizer && HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f tests/e2e/compose.yaml up --detach --wait --force-recreate",
+    "e2e:server": "mkdir -p tests/e2e/.data/Data/modules/mondarth-visualizer tests/e2e/.data/Data/modules/mondarth-visualizer-dnd5e && HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f tests/e2e/compose.yaml up --detach --wait --force-recreate",
     "e2e:server:stop": "docker compose -f tests/e2e/compose.yaml down",
     "test": "vitest --typecheck --run"
   },

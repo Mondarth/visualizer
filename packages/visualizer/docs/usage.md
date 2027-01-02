@@ -3,17 +3,18 @@
 ## Requirements
 
 - Foundry VTT version 14 or later.
-- The `dnd5e` game system.
+- The `dnd5e` game system, and the module *Mondarth Visualizer (D&D 5e)*, which describes it to this one.
 
 ## Installation
 
-In Foundry's **Add-on Modules** tab choose **Install Module** and paste the manifest URL:
+In Foundry's **Add-on Modules** tab choose **Install Module** and paste the manifest URL of each module, this one first:
 
 ```
 https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json
+https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/dnd5e/module.json
 ```
 
-Then enable **Mondarth Visualizer** in your world under **Manage Modules**.
+Then enable **Mondarth Visualizer** and **Mondarth Visualizer (D&D 5e)** in your world under **Manage Modules**. Without the second, there is nothing to show.
 
 ## Words used here
 
@@ -195,7 +196,7 @@ no part in a started combat, also if a GM uses it. A change applies to what is u
 
 ### Making long casting times wait
 
-A GM can switch on **Make long casting times wait** in Foundry's **Configure Settings**, under Mondarth Visualizer. It is off at first. In
+A GM can switch on **Make long casting times wait** in Foundry's **Configure Settings**, under Mondarth Visualizer (D&D 5e). It is off at first. In
 combat, whatever takes a minute or longer then takes effect, and costs its spell slot, only as its last turn is taken:
 
 - Use the spell as usual, on your own turn. Nothing is spent, and an effect such as *Casting: Identify* shows that you are casting.

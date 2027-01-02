@@ -440,9 +440,8 @@ Each is a pull request of its own:
 1. **The experiments.** **Done**, see [](#ed-tried).
 2. **The workspace**, laid out as in EMMA, with releases for each package. Only files move. **Done**, but for `packages/api`, which comes with the module for dnd5e.
 3. **The module for dnd5e**, as a package that registers through the API. Nothing looks different, but a GM then installs *Mondarth Visualizer (D&D 5e)*, which brings Visualizer. This needs several pull requests, as 28 files refer to 5e
-   directly. It is not shipped as a module of its own until the last of them. **Begun**: [the API](api.md) loads 5e's blocks, sets and sources, what reads its items, what follows its turns and uses, and what compares results with what was expected, from inside Visualizer's package. Budgets, events and
-   other names come from the vocabulary. What the two share is in `packages/api`, and lint rules keep 5e's files and the rest
-   apart. The files move to `packages/dnd5e` next. For now a game system follows its turns in code.
+   directly. **Built**, apart from its releases and user guide: `packages/dnd5e` describes 5e
+   through [the API](api.md), and `packages/api` has what the two share. For now a game system follows its turns in code.
 4. **One form for changes, and blocks in force.** The three homebrew sets are converted. Nothing looks different.
 5. **The game system's vocabulary, formulas and rules** become such a set in the compendium of its module, with a version and the check of what the adapter needs. Nothing looks different.
 6. **The editor's window with the tree of sets**, and sets as journal pages: make, copy, rename, describe, order, apply and delete. It replaces the Change Sets window. The first useful step, as the sets in

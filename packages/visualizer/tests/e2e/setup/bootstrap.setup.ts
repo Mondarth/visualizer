@@ -1,7 +1,7 @@
 import { expect, test as setup } from '@playwright/test';
 
 import { adminKey } from '../support/credentials';
-import { joinAs, MODULE_ID, USERS, waitForReady, WORLD } from '../support/foundry';
+import { DND5E_MODULE_ID, joinAs, MODULE_ID, USERS, waitForReady, WORLD } from '../support/foundry';
 import { dismissTours } from '../support/setup-screen';
 
 /**
@@ -85,7 +85,7 @@ setup('prepare the Foundry world', async ({ page }) => {
       });
       return true;
     },
-    { moduleIds: [MODULE_ID], playerName: USERS.player },
+    { moduleIds: [MODULE_ID, DND5E_MODULE_ID], playerName: USERS.player },
   );
 
   if (needsReload) {

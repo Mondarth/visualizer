@@ -1,0 +1,52 @@
+{
+  "id": "mondarth-visualizer-dnd5e",
+  "title": "Mondarth Visualizer (D&D 5e)",
+  "version": "0.0.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.0.0"
+        }
+      }
+    ],
+    "requires": [
+      {
+        "id": "mondarth-visualizer",
+        "type": "module",
+        "manifest": "https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json",
+        "compatibility": {}
+      }
+    ]
+  },
+  "esmodules": ["dist/mondarth-visualizer-dnd5e.js"],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "dist/lang/en.json"
+    }
+  ],
+  "authors": [
+    {
+      "name": "Ulenar of Mondarth",
+      "email": "ulenarofmondarth@gmail.com",
+      "url": "https://mondarth.com",
+      "flags": {}
+    }
+  ],
+  "description": "Describes the system dnd5e to Mondarth Visualizer: the turn, activities, Concentration and more, along with what midi-qol and Cauldron of Automation Tools do with them.",
+  "flags": {},
+  "url": "https://github.com/Mondarth/visualizer",
+  "readme": "https://github.com/Mondarth/visualizer/blob/main/README.md",
+  "bugs": "https://github.com/Mondarth/visualizer/issues",
+  "changelog": "https://github.com/Mondarth/visualizer/releases/latest",
+  "manifest": "https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/dnd5e/module.json",
+  "download": "https://github.com/Mondarth/visualizer/releases/download/dnd5e-v0.0.0/module-dnd5e-v0.0.0.zip"
+}

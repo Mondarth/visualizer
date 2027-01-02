@@ -7,12 +7,14 @@
 [![Foundry VTT version](https://img.shields.io/badge/Foundry%20VTT-v14%2B-ff6400)](https://foundryvtt.com)
 [![Licence](https://img.shields.io/github/license/Mondarth/visualizer)](LICENSE)
 
-A graphical way to view and edit DnD 5e actions
+Shows how a game system works, and what happens in play, as state and activity diagrams.
 
-A module for [Foundry VTT](https://foundryvtt.com) version 14 and later. Install it from the manifest URL:
+A module for [Foundry VTT](https://foundryvtt.com) version 14 and later. It needs a second module that describes your game system to it. There is one for D&D 5e,
+_Mondarth Visualizer (D&D 5e)_. Install both from their manifest URLs:
 
 ```
 https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json
+https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/dnd5e/module.json
 ```
 
 For details refer to the [detailed documentation](https://docs.mondarth.com/visualizer/). To work on the module, see

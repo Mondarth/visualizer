@@ -15,7 +15,7 @@ import { describe, expect, test } from 'vitest';
 
 import { createDescriber, describeOperation } from '@module/diagram/describe';
 import { advance, startRun } from '@module/engine/run';
-import { dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
+import { dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { readOperand } from '@module/model/evaluate';
 import { registerFormulas } from '@module/model/formulas';
 import { ask, registerRules } from '@module/model/rules';
@@ -42,10 +42,10 @@ const FILES: Record<string, string[]> = {
 };
 /** Files of which it describes only some types. */
 const SOME: Record<string, string[]> = {
-  'src/module/dnd5e/multiattack.ts': ['MultiattackPlan', 'Routine', 'Pool', 'Replacement', 'MultiattackItem'],
+  '../dnd5e/src/module/multiattack.ts': ['MultiattackPlan', 'Routine', 'Pool', 'Replacement', 'MultiattackItem'],
   'src/module/live/record.ts': ['CombatRecord'],
   '../api/src/record.ts': ['Turn', 'RecordedUse', 'RecordedEvent', 'RecordedSpending', 'RecordedRun'],
-  'src/module/dnd5e/hold-casting.ts': ['Casting'],
+  '../dnd5e/src/module/hold-casting.ts': ['Casting'],
   'src/module/outside/rules.ts': ['OutsideRules', 'GeneralException', 'OutsideSpending'],
   '../api/src/outside.ts': ['OutsideTraits'],
 };
@@ -140,11 +140,13 @@ describe('the page about the schemas', () => {
   test('lists the questions of 5e, and what is stored', () => {
     const missing = (ids: readonly string[]): string[] => ids.filter(id => !PAGE.includes(`\`${id}\``));
     expect(missing(dnd5e2024.questions.map(({ id }) => id))).toEqual([]);
-    const globals = read('src/types/global.d.ts') + read('src/module/dnd5e/foundry.d.ts');
+    const globals = read('src/types/global.d.ts') + read('../dnd5e/src/types/foundry.d.ts');
     const within = (name: string): string => globals.split(`interface ${name} {`)[1]?.split('\n  }\n')[0] ?? '';
-    const settings = [...within('SettingConfig').matchAll(/'mondarth-visualizer\.(\w+)'/g)].map(([, id = '']) => id);
-    const flags = [...within('FlagConfig').matchAll(/'mondarth-visualizer': \{([^}]*)\}/g)].flatMap(([, inner = '']) =>
-      [...inner.matchAll(/(\w+)\?:/g)].map(([, id = '']) => id),
+    const settings = [...within('SettingConfig').matchAll(/'mondarth-visualizer(?:-dnd5e)?\.(\w+)'/g)].map(
+      ([, id = '']) => id,
+    );
+    const flags = [...within('FlagConfig').matchAll(/'mondarth-visualizer(?:-dnd5e)?': \{([^}]*)\}/g)].flatMap(
+      ([, inner = '']) => [...inner.matchAll(/(\w+)\?:/g)].map(([, id = '']) => id),
     );
     expect(settings.length).toBeGreaterThan(5);
     expect(flags).toContain('record');

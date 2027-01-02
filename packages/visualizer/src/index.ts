@@ -5,8 +5,8 @@ import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entr
 import { renderAgain } from '@module/apps/svelte-app';
 import { Comparisons } from '@module/compare/comparisons';
 import { Differences, registerKeptCases } from '@module/compare/differences';
-import { registerDnd5e } from '@module/dnd5e/register';
 import { registerHouseRules } from '@module/house-rules/settings';
+import { LANG } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
@@ -48,6 +48,9 @@ Hooks.once('setup', () => {
     isReady = true;
     if (!currentSystem()) {
       log.info(`No module describes ${game.system.id}.`);
+      if (game.user?.isGM) {
+        ui.notifications?.warn(`${LANG}.Api.NoSystem`, { format: { system: game.system.title } });
+      }
       return;
     }
     carryOverPreferences().catch((error: unknown) => {
@@ -56,5 +59,3 @@ Hooks.once('setup', () => {
     begin();
   });
 });
-
-registerDnd5e();

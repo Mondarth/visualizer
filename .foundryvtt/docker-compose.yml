@@ -29,6 +29,15 @@ services:
         source: ../packages/visualizer/dist
         target: /data/Data/modules/mondarth-visualizer/dist
         read_only: true
+      # The module that describes dnd5e to it, likewise.
+      - type: bind
+        source: ../packages/dnd5e/module.json
+        target: /data/Data/modules/mondarth-visualizer-dnd5e/module.json
+        read_only: true
+      - type: bind
+        source: ../packages/dnd5e/dist
+        target: /data/Data/modules/mondarth-visualizer-dnd5e/dist
+        read_only: true
     environment:
       - CONTAINER_PRESERVE_CONFIG=true
       - FOUNDRY_HOT_RELOAD=true

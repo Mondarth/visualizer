@@ -59,7 +59,7 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
         }),
     );
     const settings = page.locator('#settings-config');
-    await settings.getByRole('button', { name: /Mondarth Visualizer/ }).click();
+    await settings.getByRole('button', { name: /^Mondarth Visualizer(?! \(D&D)/ }).click();
     await settings.getByRole('button', { name: 'Choose Change Sets' }).click();
     const rules = page.locator('#mondarth-visualizer-house-rules');
     await expect(rules.getByText('Reactions: 2 instead of 1')).toBeVisible();

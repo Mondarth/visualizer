@@ -85,7 +85,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
-          files: packages/visualizer/coverage/lcov.info,packages/release/coverage/lcov.info
+          files: packages/visualizer/coverage/lcov.info,packages/dnd5e/coverage/lcov.info,packages/release/coverage/lcov.info
           flags: unit
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
@@ -112,6 +112,8 @@ jobs:
           path: |
             packages/visualizer/dist/
             packages/visualizer/module.json
+            packages/dnd5e/dist/
+            packages/dnd5e/module.json
           if-no-files-found: error
           retention-days: 7
 

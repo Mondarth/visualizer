@@ -1,0 +1,19 @@
+{
+  // The module's own source, which knows nothing of Visualizer's but its API.
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "target": "esnext",
+    "lib": ["esnext", "dom"],
+    "types": ["fvtt-types"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": { "@dnd5e/*": ["./src/module/*"] }
+  },
+  "include": ["src/**/*"]
+}

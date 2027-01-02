@@ -40,7 +40,7 @@ editions. It gives each ID its label, and says for example that the activation `
 
 - `validateDefinitions` reports whatever a definition names that its vocabulary does not have.
 - `registerVocabulary` adds one for another game. The tests do so with a made-up game (`packages/visualizer/tests/unit/mocks/three-actions.ts`), to make sure
-  that the model, the engine and the diagrams know no particular one. A change that only works for 5e belongs in its vocabulary, or in `packages/visualizer/src/module/dnd5e`.
+  that the model, the engine and the diagrams know no particular one. A change that only works for 5e belongs in its vocabulary, or in `packages/dnd5e/src/module`.
 - What dnd5e defines itself, such as conditions and damage types, is not repeated.
 
 ### What cannot be translated
@@ -99,7 +99,7 @@ own machine starts it.
   6 seconds a minute is 10 turns.
 - **Rituals**: 10 minutes longer, and no spell slot. A spell with the Ritual tag that would take a slot begins in the state *Offer ritual
   casting*, which waits for the caster's choice, and has a chart for each way. While the module only watches, what the caster did answers it:
-  dnd5e does not ask, so a use that cost nothing was a ritual (`dnd5e/ritual.ts`). Once the module acts, it can put the question itself.
+  dnd5e does not ask, so a use that cost nothing was a ritual (`packages/dnd5e/src/module/ritual.ts`). Once the module acts, it can put the question itself.
 - **Turns**: each `turn.start` of the actor counts as going on with it, as nobody has to say so. It is complete as the Action of the last
   turn is taken. Anything else that takes the Action in one of those turns ends it.
 - **Concentration**: a spell that needs none by itself still does while it is cast. It gets a Concentration that ends with the casting.
@@ -110,7 +110,7 @@ it asks for no saves to keep it. The charts then only show what the game system 
 
 ### Waiting for the last turn
 
-With the world setting `holdCasting`, off by default, the module makes the use wait (`dnd5e/hold-casting.ts`):
+With the world setting `holdCasting` of the D&D 5e module, off by default, the module makes the use wait (`packages/dnd5e/src/module/hold-casting.ts`):
 
 1. dnd5e's hook `dnd5e.preActivityConsumption` runs after the user has chosen how to use the activity and before anything is spent. The
    module cancels the use there and creates an effect, *Casting: …*, that keeps what was chosen in a flag. For a spell the effect has the
@@ -240,11 +240,11 @@ Store
 : Holds the record where every client can read it: the flag `flags.mondarth-visualizer.record` of the combat. It covers the
   last two rounds, and is deleted with the combat.
 
-Views read the record and nothing else. `followTurn` (`packages/visualizer/src/module/dnd5e/follow-turn.ts`) works out the state of a turn from
+Views read the record and nothing else. `followTurn` (`packages/dnd5e/src/module/follow-turn.ts`) works out the state of a turn from
 it, by letting the engine follow what was done on the chart of the turn, with a least and most for whatever is uncertain. The interfaces are in `packages/visualizer/src/module/live/ports.ts` and `packages/api/src/sources.ts`, and `packages/visualizer/src/index.ts` puts the parts together.
 
-**Other modules are optional.** `packages/visualizer/src/module/dnd5e/register.ts` is the only place that knows of them all, and passes them on through [the API](api.md). dnd5e's chat cards
-are read completely without them; an adapter in a folder of its own, such as `packages/visualizer/src/module/dnd5e/midi-qol`, adds or corrects what a
+**Other modules are optional.** `packages/dnd5e/src/module/register.ts` is the only place that knows of them all, and passes them on through [the API](api.md). dnd5e's chat cards
+are read completely without them; an adapter in a folder of its own, such as `packages/dnd5e/src/module/midi-qol`, adds or corrects what a
 module changes about them. When this module comes to do itself what another does now, it becomes one more source.
 
 | What                              | dnd5e and core                               | Optional modules                                      |
@@ -294,7 +294,7 @@ of each actor, and with `keepRun` up to 20 before it that something still lasts 
 (`feature`) or something else (`needs`, a `Capability`). `capabilitiesOf` finds the latter on the actor. They decide only what
 is shown: what an attack was made with is found by the rules alone, and `TurnState.accessible` includes whatever was seen to be used.
 
-**A Multiattack is a plan, not a number.** `readMultiattack` (`packages/visualizer/src/module/dnd5e/read-multiattack.ts`) turns the description
+**A Multiattack is a plan, not a number.** `readMultiattack` (`packages/dnd5e/src/module/read-multiattack.ts`) turns the description
 into a `MultiattackPlan`: routines of pools of attacks, and replacements that cost one or more of them. `followedMultiattack`
 (`definitions/followed-multiattack.ts`) makes the transitions that following it takes, one for each way to use up a part, and the engine keeps every
 explanation that fits. The uses it explains are paid for by one Action. `multiattackMachine` draws it, inside the state of the Attack action, once
@@ -302,7 +302,7 @@ explanation that fits. The uses it explains are paid for by one Action. `multiat
 shows, as dnd5e's activity for it says no more than that it is used.
 
 **What matters to a state is read from the machine.** `factsAt` (`packages/visualizer/src/module/model/facts.ts`) collects what a state's
-transitions depend on and change, and `readFact` (`packages/visualizer/src/module/dnd5e/read-fact.ts`) says how that stands. A new guard therefore
+transitions depend on and change, and `readFact` (`packages/dnd5e/src/module/read-fact.ts`) says how that stands. A new guard therefore
 needs a case in `readFact` only if it reads something new.
 
 Hooks around rolls and damage run only on the client that made them, so what is known only there must be reported to reach
@@ -318,7 +318,7 @@ actor's data and chat, reach every client.
 
 ## Translating dnd5e
 
-`packages/visualizer/src/module/dnd5e` is the only place that reads dnd5e's documents. `translateActivity` returns the machines of one
+`packages/dnd5e/src/module` is the only place that reads dnd5e's documents. `translateActivity` returns the machines of one
 activity: the source's, each target's, one for each effect, and concentration. It describes attack, damage, heal, save and
 utility activities. What the others do, such as summoning, exists only as dnd5e's code, and is shown as opaque.
 

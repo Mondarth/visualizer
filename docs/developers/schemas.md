@@ -3,7 +3,7 @@
 What each kind of data looks like: the tables of a vocabulary, formulas, rules and charts, and what is stored as they are followed in play. For why
 they are made this way, see [](building-blocks.md) and [](behaviour-model.md).
 
-All of it is plain JSON, so it can be stored, sent and edited. The types are in `packages/api/src`, and files in `definitions` in `packages/visualizer/src/module/dnd5e`, unless a section says otherwise. A name ending
+All of it is plain JSON, so it can be stored, sent and edited. The types are in `packages/api/src`, and files in `definitions` in `packages/dnd5e/src/module`, unless a section says otherwise. A name ending
 in `?` can be left out.
 
 :::{note}
@@ -143,6 +143,7 @@ conditions and damage types, is read from dnd5e and not listed.
 | `properties` | list of `PropertyEntry` | What an event tells |
 | `rolls` | list of `RollEntry` | The kinds of roll |
 | `values?` | list of `ValueEntry` | What formulas can read |
+| `paths?` | list of `PathEntry` | What diagrams call a path. One without an entry is shown as it is |
 | `questions?` | list of `QuestionEntry` | What rules can answer |
 | `capabilities?` | list of text | What an actor can have that rules need, where that is not a feature, such as `light-weapons` |
 | `health?` | text | The path of what damage is taken from |
@@ -214,6 +215,13 @@ passed on, and the console says so.
 | `id` | text | What follows `@` in a formula |
 | `label` | text | What a formula in words calls it, such as *the damage taken* |
 | `from` | `{ event }` or `{ role, path }` | Where it is found. See [operands](#schema-operand) |
+
+### `PathEntry`
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | text | The path, such as `system.bonuses.abilities.save` |
+| `label` | text | What a diagram calls it, such as *Saving throws* |
 
 ### `QuestionEntry`
 
@@ -459,7 +467,7 @@ shown.
 ## Multiattack
 
 What a monster's Multiattack allows, as read from its description. It is a plan, from which the chart of the Attack action is made. The types are in
-`packages/visualizer/src/module/dnd5e/multiattack.ts`.
+`packages/dnd5e/src/module/multiattack.ts`.
 
 ### `MultiattackPlan`
 
@@ -636,7 +644,7 @@ The types are in `runtime.ts`. An adapter turns what happens in Foundry into obs
 
 ## What is stored in Foundry
 
-All under `mondarth-visualizer`. Flags and world settings can be read by every client.
+All under `mondarth-visualizer`, apart from `casting`, `areaSkipped` and `holdCasting`, which are the D&D 5e module's and under `mondarth-visualizer-dnd5e`. Flags and world settings can be read by every client.
 
 | Flag | On | Content |
 | --- | --- | --- |
@@ -729,7 +737,7 @@ In `packages/visualizer/src/module/live/record.ts`, and the next five in `packag
 
 ### `Casting`
 
-In `packages/visualizer/src/module/dnd5e/hold-casting.ts`.
+In `packages/dnd5e/src/module/hold-casting.ts`.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
