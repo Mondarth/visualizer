@@ -768,9 +768,11 @@ describe('the diagram of what is being used', () => {
     const { say, game } = createWorld({ items: halberd() });
     start();
     const app = await open();
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'Only the current part of the turn');
-    expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'show', 'part');
-    expect(drawn(await turnDiagram())).toContain('Object interaction');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Scope' }), 'Only current sub-chart');
+    expect(game.settings.set).toHaveBeenCalledWith('mondarth-visualizer', 'scope', 'current');
+    await waitFor(() => {
+      expect(screen.queryByRole('img', { name: 'Turn' })).toBeNull();
+    });
     say(createMessage());
     const action = await screen.findByRole('img', { name: 'Action' });
     expect(drawn(action)).toContain('Attack roll');
@@ -799,12 +801,14 @@ describe('the diagram of what is being used', () => {
     const { say, game } = createWorld({ items: halberd() });
     start();
     const app = await open();
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'Only the current part of the turn');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Scope' }), 'Only current sub-chart');
     say(createMessage());
     await fireEvent.contextMenu(await screen.findByText('Attack roll'));
     await userEvent.click(screen.getByRole('button', { name: /HideChart$/ }));
     expect(game.settings.set).toHaveBeenLastCalledWith('mondarth-visualizer', 'hiddenCharts', { merric: ['action'] });
-    expect(drawn(await turnDiagram())).not.toContain('Attack roll');
+    await waitFor(() => {
+      expect(screen.queryByText('Attack roll')).toBeNull();
+    });
     await app.close();
   });
 
@@ -1019,38 +1023,59 @@ describe('tracking activity', () => {
 
   const track = async (holdTime = 1): Promise<void> => {
     await game.settings.set('mondarth-visualizer', 'holdTime', holdTime);
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Show' }), 'Only what is being used');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Scope' }), 'Only current sub-chart');
   };
   const panel = (name: RegExp): HTMLDetailsElement | null | undefined =>
     screen.queryByText(name, { selector: 'summary' })?.closest('details');
 
-  test('shows only what is being used, the most recent first, and nothing once it is over', async () => {
+  const sectionBox = (name: string): HTMLElement => screen.getByRole('checkbox', { name, hidden: true });
+
+  test('shows only what is being used, whoever uses it, and nothing of it once it is over', async () => {
     const { say } = createWorld({ items: items() });
     start();
     const app = await open();
     await track();
-    expect(await screen.findByText('Nothing is being used.')).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: 'Turn' })).toBeNull();
-
-    say(Object.assign(createMessage(), { timestamp: 1 }));
-    expect(await screen.findByRole('img', { name: 'Halberd against Black Bear' })).toBeInTheDocument();
-    expect(screen.queryByText('Nothing is being used.')).toBeNull();
-    const bite = { id: 'bite', speaker: { actor: 'bear', token: 'bear-token' } };
-    say(Object.assign(createMessage(bite), { timestamp: 2 }));
     await waitFor(() => {
-      expect(screen.getAllByRole('region').map(used => used.getAttribute('aria-label'))).toEqual([
-        'Black Bear',
-        'Merric',
-      ]);
+      expect(screen.queryByRole('img', { name: 'Turn' })).toBeNull();
     });
-    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 1 }] }, { origin: { id: 'card' } }));
+    const turn = (name: string): HTMLDetailsElement | null | undefined =>
+      screen.getByText(name, { selector: '.name' }).closest('details');
+    expect(turn('Black Bear')).not.toHaveAttribute('open');
+
+    // Out of its turn, so its panel opens by itself, and closes again after a while.
+    say(createMessage({ id: 'bite', speaker: { actor: 'bear', token: 'bear-token' } }));
+    await waitFor(() => {
+      expect(turn('Black Bear')).toHaveAttribute('open');
+    });
+    say(createMessage({ id: 'roll', type: 'attack', rolls: [{ total: 1 }] }, { origin: { id: 'bite' } }));
     await waitFor(
       () => {
-        expect(screen.queryByRole('region', { name: 'Merric' })).toBeNull();
+        expect(turn('Black Bear')).not.toHaveAttribute('open');
       },
       { timeout: 3000 },
     );
-    expect(screen.getByRole('region', { name: 'Black Bear' })).toBeInTheDocument();
+    await app.close();
+  });
+
+  test('leaves out the sections that the user does not want, for everybody', async () => {
+    const { combat } = createWorld({ items: items() });
+    const app = await open();
+    await combat.setFlag('mondarth-visualizer', 'record', { ...emptyRecord(), runs: [await blessing()] });
+    await screen.findByText(/^Bless \(Merric\)/);
+    expect(await screen.findByRole('img', { name: 'Turn' })).toBeInTheDocument();
+    for (const name of ['Turn', 'Reaction', 'Lasting effects']) {
+      expect(sectionBox(name)).toBeChecked();
+      await userEvent.click(sectionBox(name));
+    }
+    await waitFor(() => {
+      expect(screen.queryByRole('img', { name: 'Turn' })).toBeNull();
+      expect(screen.queryByText('Reaction', { selector: 'summary' })).toBeNull();
+      expect(screen.queryByText(/^Bless \(Merric\)/)).toBeNull();
+    });
+    // What is left to say of a turn stays.
+    expect(screen.getAllByText('Action: available')).not.toEqual([]);
+    await userEvent.click(sectionBox('Turn'));
+    expect(await screen.findByRole('img', { name: 'Turn' })).toBeInTheDocument();
     await app.close();
   });
 
@@ -1240,7 +1265,6 @@ describe('tracking activity', () => {
     expect(lasting()).toHaveLength(1);
     world.merric.actor.testUserPermission = () => false;
     expect(lasting()).toEqual([]);
-    expect(new LiveTurns(foundryStore, comparisons).read().tracked).toEqual([]);
   });
 
   test('what lasts beyond a combat is kept as that is deleted', async () => {

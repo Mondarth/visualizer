@@ -98,6 +98,11 @@ export interface TurnReading {
 
 /** Follows the turns of a game system. */
 export interface TurnReader {
+  /**
+   * The charts that a reading has, by their IDs there, with their names as localization keys. The turns window offers to leave out each.
+   * The first is that of the turn itself, and stands for what is used outside combat.
+   */
+  sections: readonly { id: string; label: string }[];
   /** The charts that change sets can add to, as they are for whoever has nothing special. */
   charts: readonly MachineDefinition[];
   /** Works out how a turn stands from what was recorded of it. */

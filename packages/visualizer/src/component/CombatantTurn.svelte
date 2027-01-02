@@ -15,10 +15,12 @@
     text: Localize;
     /** Shows a chart again that the user hid. */
     onshow: (chart: string) => void;
+    /** Told whether something that is being used, or was until recently, is drawn. */
+    onbusy: (busy: boolean) => void;
     expanded: boolean;
   }
 
-  let { combatant, preferences, text, onshow, expanded = $bindable() }: Props = $props();
+  let { combatant, preferences, text, onshow, onbusy, expanded = $bindable() }: Props = $props();
 
   const { turn, uses, current, name, targets, access } = $derived(combatant);
 
@@ -143,7 +145,7 @@
 
   {#if access}<AccessPanel control={access} {text} />{/if}
 
-  <div class="diagrams"><TurnDiagrams {combatant} {preferences} {text} /></div>
+  <div class="diagrams"><TurnDiagrams {combatant} {preferences} {text} {onbusy} /></div>
 </details>
 
 <style>

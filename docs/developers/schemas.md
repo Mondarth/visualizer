@@ -635,7 +635,7 @@ All under `mondarth-visualizer`. Flags and world settings can be read by every c
 | `houseRules` | The IDs of the change sets that are on, the one that decides first |
 | `holdCasting` | Whether long casting times wait for their last turn |
 | `keptCases` | The unexpected results that a GM kept, in their browser. See [](finding-faults.md) |
-| `show`, `focusOnAction`, `doNotFollow`, `trackActivity`, `holdTime`, `hideInaccessible`, `markDifferences`, `hiddenCharts` | What a user chose for the window. See the [user guide](https://docs.mondarth.com/visualizer/module/latest/usage.html) |
+| `scope`, `hiddenSections`, `show` (former), `doNotFollow`, `holdTime`, `hideInaccessible`, `markDifferences`, `hiddenCharts` | What a user chose for the window. See the [user guide](https://docs.mondarth.com/visualizer/module/latest/usage.html) |
 
 ### `CombatRecord`
 

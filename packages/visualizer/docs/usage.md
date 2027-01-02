@@ -89,11 +89,14 @@ seconds, unless you choose another time, while the turn around them already show
 The diagram keeps the most recent state in view. Options at the top of the window change what is shown,
 for you alone:
 
-Show
-: - **Whole turns**: every combatant's turn, with what is being used drawn inside it.
-  - **Only the current part of the turn**: while something is being used, only the part of the turn it belongs to, such as the
-    Action with the attack in it. The whole turn returns when it is over.
-  - **Only what is being used**: the turns are left out. See [below](#track-activity).
+Scope
+: - **Whole chart**: all of each state diagram, with what is being used drawn inside it.
+  - **Only current sub-chart**: only the part in which something is being used, such as the Action with the attack in it, and nothing in
+    between. Whoever uses something has their turn opened for that time, also if it is somebody else's turn.
+
+Sections
+: Which state diagrams are shown, for every combatant: the turn, the Reaction and [lasting effects](#track-activity). What is used outside
+  combat belongs to the turn. To leave out a diagram of one combatant only, [hide it](#hide-chart).
 
 Do not scroll automatically
 : The diagrams stay where you scrolled them.
@@ -108,20 +111,16 @@ Keep finished diagrams for (seconds)
 : How long the diagrams of what was used stay once it is over, up to a minute. They go earlier if the turn ends or something
   else is used. At 0 they stay until you dismiss them with the **X** at their top right, or something else is used.
 
-(track-activity)=
-
 Mark unexpected results
 : For GMs only: see [](#unexpected-results).
 
-### Only what is being used
+(track-activity)=
 
-With **Only what is being used** chosen, the window shows just what is being used now, in combat and outside it, each under the name
-of whoever uses it. If several things go on at once, the most recent is at the top: a Reaction is above the attack it
-interrupts. Each goes some time after it is over, or when you dismiss it, as you chose with *Keep finished diagrams for*.
+### Lasting effects
 
-**Lasting effects**, below that, lists what still lasts of what was used, such as a spell that somebody concentrates on.
+**Lasting effects**, below the turns, lists what still lasts of what was used, such as a spell that somebody concentrates on.
 Click one to open its diagram. It opens by itself when something happens to it, such as a save to keep Concentration, and closes
-again after a while. What has ended is shown for as long, and then leaves the list. Effects are listed only if a GM was connected
+again after a while. Casting that takes several turns is listed for as long as it goes on. What has ended is shown for as long, and then leaves the list. Effects are listed only if a GM was connected
 when they began.
 
 (unexpected-results)=
@@ -208,6 +207,8 @@ combat, whatever takes a minute or longer then takes effect, and costs its spell
 - If the combat ends before that, the spell takes effect at once.
 
 A GM has to be connected as you begin. Outside combat nothing waits.
+
+(hide-chart)=
 
 ### Hiding a state diagram
 

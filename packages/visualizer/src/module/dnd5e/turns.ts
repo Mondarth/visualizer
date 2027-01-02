@@ -2,7 +2,7 @@ import type { LatestUse, TurnBudget, TurnInQuestion, TurnReader, TurnReading } f
 import { LANG, localize } from '@module/lib/localize';
 import type { RecordedSpending } from '@module/live/record';
 import type { MachineDefinition } from '@module/model/definition';
-import { conditionalRegions2024, reactionChart, turn2024 } from '@module/model/definitions/turn-2024';
+import { reaction2024, conditionalRegions2024, reactionChart, turn2024 } from '@module/model/definitions/turn-2024';
 import type { Budget } from '@module/model/definitions/vocabulary-5e';
 import { dnd5e2024, eachBudget } from '@module/model/definitions/vocabulary-5e';
 import type { ChangedAmount } from '@module/model/rule-sets';
@@ -226,5 +226,10 @@ export function createTurnReader(): TurnReader {
         }),
     };
   };
-  return { charts: [turn2024()], read };
+  const whole = turn2024();
+  const sections = [
+    { id: 'turn', label: whole.label },
+    { id: 'reaction', label: reaction2024.label },
+  ];
+  return { sections, charts: [whole], read };
 }

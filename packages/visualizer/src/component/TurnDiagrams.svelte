@@ -16,9 +16,11 @@
     combatant: CombatantView;
     preferences: TurnPreferences;
     text: Localize;
+    /** Told whether something that is being used, or was until recently, is drawn. */
+    onbusy: (busy: boolean) => void;
   }
 
-  const { combatant, preferences, text }: Props = $props();
+  const { combatant, preferences, text, onbusy }: Props = $props();
 
   const { turn, current, latest, targets } = $derived(combatant);
   // As text, which stays the same while the setting does, so that the diagrams are not drawn anew for nothing.
@@ -92,6 +94,11 @@
     };
   });
 
+  const busy = $derived(doing !== undefined);
+  $effect(() => {
+    onbusy(busy);
+  });
+
   // Taken apart, so that a diagram is laid out again only if what it consists of changes.
   const all = $derived(doing?.machines ?? []);
   const notTaken = $derived(waysNotTaken(all, doing?.run));
@@ -103,7 +110,7 @@
 </script>
 
 {#each turn.charts as chart (chart.id)}
-  {#if !hidden.split(' ').includes(chart.id)}
+  {#if !hidden.split(' ').includes(chart.id) && !preferences.hiddenSections.includes(chart.id)}
     <TurnChart
       {chart}
       {current}

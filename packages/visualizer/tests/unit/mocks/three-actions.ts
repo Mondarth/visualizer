@@ -137,6 +137,7 @@ export const threeActionTurn: MachineDefinition = {
 
 /** Follows its turn: every use is a strike, and there is only one chart. */
 const threeActionTurns: TurnReader = {
+  sections: [{ id: 'whole-turn', label: threeActionTurn.label }],
   charts: [threeActionTurn],
   read: ({ uses, current }) => {
     const surroundings = { definitions: [threeActionTurn] };

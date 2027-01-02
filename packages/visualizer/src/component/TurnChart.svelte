@@ -65,7 +65,7 @@
   const machine = $derived(withoutRegions(whole, hidden.split(' ')));
   const describer = $derived(createDescriber([machine, ...all], text));
   const ongoing = $derived(chart.ongoing);
-  const focused = $derived(preferences.show === 'part');
+  const focused = $derived(preferences.scope === 'current');
   /** Whether it consists of several charts, each of which can be hidden. */
   const hasRegions = $derived(whole.nodes.some(({ type }) => type === 'region'));
 
@@ -73,10 +73,12 @@
   // What was being used can outlast the state it was in.
   const host = $derived(doing?.hosts.find(has));
 
+  // With only the current part wanted, there is none while nothing goes on.
   const definition = $derived.by(() => {
     if (host === undefined) {
-      const around = focused && ongoing !== undefined ? regionOf(machine, ongoing) : undefined;
-      return around ? onlyRegion(machine, around) : machine;
+      if (!focused) return machine;
+      const around = ongoing === undefined ? undefined : regionOf(machine, ongoing);
+      return around && onlyRegion(machine, around);
     }
     const nested = nestMachines(machine, { host, label, machines });
     const region = focused ? regionOf(machine, host) : undefined;
@@ -119,20 +121,22 @@
   const expanded = $derived(opened ?? ((chart.ownTurn && current) || doing !== undefined));
 </script>
 
-<StateDiagram
-  {definition}
-  {describer}
-  {text}
-  active={standing.active}
-  follow={preferences.doNotFollow ? undefined : standing.follow}
-  {subject}
-  {marks}
-  inform={(id: string) => factsAt(definition, id).flatMap(inform)}
-  {...hasRegions ? { chartOf } : { chart: chart.id }}
-  {ondismiss}
-  bind:expanded={
-    () => expanded,
-    shown => {
-      if (shown !== expanded) opened = shown;
-    }
-  } />
+{#if definition}
+  <StateDiagram
+    {definition}
+    {describer}
+    {text}
+    active={standing.active}
+    follow={preferences.doNotFollow ? undefined : standing.follow}
+    {subject}
+    {marks}
+    inform={(id: string) => factsAt(definition, id).flatMap(inform)}
+    {...hasRegions ? { chartOf } : { chart: chart.id }}
+    {ondismiss}
+    bind:expanded={
+      () => expanded,
+      shown => {
+        if (shown !== expanded) opened = shown;
+      }
+    } />
+{/if}

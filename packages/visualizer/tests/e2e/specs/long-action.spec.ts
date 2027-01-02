@@ -25,7 +25,7 @@ async function begin(
       await Combat.deleteDocuments(game.combats.map(({ id }) => id));
       await Actor.deleteDocuments(game.actors.filter(known => known.name === caster).map(({ id }) => id));
       await game.settings.set('mondarth-visualizer', 'holdCasting', on);
-      await game.settings.set('mondarth-visualizer', 'show', 'turns');
+      await game.settings.set('mondarth-visualizer', 'scope', 'whole');
       await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
       const find = async (pack: string, item: string): Promise<object> => {
         const source = game.packs.get(pack);

@@ -20,11 +20,9 @@
     old: boolean;
     preferences: TurnPreferences;
     text: Localize;
-    /** Told whether it is shown. */
-    onshown?: (shown: boolean) => void;
   }
 
-  const { outside, old, preferences, text, onshown }: Props = $props();
+  const { outside, old, preferences, text }: Props = $props();
 
   const { name, use, targets, run } = $derived(outside);
   const title = $derived(use.name ?? text(`${LANG}.Live.Private`));
@@ -56,11 +54,6 @@
   const first = untrack(() => progress);
   $effect(() => {
     if (progress !== first) shown = true;
-  });
-
-  $effect(() => {
-    onshown?.(shown);
-    return () => onshown?.(false);
   });
 
   const over = $derived(!use.waitsFor);

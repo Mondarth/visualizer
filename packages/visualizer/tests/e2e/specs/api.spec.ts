@@ -11,7 +11,7 @@ test('a game system can be loaded again in the middle of a turn, with what was d
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
     await Actor.deleteDocuments(game.actors.filter(known => known.name === name).map(({ id }) => id));
     await game.settings.set('mondarth-visualizer', 'outsideCombat', {});
-    await game.settings.set('mondarth-visualizer', 'show', 'turns');
+    await game.settings.set('mondarth-visualizer', 'scope', 'whole');
     await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
     await game.settings.set('mondarth-visualizer', 'hideInaccessible', true);
     const pack = game.packs.get('dnd5e.actors24');

@@ -12,7 +12,7 @@ test('damage that ignores a save is marked for the GM, until the marks are hidde
       // This world is only for tests, so all that earlier runs left behind can go.
       await Combat.deleteDocuments(game.combats.map(({ id }) => id));
       await game.settings.set('mondarth-visualizer', 'outsideRules', {});
-      await game.settings.set('mondarth-visualizer', 'show', 'turns');
+      await game.settings.set('mondarth-visualizer', 'scope', 'whole');
       await game.settings.set('mondarth-visualizer', 'markDifferences', true);
       await Actor.deleteDocuments(game.actors.filter(({ name }) => name === hero || name === foe).map(({ id }) => id));
       const blast = {

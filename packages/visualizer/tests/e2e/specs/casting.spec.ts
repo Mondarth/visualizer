@@ -9,7 +9,7 @@ test('casting a spell spends the Action and a slot, and takes someone who can ac
     if (!game.ready) throw new Error('Foundry is not ready');
     // This world is only for tests, so all of its combats can go.
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
-    await game.settings.set('mondarth-visualizer', 'show', 'turns');
+    await game.settings.set('mondarth-visualizer', 'scope', 'whole');
     await game.settings.set('mondarth-visualizer', 'hideInaccessible', true);
     await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
     const pack = game.packs.get('dnd5e.spells24');

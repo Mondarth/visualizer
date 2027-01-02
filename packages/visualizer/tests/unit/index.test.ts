@@ -62,7 +62,7 @@ describe('module entry point', () => {
 
   test('reports a former display option that cannot be carried over, and goes on', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { game, hooks, begin } = await loadModule({ settings: { 'mondarth-visualizer.trackActivity': true } });
+    const { game, hooks, begin } = await loadModule({ settings: { 'mondarth-visualizer.show': 'activity' } });
     game.settings.set.mockRejectedValue(new Error('Not saved'));
     begin();
     await vi.waitFor(() => {
