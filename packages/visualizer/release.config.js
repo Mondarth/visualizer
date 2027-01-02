@@ -23,7 +23,7 @@ const FOLDERS = [
 
 export default {
   branches: ['main'],
-  // The module's tags stay `v<version>`: its manifests' download links (scripts/release/package.ts) are made from
+  // The module's tags stay `v<version>`: its manifests' download links (packages/release/src/manifest.ts) are made from
   // them. Another package's are to be named after it, such as `dnd5e-v<version>`.
   tagFormat: 'v${version}',
   plugins: [
@@ -41,7 +41,7 @@ export default {
     [
       '@semantic-release/exec',
       {
-        prepareCmd: 'node packages/visualizer/scripts/release/package.ts ${nextRelease.version}',
+        prepareCmd: 'node packages/release/scripts/package-module.ts packages/visualizer ${nextRelease.gitTag}',
         successCmd: 'echo "version=${nextRelease.version}" >> "$GITHUB_OUTPUT"',
       },
     ],
@@ -54,7 +54,7 @@ export default {
       },
     ],
     // module.json is attached so that each release has a manifest of its own, for installing that version. Foundry
-    // finds updates from the copy committed to main (see packages/visualizer/scripts/release/package.ts).
+    // finds updates from the copy committed to main (see packages/release/scripts/package-module.ts).
     await onlyCommitsTo(FOLDERS, [
       '@semantic-release/github',
       {

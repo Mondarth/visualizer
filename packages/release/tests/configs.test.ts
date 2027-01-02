@@ -7,6 +7,8 @@ import path from 'node:path';
 
 import { describe, expect, test } from 'vitest';
 
+import type { Manifest } from '../src/manifest.ts';
+import { releaseOf, stampManifest } from '../src/manifest.ts';
 import type { Plugin, PluginConfig } from '../src/plugins.ts';
 
 /** The repository's root, which semantic-release runs in. */
@@ -68,64 +70,55 @@ function isTagOf(tagFormat: string, tag: string): boolean {
   return new RegExp(`^${escaped(before)}(.+)${escaped(after)}`).test(tag);
 }
 
-/** The module was in `src` before the repository became a workspace, and its first release counts that work too. */
-const ON_VISUALIZER = 'on packages/api, packages/visualizer, src';
+describe.each([
+  // The module was in `src` before the repository became a workspace, and its first release counts that work too.
+  { name: 'Visualizer', folder: 'packages/visualizer', prefix: '', on: 'packages/api, packages/visualizer, src' },
+  { name: 'Visualizer (D&D 5e)', folder: 'packages/dnd5e', prefix: 'dnd5e-', on: 'packages/api, packages/dnd5e' },
+])("$name's releases", async ({ folder, prefix, on }) => {
+  const config = await configOf(folder);
 
-describe("Visualizer's releases", async () => {
-  const config = await configOf('packages/visualizer');
-
-  test('are made from main, and tagged v<version>', () => {
+  test('are made from main, with tags of their own', () => {
     expect(config.branches).toEqual(['main']);
-    expect(config.tagFormat).toBe('v${version}');
-  });
-
-  test("are tagged as its manifests' download links have it", () => {
-    const packaging = fs.readFileSync(path.join(REPOSITORY, 'packages/visualizer/scripts/release/package.ts'), 'utf8');
-
-    expect(packaging).toContain('/releases/download/v${version}/');
+    expect(config.tagFormat).toBe(`${prefix}v\${version}`);
+    const isOwn = (tag: string): boolean => isTagOf(config.tagFormat, tag);
+    expect(['v0.9.0', 'dnd5e-v0.1.0'].filter(isOwn)).toEqual([prefix ? 'dnd5e-v0.1.0' : 'v0.9.0']);
   });
 
   test('count only the commits that change the module', () => {
     expect(pluginNames(config)).toEqual([
-      `@semantic-release/commit-analyzer, ${ON_VISUALIZER}`,
-      `@semantic-release/release-notes-generator, ${ON_VISUALIZER}`,
+      `@semantic-release/commit-analyzer, on ${on}`,
+      `@semantic-release/release-notes-generator, on ${on}`,
       '@semantic-release/changelog',
       '@semantic-release/exec',
       '@semantic-release/git',
-      `@semantic-release/github, ${ON_VISUALIZER}`,
+      // GitHub's latest release is always Visualizer's.
+      `@semantic-release/github, on ${on}${prefix && ', as a pre-release'}`,
     ]);
-  });
-
-  test("never take another package's tags", () => {
-    expect(isTagOf(config.tagFormat, 'v0.9.0')).toBe(true);
-    expect(isTagOf(config.tagFormat, 'dnd5e-v0.1.0')).toBe(false);
   });
 
   test('change and commit only files of the module', () => {
-    expect(optionsOf(config, '@semantic-release/changelog')).toEqual({
-      changelogFile: 'packages/visualizer/CHANGELOG.md',
-    });
-    expect(optionsOf(config, '@semantic-release/git').assets).toEqual([
-      'packages/visualizer/CHANGELOG.md',
-      'packages/visualizer/module.json',
+    const changelogFile = `${folder}/CHANGELOG.md`;
+    expect(optionsOf(config, '@semantic-release/changelog')).toEqual({ changelogFile });
+    expect(optionsOf(config, '@semantic-release/git').assets).toEqual([changelogFile, `${folder}/module.json`]);
+  });
+
+  test('are packaged by a script the repository has, and attach what it makes', () => {
+    const { prepareCmd } = optionsOf(config, '@semantic-release/exec') as { prepareCmd: string };
+    const [, script = '', packaged] = /^node (\S+) (\S+) \$\{nextRelease\.gitTag\}$/.exec(prepareCmd) ?? [];
+    expect(fs.existsSync(path.join(REPOSITORY, script))).toBe(true);
+    expect(packaged).toBe(folder);
+
+    const { assets } = optionsOf(config, '@semantic-release/github') as { assets: { path: string }[] };
+    const { archive } = releaseOf(`${prefix}v1.2.3`);
+    expect(assets.map(asset => asset.path)).toEqual([
+      `${folder}/releases/${archive.replace('1.2.3', '*')}`,
+      `${folder}/module.json`,
     ]);
   });
 
-  test('are packaged by a script the repository has', () => {
-    const { prepareCmd } = optionsOf(config, '@semantic-release/exec') as { prepareCmd: string };
-    const script = /^node (\S+) /.exec(prepareCmd)?.[1] ?? '';
-
-    expect(fs.existsSync(path.join(REPOSITORY, script))).toBe(true);
-  });
-
-  test('offer updates from the manifest on main, whichever package was released last', () => {
-    const { manifest } = JSON.parse(
-      fs.readFileSync(path.join(REPOSITORY, 'packages/visualizer/module.json'), 'utf8'),
-    ) as {
-      manifest: string;
-    };
-
-    expect(manifest).toBe('https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json');
+  test('have a manifest as a release writes it', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(REPOSITORY, folder, 'module.json'), 'utf8')) as Manifest;
+    expect(stampManifest(manifest, folder, `${prefix}v${manifest.version}`)).toEqual(manifest);
   });
 });
 
@@ -146,7 +139,10 @@ type GenerateNotes = (config: PluginConfig, context: object) => Promise<string>;
 
 const QUIET = { log: () => undefined, error: () => undefined };
 
-describe.each([['Visualizer', 'packages/visualizer']])("%s's releases", (_, folder) => {
+describe.each([
+  ['Visualizer', 'packages/visualizer'],
+  ['Visualizer (D&D 5e)', 'packages/dnd5e'],
+])("%s's releases", (_, folder) => {
   test.each([
     ['build(deps): bump a runtime library', 'patch'],
     ['build(deps-dev): bump a development tool', null],

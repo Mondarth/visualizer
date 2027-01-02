@@ -45,9 +45,11 @@ Under *Settings → Secrets and variables → Actions → Secrets*:
 | `FOUNDRY_PASSWORD`      | E2E     | Your foundryvtt.com password                                                      |
 | `FOUNDRY_LICENSE_KEY`   | E2E     | A Foundry VTT licence key for the test server                                     |
 | `FOUNDRY_ADMIN_KEY`     | E2E     | Any password; the tests use it to administer the test server                      |
-| `FOUNDRY_PACKAGE_RELEASE_TOKEN` | Release | Optional. Publishes each release to Foundry VTT's package listing (step 9) |
-| `MONDARTH_DOCS_KEY_VISUALIZER_MODULE` | Release | The upload key for `visualizer/module` on docs.mondarth.com. Publishes the user guide |
-| `CODECOV_TOKEN`         | Dev CI  | Optional. Uploads coverage to [Codecov](https://about.codecov.io) (step 8)        |
+| `FOUNDRY_PACKAGE_RELEASE_TOKEN` | Release | Optional. Publishes each release to Foundry VTT's package listing (step 10) |
+| `FOUNDRY_PACKAGE_RELEASE_TOKEN_DND5E` | Release | Optional. The same for the module for dnd5e |
+| `MONDARTH_DOCS_KEY_VISUALIZER_MODULE` | Release | The upload key for `visualizer/module` on docs.mondarth.com. Publishes Visualizer's user guide |
+| `MONDARTH_DOCS_KEY_VISUALIZER_DND5E` | Release | The upload key for `visualizer/dnd5e` there. Publishes the user guide of the module for dnd5e |
+| `CODECOV_TOKEN`         | Dev CI  | Optional. Uploads coverage to [Codecov](https://about.codecov.io) (step 9)        |
 
 Pull requests from forks cannot read secrets, so the end-to-end tests are skipped for them.
 
@@ -105,24 +107,35 @@ status: Active*.
 - You cannot approve your own pull requests, so with more than 0 required approvals a lone maintainer could merge
   nothing.
 
-## 7. Check the setup
+## 7. Tag where the versions of the module for dnd5e begin
+
+Its first release counts the commits since the tag `dnd5e-v0.0.0`. The release workflow makes the tag if it is missing, but GitHub lets it do so only on a commit
+with the workflows as they are now, which leaves out everything before. So push the tag yourself before the first release, to the commit that `v0.0.0` is on:
+
+```sh
+git tag dnd5e-v0.0.0 'v0.0.0^{commit}'
+git push origin dnd5e-v0.0.0
+```
+
+## 8. Check the setup
 
 Open a small pull request against `dev`, for example a documentation fix. The *Dev CI*, *CodeQL* and *Dependency
 review* workflows should run, and it can be merged once **CI passed** is green. Then open a pull request from `dev` to
 `main` and merge it: the *Release* workflow should publish a release if a `feat` or `fix` commit is among them, deploy
 the documentation and fast-forward `dev` to the release commit.
 
-## 8. Codecov (optional)
+## 9. Codecov (optional)
 
 Sign in at [codecov.io](https://about.codecov.io) with GitHub, add the repository, and store the upload token it
 shows as the `CODECOV_TOKEN` secret. Codecov then comments coverage changes on pull requests. Its checks are
 informational (`codecov.yml`); the coverage thresholds in each package's `vite.config.ts` are what fail CI.
 
-## 9. Foundry VTT's package listing (optional)
+## 10. Foundry VTT's package listing (optional)
 
 Foundry VTT's Setup screen offers the packages listed on [foundryvtt.com](https://foundryvtt.com/packages/submit). Once
 the module is listed, copy the package release token from its page there into the `FOUNDRY_PACKAGE_RELEASE_TOKEN`
-secret: each release is then published to the listing too. To publish one that already exists, run the *Publish to
+secret: each release is then published to the listing too. The module for dnd5e is a package of its own there, with its own token,
+`FOUNDRY_PACKAGE_RELEASE_TOKEN_DND5E`. To publish one that already exists, run the *Publish to
 Foundry VTT* workflow by hand (*Actions → Publish to Foundry VTT → Run workflow*); *dry-run* has Foundry VTT check it
 without publishing it.
 

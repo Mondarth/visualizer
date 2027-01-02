@@ -67,4 +67,8 @@ describe("the repository's workspace", () => {
   test('releases Visualizer from its own folder and that of the API', () => {
     expect(packageFolders(REPOSITORY, 'packages/visualizer')).toEqual(['packages/api', 'packages/visualizer']);
   });
+
+  test('releases the module for dnd5e from its own folder and that of the API', () => {
+    expect(packageFolders(REPOSITORY, 'packages/dnd5e')).toEqual(['packages/api', 'packages/dnd5e']);
+  });
 });

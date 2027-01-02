@@ -2,7 +2,7 @@ name: Publish to Foundry VTT
 
 # Publishes a release of the module to Foundry VTT's package listing, through its Package Release API, so that Foundry's
 # Setup screen offers it. It needs the package's release token, from its page on foundryvtt.com, as the secret
-# FOUNDRY_PACKAGE_RELEASE_TOKEN (docs/developers/github-setup.md); without it, a module not listed there, it does nothing.
+# FOUNDRY_PACKAGE_RELEASE_TOKEN, or FOUNDRY_PACKAGE_RELEASE_TOKEN_DND5E for the module for dnd5e (docs/developers/github-setup.md); without it, a module not listed there, it does nothing.
 #
 # The Release workflow calls it after each release. It can also be run by hand (Actions > Publish to Foundry VTT > Run
 # workflow), for a release made before the module was listed, or one whose publishing failed: the latest release by
@@ -10,12 +10,21 @@ name: Publish to Foundry VTT
 on:
   workflow_call:
     inputs:
+      package:
+        description: Which module, by its folder in packages
+        type: string
+        required: true
       version:
         description: The module's version released, such as 0.13.1
         type: string
         required: true
   workflow_dispatch:
     inputs:
+      package:
+        description: Which module, by its folder in packages
+        type: choice
+        options: [visualizer, dnd5e]
+        default: visualizer
       version:
         description: The module's version to publish, such as 0.13.1; the latest release if left empty
         type: string
@@ -32,6 +41,10 @@ jobs:
   publish:
     name: Publish the module's release
     runs-on: ubuntu-latest
+    env:
+      # Visualizer's tags are plain, and every other module's begin with its name.
+      PREFIX: ${{ inputs.package == 'visualizer' && 'v' || format('{0}-v', inputs.package) }}
+      SECRET: ${{ inputs.package == 'visualizer' && 'FOUNDRY_PACKAGE_RELEASE_TOKEN' || 'FOUNDRY_PACKAGE_RELEASE_TOKEN_DND5E' }}
     steps:
       - name: Check for a package release token
         id: token
@@ -39,36 +52,38 @@ jobs:
           if [ -n "$TOKEN" ]; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Not published to Foundry VTT: there is no FOUNDRY_PACKAGE_RELEASE_TOKEN secret."
+            echo "::notice::Not published to Foundry VTT: there is no ${SECRET} secret."
           fi
         env:
-          TOKEN: ${{ secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN }}
+          # Each secret by its name: looked up by a computed name, GitHub would hand the runner all of them. Both modules are
+          # named, so that one without a token is never published with the other's.
+          TOKEN: ${{ (inputs.package == 'visualizer' && secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN) || (inputs.package == 'dnd5e' && secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN_DND5E) || '' }}
 
       # The manifest of the version alone: the one its GitHub release attaches, which names that version's own zip.
       - name: Find the release's manifest
         id: manifest
         if: ${{ steps.token.outputs.present == 'true' }}
         run: |
-          module_tag='^v[0-9]+[.][0-9]+[.][0-9]+$'
-          version="${VERSION#v}"
+          version="${VERSION#"$PREFIX"}"
+          version="${version#v}"
           if [ -z "$version" ]; then
-            # The newest of Visualizer's releases, told by its tag: the latest on GitHub may be another package's.
+            # The newest of this module's releases, told by its tag: the latest on GitHub may be another's.
             version="$(gh release list --repo "$REPOSITORY" --exclude-drafts --limit 100 \
               --json tagName,publishedAt \
-              --jq '[.[] | select(.tagName | test("^v[0-9]"))] | sort_by(.publishedAt) | last | .tagName // empty' \
-              | sed 's/^v//')"
+              --jq "[.[] | select(.tagName | test(\"^${PREFIX}[0-9]\"))] | sort_by(.publishedAt) | last | .tagName // empty")"
+            version="${version#"$PREFIX"}"
           fi
           if [ -z "$version" ]; then
             echo "::error::No release found."
             exit 1
           fi
-          if ! [[ "v${version}" =~ $module_tag ]]; then
+          if ! [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]; then
             echo "::error::${VERSION} is not a version of the module, such as 0.13.1."
             exit 1
           fi
-          url="https://github.com/${REPOSITORY}/releases/download/v${version}/module.json"
-          if ! gh release view "v${version}" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -qx 'module.json'; then
-            echo "::error::Release v${version} has no module.json to publish."
+          url="https://github.com/${REPOSITORY}/releases/download/${PREFIX}${version}/module.json"
+          if ! gh release view "${PREFIX}${version}" --repo "$REPOSITORY" --json assets --jq '.assets[].name' | grep -qx 'module.json'; then
+            echo "::error::Release ${PREFIX}${version} has no module.json to publish."
             exit 1
           fi
           echo "Publishing ${version} from ${url}"
@@ -98,7 +113,7 @@ jobs:
             --arg id "$id" \
             --arg version "$VERSION" \
             --arg manifest "$URL" \
-            --arg notes "https://github.com/${REPOSITORY}/releases/tag/v${VERSION}" \
+            --arg notes "https://github.com/${REPOSITORY}/releases/tag/${PREFIX}${VERSION}" \
             --argjson compatibility "$(jq '.compatibility // {}' "$manifest")" \
             --argjson dryRun "$DRY_RUN" \
             '{id: $id, release: {version: $version, manifest: $manifest, notes: $notes, compatibility: $compatibility}}
@@ -117,7 +132,7 @@ jobs:
             exit 1
           fi
         env:
-          TOKEN: ${{ secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN }}
+          TOKEN: ${{ (inputs.package == 'visualizer' && secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN) || (inputs.package == 'dnd5e' && secrets.FOUNDRY_PACKAGE_RELEASE_TOKEN_DND5E) || '' }}
           URL: ${{ steps.manifest.outputs.url }}
           VERSION: ${{ steps.manifest.outputs.version }}
           REPOSITORY: ${{ github.repository }}

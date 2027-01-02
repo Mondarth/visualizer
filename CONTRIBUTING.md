@@ -14,7 +14,7 @@ The repository is a workspace of packages:
 | Folder                | Holds                                                                                           |
 | --------------------- | ----------------------------------------------------------------------------------------------- |
 | `packages/visualizer` | The Visualizer module: its manifest, source, tests, user guide, and the scripts that package it |
-| `packages/dnd5e`      | The module that describes dnd5e to it: its manifest, source and tests                           |
+| `packages/dnd5e`      | The module that describes dnd5e to it: its manifest, source, tests and user guide               |
 | `packages/api`        | What the two agree on                                                                           |
 | `packages/release`    | What lets semantic-release release each package by itself                                       |
 | `docs`                | The developer guide                                                                             |
@@ -42,7 +42,8 @@ set up the GitHub repository for them.
 | `pnpm test`                 | Runs the unit tests                                                    |
 | `pnpm run test:coverage`    | Runs the unit tests and enforces the coverage thresholds               |
 | `pnpm build`                | Builds the bundle and type declarations into its `dist/`               |
-| `pnpm docs:module:build`    | Builds the user guide, in Docker                                       |
+| `pnpm docs:module:build`    | Builds Visualizer's user guide, in Docker                              |
+| `pnpm docs:dnd5e:build`     | Builds the user guide of the module for dnd5e, in Docker               |
 | `pnpm docs:developer:build` | Builds the developer guide, in Docker                                  |
 
 Every bug fix needs a regression test: write the failing test first, then the fix.
@@ -98,32 +99,27 @@ Releases are fully automated; never bump a version or create a tag by hand. To r
 to `main` and merge it, with a merge commit, once **CI passed** and **E2E passed** are green.
 
 1. The push to `main` runs the **Release** workflow, which first runs the whole of Dev CI.
-2. When CI passes, [semantic-release](https://semantic-release.gitbook.io/) reads the commits since the last `v*` tag
-   that change the module, `packages/visualizer`, or `packages/api`, which is bundled with it, and decides the next version: `fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major, and a runtime
-   dependency's bump, `build(deps)`, → patch. Other types (`docs`, `test`, `ci`, `build(deps-dev)`, …) do not trigger a release. Versions start from `0.0.0`: on its first run the workflow tags
-   the repository's first commit `v0.0.0`, so the first `feat` is released as `0.1.0`. (A `fix` before any `feat`
-   would be `0.0.1`, and a breaking change moves to `1.0.0`.)
-
-   If a file in `.github/workflows` has changed since the first commit, the workflow tags the last commit that
-   changed one instead, and warns that the commits before it do not count towards the first release. GitHub will not
-   let the token put a tag on a commit with older workflow files. To count from the first commit all the same, push the
-   tag yourself before the first release: `git tag v0.0.0 <first commit> && git push origin v0.0.0`.
-
-3. `packages/visualizer/scripts/release/package.ts` stamps the version into the module's `module.json`, builds from a clean `dist/` and
-   creates `releases/module-v<version>.zip`, both in `packages/visualizer`.
-4. The module's `CHANGELOG.md` and `module.json` are committed back to `main` as `chore(release): <version>`, the
+2. When CI passes, [semantic-release](https://semantic-release.gitbook.io/) releases Visualizer and then the module for dnd5e, each
+   with versions of its own. It reads the commits since the module's last tag (`v*` or `dnd5e-v*`) that change its folder or `packages/api`, which
+   is bundled with both, and decides the next version: `fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major, and a runtime
+   dependency's bump, `build(deps)`, → patch. Other types (`docs`, `test`, `ci`, `build(deps-dev)`, …) do not trigger a release. Versions
+   start from a tag for `0.0.0`, so the first `feat` is released as `0.1.0`. (A `fix` before any `feat` would be `0.0.1`, and a
+   breaking change moves to `1.0.0`.) `docs/developers/github-setup.md` says how that tag is made.
+3. `packages/release/scripts/package-module.ts` stamps the version into the module's `module.json`, builds from a clean `dist/` and
+   zips it into `releases/`, both in the module's folder.
+4. The module's `CHANGELOG.md` and `module.json` are committed back to `main` as `chore(release): …`, the
    commit is tagged, and a GitHub release is published with the zip and `module.json` attached.
-5. The user guide is published on docs.mondarth.com for that version, and `dev` is fast-forwarded to the release commit (or, if `dev` has moved
-   on, a pull request from `main` to `dev` is opened; merge it with a merge commit).
+5. The module's user guide is published on docs.mondarth.com for that version, and `dev` is fast-forwarded to the release commits (or, if
+   `dev` has moved on, a pull request from `main` to `dev` is opened; merge it with a merge commit).
 
 The workflow pushes to the protected branches as a GitHub App, whose credentials are the `RELEASE_APP_CLIENT_ID`
 variable and the `RELEASE_APP_PRIVATE_KEY` secret.
 
-Foundry installs and updates the module from the manifest on `main`, which each release updates. Its address is
-`https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json`.
+Foundry installs and updates each module from its manifest on `main`, which each release updates. The addresses are in the
+[README](README.md).
 
-To try the packaging step locally, run `node scripts/release/package.ts <version>` and then discard the changes it makes
-to `packages/visualizer/module.json`.
+To try the packaging step locally, run `node packages/release/scripts/package-module.ts packages/dnd5e dnd5e-v0.1.0`, and then discard the changes it
+makes to the module's `module.json`. It makes `dist` anew, so restart the development Foundry VTT afterwards.
 
 ## End-to-end tests
 
