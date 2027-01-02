@@ -32,7 +32,7 @@ beforeEach(async () => {
 });
 
 test('a change set on healing concerns the items it names, and says which use it is for', async () => {
-  const change = { set: SET, formula: '@healing.most', cost: 'action' };
+  const change = { set: SET, part: { formula: '@healing.most' }, cost: 'action' };
   expect(houseHealingOf(drink('action'), potion())).toEqual({ ...change, paid: true });
   expect(houseHealingOf(drink('bonus'), potion())).toEqual({ ...change, paid: false });
   expect(houseHealingOf(drink('action'), potion('cure-wounds'))).toBeUndefined();
@@ -63,7 +63,7 @@ test('what cannot be worked out stays as it is rolled', () => {
   };
   const activity = createActivity({ labels });
   const [first, ...others] = labels.damages;
-  expect(healingBy(activity, '@healing.most')).toEqual([{ ...first, formula: '10' }, ...others]);
-  expect(healingBy(activity, '!')).toEqual(labels.damages);
-  expect(healingBy(createActivity({ labels: {} }), '@healing.most')).toEqual([]);
+  expect(healingBy(activity, { formula: '@healing.most' })).toEqual([{ ...first, formula: '10' }, ...others]);
+  expect(healingBy(activity, { formula: '!' })).toEqual(labels.damages);
+  expect(healingBy(createActivity({ labels: {} }), { formula: '@healing.most' })).toEqual([]);
 });

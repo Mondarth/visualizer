@@ -10,7 +10,7 @@ import { vocabularyOf } from './vocabulary';
  * @returns The result, or `undefined` if anything in it is not known
  */
 function workOut(formula: Formula, context: EvaluationContext): number | undefined {
-  const values = vocabularyOf(context.ruleset)?.values;
+  const values = vocabularyOf(context.ruleset, context.basis)?.values;
   return calculate(formula, id => {
     const from = values?.find(value => value.id === id)?.from;
     return from && readOperand(from, context);
@@ -29,7 +29,9 @@ export function readOperand(operand: Operand, context: EvaluationContext): unkno
   if ('event' in operand) return context.event?.[operand.event];
   if ('unlock' in operand) return context.unlock?.[operand.unlock];
   const formula =
-    'formula' in operand ? parseFormula(operand.formula) : formulaOf(context.ruleset, operand.calculated)?.parts;
+    'formula' in operand
+      ? parseFormula(operand.formula)
+      : formulaOf(context.ruleset, operand.calculated, context.basis)?.parts;
   return formula && workOut(formula, context);
 }
 

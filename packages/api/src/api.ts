@@ -1,12 +1,12 @@
 import type { MachineDefinition, Expression, Operand, Ruleset } from './definition';
 import type { Surroundings } from './active';
+import type { Basis } from './blocks';
 import type { EvaluationContext, Truth } from './expressions';
 import type { Formula } from './formula';
 import type { Known } from './formulas';
 import type { GameSystem } from './game-system';
 import type { Ruling } from './outside';
-import type { RuleSet } from './rule-sets';
-import type { Answer, Rule } from './rules';
+import type { Abilities, Answer, Rule } from './rules';
 import type { Observation, Run } from './runtime';
 import type { Localize } from './text';
 import type { QuestionEntry, Vocabulary } from './vocabulary';
@@ -38,19 +38,23 @@ export interface Shared {
   readOperand: (operand: Operand, context: EvaluationContext) => unknown;
   /** Combine the answers that rules give to a question. */
   combine: (question: QuestionEntry, rules: readonly Rule[], terms: Vocabulary, context?: EvaluationContext) => Answer;
-  /** Find the rules of an edition of the game. */
-  rulesOf: (ruleset: Ruleset) => readonly Rule[];
+  /** Ask the rules in force a question of the vocabulary. */
+  ask: (
+    ruleset: Ruleset,
+    question: string,
+    asked: { about: string; abilities: Abilities; context?: EvaluationContext },
+  ) => Answer;
+  /** Find the rules of an edition of the game. Those in force, like the next two, if `basis` is left out. */
+  rulesOf: (ruleset: Ruleset, basis?: Basis) => readonly Rule[];
   /** Find a formula of an edition of the game. */
-  formulaOf: (ruleset: Ruleset | undefined, id: string) => Known | undefined;
+  formulaOf: (ruleset: Ruleset | undefined, id: string, basis?: Basis) => Known | undefined;
   /** Find the vocabulary of an edition of the game. */
-  vocabularyOf: (id: string | undefined) => Vocabulary | undefined;
+  vocabularyOf: (id: string | undefined, basis?: Basis) => Vocabulary | undefined;
   /** Put a formula into words. With `read`, they give the values too. */
   describeFormula: (
     formula: Formula,
     options: { text: Localize; terms: Vocabulary | undefined; read?: (id: string) => unknown },
   ) => string;
-  /** Find the change sets that are on, the one that decides first. */
-  activeRuleSets: () => RuleSet[];
   /** Find what a GM decided about the use of an item outside combat, for that item alone. */
   ownRuling: (item: unknown) => Ruling | undefined;
 }

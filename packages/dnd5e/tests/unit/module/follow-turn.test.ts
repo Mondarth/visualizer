@@ -1,5 +1,5 @@
 import type { Observation } from '@mondarth/visualizer-api';
-import { activeNodes, transitionsUnder } from '@mondarth/visualizer-api';
+import { activeNodes } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
 import { houseRules5e } from '@dnd5e/definitions/house-rules-5e';
@@ -9,7 +9,7 @@ import { followTurn } from '@dnd5e/follow-turn';
 import type { TurnState } from '@dnd5e/turn-state';
 import {
   accessibleRegions,
-  conditionalRegions2024,
+  conditionalRegions,
   followedReaction2024,
   reaction2024,
   reactionChart,
@@ -22,7 +22,7 @@ import { createAttack, createUse } from '@mocks/live';
 import type { RandomTurn } from '@mocks/random-turns';
 import { randomMultiattacks, randomTurns } from '@mocks/random-turns';
 
-const REGIONS = ['action', ...conditionalRegions2024.map(({ id }) => id)];
+const REGIONS = ['action', ...conditionalRegions().map(({ id }) => id)];
 
 /** The states of a region that can be active, by name. */
 type States = Map<string, 'certain' | 'possible'>;
@@ -53,8 +53,9 @@ const turnOf = (uses: RandomTurn['uses'], more: Partial<RandomTurn> = {}): Rando
 describe('any turn, within the rules or not', () => {
   const turns = [...randomTurns(250, 5), ...randomMultiattacks(150, 4)];
 
-  test('shows something in each part, that is in the chart which is drawn', () => {
-    for (const input of turns) {
+  // In parts, as all of them in one test can take longer than it may while much else is running.
+  test.each([0, 1, 2, 3])('shows something in each part, that is in the chart which is drawn (%i)', part => {
+    for (const input of turns.filter((_turn, index) => index % 4 === part)) {
       const { features, capabilities, multiattack: plan } = input;
       const { active, accessible, incapacitated, slot, multiattackEngaged: engaged } = followTurn(input);
       const shown = {
@@ -290,7 +291,7 @@ describe('with two Reactions each round', () => {
 
 describe('moving away from enemies', () => {
   const [once] = houseRules5e.filter(({ id }) => id === 'disengage-once');
-  const added = transitionsUnder(once ? [once] : [], 'turn-2024');
+  const sets = once ? [once] : [];
   const standing = (input: Partial<RandomTurn>): string =>
     inWords(statesIn(followTurn(turnOf([], input)).active, 'leaving'));
 
@@ -302,7 +303,7 @@ describe('moving away from enemies', () => {
     ['does not after another Disengage', ['disengage', 'reach.left', 'disengage'], 'disengaged', 'disengaged'],
   ] as const)('%s', (_name, events, usual, changed) => {
     expect(standing({ events })).toBe(usual);
-    expect(standing({ events, added })).toBe(changed);
+    expect(standing({ events, sets })).toBe(changed);
   });
 
   test('is of no account in the turn of another', () => {

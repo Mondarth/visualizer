@@ -1,4 +1,4 @@
-import { calculate, parseFormula } from '@mondarth/visualizer-api';
+import { readOperand } from '@dnd5e/visualizer';
 import type { ConcentrationFinding } from './concentration';
 import type { DamagePart, DamageTrait, Defences, Evidence, HouseHealing } from './evidence';
 
@@ -388,10 +388,9 @@ function compareHealing(found: Case): DamageFinding | undefined {
   if (amounts.some(isCapped)) return become('explained', 'full');
 
   const { house } = rule;
-  const formula = house && parseFormula(house.formula);
   const changed = parts.flatMap(part => {
-    const amount = formula && calculate(formula, id => (id === 'healing.most' ? part.most : undefined));
-    return amount === undefined ? [] : { ...part, amount };
+    const amount = house && readOperand(house.part, { ruleset: '2024', event: { most: part.most } });
+    return typeof amount === 'number' ? { ...part, amount } : [];
   });
   if (house && changed.length === parts.length) {
     const byHouse = amountsOf(changed, defences, 1);

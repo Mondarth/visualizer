@@ -10,11 +10,15 @@ export const LANG = MODULE_ID.toUpperCase() as Uppercase<typeof MODULE_ID>;
 export const log = createLogger(MODULE_ID);
 
 /**
- * Put off working something out until it is asked for, and then do it once. Visualizer's functions cannot be used any sooner.
+ * Remember what is worked out from an object, such as from the rules in force, for as long as that is the same one.
  * @param make - Works it out
  * @returns What gives the result
  */
-export function once<T>(make: () => T): () => T {
-  let made: { result: T } | undefined;
-  return () => (made ??= { result: make() }).result;
+export function remembering<Source extends object, T>(make: (source: Source) => T): (source: Source) => T {
+  const made = new WeakMap<Source, { result: T }>();
+  return source => {
+    const known = made.get(source) ?? { result: make(source) };
+    made.set(source, known);
+    return known.result;
+  };
 }

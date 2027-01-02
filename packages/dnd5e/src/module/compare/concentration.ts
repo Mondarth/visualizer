@@ -187,7 +187,7 @@ export function compareConcentration(
   const { amount, dropped, waived, ruleset = '2024' } = damage;
   const dc = asked?.dc ?? save?.dc;
   const isLeftOut = asked === null && !save;
-  const expected = readOperand({ calculated: CONCENTRATION_DC }, { ruleset, event: { amount } });
+  const expected = readOperand({ calculated: CONCENTRATION_DC }, { ruleset, basis: 'expected', event: { amount } });
   if (typeof expected === 'number' && !dropped && (dc !== undefined || (isLeftOut && (waived === true || care.asks)))) {
     findings.push({
       ...found,

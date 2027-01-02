@@ -1,8 +1,9 @@
 import type { RuleSet } from '@mondarth/visualizer-api';
 import { createSubscriber } from 'svelte/reactivity';
 
-import { currentSystem } from '@module/api/systems';
+import { applySets, currentSystem } from '@module/api/systems';
 import { MODULE_ID } from '@module/lib/constants';
+import { chosenSets } from './chosen';
 
 /** What a GM uses to see the change sets, and to turn them on and off. */
 export interface HouseRulesControl {
@@ -14,20 +15,16 @@ export interface HouseRulesControl {
 /** Register which sets are on. To be called once, during `init`. */
 export function registerHouseRules(): void {
   // The IDs of the sets, the one that decides first.
-  game.settings.register(MODULE_ID, 'houseRules', { scope: 'world', config: false, type: Array, default: [] });
+  game.settings.register(MODULE_ID, 'houseRules', {
+    scope: 'world',
+    config: false,
+    type: Array,
+    default: [],
+    onChange: applySets,
+  });
 }
 
-const chosen = (): string[] => game.settings.get(MODULE_ID, 'houseRules');
 const available = (): readonly RuleSet[] => currentSystem()?.sets ?? [];
-
-/**
- * Find the change sets that are on.
- * @returns The sets, the one that decides first
- */
-export const activeRuleSets = (): RuleSet[] => {
-  const sets = available();
-  return chosen().flatMap(id => sets.find(set => set.id === id) ?? []);
-};
 
 /**
  * Let a GM turn change sets on and off.
@@ -43,11 +40,11 @@ export function houseRulesControl(): HouseRulesControl {
   return {
     read: () => {
       subscribe();
-      const on = chosen();
+      const on = chosenSets();
       return available().map(set => ({ set, isOn: on.includes(set.id) }));
     },
     turn: (id, on) => {
-      const others = chosen().filter(known => known !== id);
+      const others = chosenSets().filter(known => known !== id);
       void game.settings.set(MODULE_ID, 'houseRules', on ? [...others, id] : others);
     },
   };

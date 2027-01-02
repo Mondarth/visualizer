@@ -1,14 +1,16 @@
 import type {
   Abilities,
   Answer,
+  Basis,
   EvaluationContext,
   QuestionEntry,
   Rule,
   Ruleset,
   Vocabulary,
 } from '@mondarth/visualizer-api';
-import { expressionProperties, isWithin } from '@mondarth/visualizer-api';
+import { expressionProperties, isWithin, parseFormula, valuesIn } from '@mondarth/visualizer-api';
 import { evaluate, readOperand } from './evaluate';
+import { Registry } from './registry';
 import { vocabularyOf } from './vocabulary';
 
 /**
@@ -102,7 +104,7 @@ export function ask(
  * @returns A description of each problem, empty if there are none
  */
 function check(rules: readonly Rule[], terms: Vocabulary): string[] {
-  const { questions = [], capabilities = [], properties } = terms;
+  const { questions = [], capabilities = [], properties, values = [] } = terms;
   const problems: string[] = [];
   for (const [index, rule] of rules.entries()) {
     const { id, scope, unlockedBy, gives } = rule;
@@ -126,6 +128,13 @@ function check(rules: readonly Rule[], terms: Vocabulary): string[] {
       if (entry.among && 'value' in operand && !entry.among.includes(operand.value)) {
         problems.push(`${id} gives unknown answer ${operand.value} to ${question}`);
       }
+      if ('formula' in operand) {
+        const parts = parseFormula(operand.formula);
+        if (!parts) problems.push(`${id} gives a formula that cannot be read`);
+        for (const value of parts ? valuesIn(parts) : []) {
+          if (!values.some(one => one.id === value)) problems.push(`${id} reads unknown value ${value}`);
+        }
+      }
       if (entry.combine !== 'mostSpecific') continue;
       const rival = rules.slice(0, index).find(other => {
         const answer = other.gives[question];
@@ -142,32 +151,35 @@ function check(rules: readonly Rule[], terms: Vocabulary): string[] {
   return problems;
 }
 
-const known = new Map<Ruleset, readonly Rule[]>();
+const known = new Registry<readonly Rule[]>();
 
 /**
  * Make the rules of a game system known.
  * @param ruleset - The ID of its vocabulary, which has to be known
  * @param rules - The rules. They replace those known before
+ * @param basis - Which change sets they are with
  * @throws {Error} If they refer to what the vocabulary does not have, or contradict each other
  */
-export function registerRules(ruleset: Ruleset, rules: readonly Rule[]): void {
-  const terms = vocabularyOf(ruleset);
+export function registerRules(ruleset: Ruleset, rules: readonly Rule[], basis: Basis = 'inForce'): void {
+  const terms = vocabularyOf(ruleset, basis);
   const problems = terms ? check(rules, terms) : ['there is no vocabulary'];
   if (problems.length > 0) throw new Error(`Rules of ${ruleset}: ${problems.join('; ')}`);
-  known.set(ruleset, rules);
+  known.set(ruleset, rules, basis);
 }
 
 /**
  * Forget the rules of a game system.
  * @param ruleset - The ID of its vocabulary
+ * @param basis - Which change sets they are with
  */
-export function forgetRules(ruleset: Ruleset): void {
-  known.delete(ruleset);
+export function forgetRules(ruleset: Ruleset, basis: Basis): void {
+  known.delete(ruleset, basis);
 }
 
 /**
  * Find the rules of a game system.
  * @param ruleset - The ID of its vocabulary
+ * @param basis - Which change sets they are with. Those in force, if left out
  * @returns The rules, none if nobody described them
  */
-export const rulesOf = (ruleset: Ruleset): readonly Rule[] => known.get(ruleset) ?? [];
+export const rulesOf = (ruleset: Ruleset, basis?: Basis): readonly Rule[] => known.get(ruleset, basis) ?? [];

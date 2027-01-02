@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 
 import { createDescriber, describeOperation, describeTransition } from '@module/diagram/describe';
 import { advance, startRun } from '@module/engine/run';
-import { activationsFor, budgetFor, dnd5e2014, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
+import { activationsFor, budgetEachTurn, budgetFor, dnd5e2014, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { factsAt } from '@module/model/facts';
 import { validateDefinitions } from '@module/model/validate';
 import { checkVocabulary, registerVocabulary, vocabularyOf } from '@module/model/vocabulary';
@@ -43,7 +43,7 @@ describe('the vocabulary of 5e', () => {
 
   test('tells casting for longer apart', () => {
     expect(activationsFor('action')).toEqual(['action']);
-    expect(activationsFor('action', true)).toEqual(['action', 'minute', 'hour', 'day']);
+    expect(['action', 'minute', 'hour', 'day'].map(budgetEachTurn)).toEqual([undefined, 'action', 'action', 'action']);
   });
 
   test('finds a budget by its ID and by what counts it', () => {

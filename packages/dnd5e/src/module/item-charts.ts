@@ -1,17 +1,17 @@
 import { LANG } from '@dnd5e/lib';
 import type { ItemCharts, MachineDefinition } from '@mondarth/visualizer-api';
-import { budgetIn, localize, usesUnder } from '@mondarth/visualizer-api';
-import { activeRuleSets } from '@dnd5e/visualizer';
+import { budgetIn, localize } from '@mondarth/visualizer-api';
 import { multiattackChart } from '@dnd5e/definitions/multiattack';
 import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
 import { budgetFor, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { UNKNOWN_MULTIATTACK } from '@dnd5e/multiattack';
-import { healingBy, houseHealingOf } from './healing';
+import { healingBy, houseHealingOf, otherCostsOf } from './healing';
 import { holdsCasting } from './hold-casting';
 import { longActionsOf } from './long-action';
 import { multiattackIn } from './read-multiattack';
 import { translateActivity } from './translate-activity';
 import type { Dnd5eActivity, Dnd5eItem } from './types';
+import { editionOf } from './types';
 
 /**
  * Describe the ways to use the item that change sets add, and that none of its activities is for.
@@ -29,8 +29,7 @@ async function otherUses(
   const healing = activities.filter(({ type }) => type === 'heal');
   const [first] = healing;
   if (!first) return [];
-  const uses = usesUnder(activeRuleSets(), item.system.identifier ?? '');
-  const missing = uses.filter(({ cost }) => !healing.some(activity => costOf(activity) === cost));
+  const missing = otherCostsOf(item).filter(({ cost }) => !healing.some(activity => costOf(activity) === cost));
   return Promise.all(
     missing.map(async ({ cost, set }) => {
       const label = localize(budgetIn(dnd5e2024, cost)?.label ?? cost);
@@ -38,8 +37,8 @@ async function otherUses(
       return {
         id: `${first.uuid}.${cost}`,
         name: localize(`${LANG}.HouseRules.Use`, { name: first.name, cost: label }),
-        machines: await describe(first, house?.paid ? healingBy(first, house.formula) : undefined),
-        note: localize(`${LANG}.HouseRules.Missing`, { set: localize(set.label), cost: label }),
+        machines: await describe(first, house?.paid ? healingBy(first, house.part) : undefined),
+        note: localize(`${LANG}.HouseRules.Missing`, { set: localize(set), cost: label }),
       };
     }),
   );
@@ -51,7 +50,7 @@ async function otherUses(
  * @returns The charts: of its Multiattack, of its activities, and of what change sets add
  */
 export async function chartsOf(item: Dnd5eItem): Promise<ItemCharts[]> {
-  const ruleset = item.system.source?.rules === '2014' ? '2014' : '2024';
+  const ruleset = editionOf(item);
   const plan = multiattackIn(item);
   // Of a Multiattack, dnd5e only knows that it is used. What it allows is read from its description.
   const multiattack = plan && {
@@ -75,7 +74,7 @@ export async function chartsOf(item: Dnd5eItem): Promise<ItemCharts[]> {
       const { uuid: id, name } = activity;
       if (!house?.paid) return { id, name, machines: await describe(activity) };
       const note = localize(`${LANG}.HouseRules.Applies`, { set: localize(house.set) });
-      return { id, name, machines: await describe(activity, healingBy(activity, house.formula)), note };
+      return { id, name, machines: await describe(activity, healingBy(activity, house.part)), note };
     }),
   );
   return [...(multiattack ? [multiattack] : []), ...translated, ...(await otherUses(item, used, describe))];

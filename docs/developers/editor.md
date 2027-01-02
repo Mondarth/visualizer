@@ -212,8 +212,10 @@ It changes what Visualizer shows and explains. What dnd5e and midi-qol do stays 
 
 ## What has to change first
 
-**Change sets do not reach the rules.** The turn reads its rules once, as the module loads, so a set could change one and nothing would happen. Formulas
-and most of the vocabulary are read without regard to sets as well. Instead, everything should read the **blocks in force**: the game system's, with the sets that are on applied. There are two
+Both were changed in step 4.
+
+**Change sets did not reach the rules.** The turn read its rules once, as the module loaded, so a set could change one and nothing would happen. Formulas
+and most of the vocabulary were read without regard to sets as well. Instead, everything reads the **blocks in force**: the game system's, with the sets that are on applied. There are two
 versions of them:
 
 ```{mermaid}
@@ -223,8 +225,8 @@ flowchart LR
   H --> P[The live view: how this table plays]
 ```
 
-**Two of the four kinds of change fit nothing but healing items.** `UseChange` and `HealingChange` were made for the potion. An editor would need a form for each, and
-another for every later idea. Both can be ordinary rules instead, answering two new questions: *what can using this cost?* and *how much does each
+**Two of the four kinds of change fitted nothing but healing items.** They were made for the potion. An editor would have needed a form for each, and
+another for every later idea. Both are ordinary rules instead, answering two new questions: *what can using this cost?* and *how much does each
 part of the healing give?*
 
 | | When | Then |
@@ -442,7 +444,7 @@ Each is a pull request of its own:
 3. **The module for dnd5e**, as a package that registers through the API. Nothing looks different, but a GM then installs *Mondarth Visualizer (D&D 5e)*, which brings Visualizer. This needs several pull requests, as 28 files refer to 5e
    directly. **Built**: `packages/dnd5e` describes 5e
    through [the API](api.md), and `packages/api` has what the two share. For now a game system follows its turns in code.
-4. **One form for changes, and blocks in force.** The three homebrew sets are converted. Nothing looks different.
+4. **One form for changes, and blocks in force.** The three homebrew sets are converted. Nothing looks different. **Done**, see [](#schema-change-sets).
 5. **The game system's vocabulary, formulas and rules** become such a set in the compendium of its module, with a version and the check of what the adapter needs. Nothing looks different.
 6. **The editor's window with the tree of sets**, and sets as journal pages: make, copy, rename, describe, order, apply and delete. It replaces the Change Sets window. The first useful step, as the sets in
    the compendium can be combined into one's own.

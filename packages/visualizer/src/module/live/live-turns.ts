@@ -14,11 +14,10 @@ import type {
 import { NO_TURN, OUTSIDE, localize, nameOfDocument } from '@mondarth/visualizer-api';
 import { createSubscriber } from 'svelte/reactivity';
 
-import { currentSystem, currentVocabulary, machinesOf, progressOf } from '@module/api/systems';
+import { activeRuleSets, currentSystem, currentVocabulary, machinesOf, progressOf } from '@module/api/systems';
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
 import { log } from '@module/lib/logger';
-import { activeRuleSets } from '@module/house-rules/settings';
 import type { OutsideRules } from '@module/outside/rules';
 import { amountSpent, spendingOf } from '@module/outside/rules';
 import type { RulesControl } from '@module/outside/settings';

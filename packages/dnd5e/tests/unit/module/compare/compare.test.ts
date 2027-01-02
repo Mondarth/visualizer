@@ -341,7 +341,7 @@ describe('effects', () => {
 });
 
 describe('healing', () => {
-  const house = { set: 'Potions', formula: '@healing.most', cost: 'action', paid: true };
+  const house = { set: 'Potions', part: { formula: '@healing.most' }, cost: 'action', paid: true };
   const potion = (amount: number, type = 'healing'): DamagePart => ({ ...part(amount, type), most: 10 });
   const heal = (target: TargetEvidence, rule: Partial<Rule> = {}, parts = [potion(7)]): Finding[] =>
     compare(evidence({ ...OTHER, ...rule }, target, { damage: { roll: parts } }));

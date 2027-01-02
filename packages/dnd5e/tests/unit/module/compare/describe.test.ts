@@ -187,7 +187,7 @@ test('name the change set that explains healing', () => {
     parts: [{ amount: 7, type: 'healing', properties: [], traits: [] }],
     result: 'explained',
     reasons: ['houseRule'],
-    house: { set: 'Potions', formula: '@healing.most', cost: 'action', paid: true },
+    house: { set: 'Potions', part: { formula: '@healing.most' }, cost: 'action', paid: true },
   });
   expect(at([healing], 'saved.apply')?.lines).toEqual([
     { label: 'Bear, healing', value: 'expected 7 · applied 10 · change set: Potions' },

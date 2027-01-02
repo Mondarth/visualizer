@@ -1,58 +1,46 @@
-import type { MachineDefinition, Transition } from './definition';
+import type { Blocks } from './blocks';
+import type { MachineDefinition, Provenance, Transition } from './definition';
+import type { Vocabulary } from './vocabulary';
 
 /*
  * Changes come in sets that a GM turns on and off as a whole. A set holds only what differs from the charts, rules, formulas
  * and vocabulary of the game system. It is plain data, whoever made it.
  */
 
-/** Changes how many of a budget there are. The chart that counts it has to allow for that, as only that of the Reaction does in 5e so far. */
-export interface AmountChange {
-  block: 'vocabulary';
-  table: 'budgets';
-  /** The ID of the budget. */
+/** What can be changed, by the building block that it belongs to. */
+const TABLES = {
+  vocabulary: [
+    'budgets',
+    'activations',
+    'resources',
+    'events',
+    'properties',
+    'rolls',
+    'values',
+    'paths',
+    'questions',
+  ] as const satisfies readonly (keyof Vocabulary)[],
+  formulas: ['formulas'],
+  rules: ['rules'],
+  charts: ['transitions'],
+} as const;
+
+/** One thing that a set changes, in whichever building block it is. */
+export interface Change {
+  block: 'vocabulary' | 'formulas' | 'rules' | 'charts';
+  /** The table in it, such as `budgets`, `rules` or `transitions`. */
+  table: string;
+  /** The ID of the chart, for a part of one. */
+  chart?: string;
+  /** The ID of the entry. */
   id: string;
-  amount: number;
+  /** Add an entry, change some fields of one, or take one away. */
+  do: 'add' | 'change' | 'remove';
+  /** The entry without its ID, or the fields that change. */
+  value?: object;
+  /** What those fields were when the change was made. */
+  was?: object;
 }
-
-/** Items that a change is about. */
-export interface ItemGroup {
-  /** What they are called. Text, or a localization key. */
-  label: string;
-  /** What the game system identifies them by, whatever their names. */
-  identifiers: readonly string[];
-}
-
-/** Adds a way to use items: one that takes something else than usual. */
-export interface UseChange {
-  block: 'rules';
-  table: 'uses';
-  items: ItemGroup;
-  /** The ID of the budget that it takes one of. */
-  cost: string;
-}
-
-/** Changes how much items heal when they are used in a certain way. */
-export interface HealingChange {
-  block: 'formulas';
-  table: 'healing';
-  items: ItemGroup;
-  /** The ID of the budget that the use takes one of. */
-  cost: string;
-  /** How much each part of the healing is. It can read `@healing.most`, the most that the dice can give. */
-  formula: string;
-}
-
-/** Adds a transition to a chart, between states that it has. */
-export interface TransitionChange {
-  block: 'charts';
-  table: 'transitions';
-  /** The ID of the chart. */
-  chart: string;
-  transition: Transition;
-}
-
-/** Something that a set changes. */
-export type RuleChange = AmountChange | UseChange | HealingChange | TransitionChange;
 
 /** Changes to the game system that belong together. */
 export interface RuleSet {
@@ -61,110 +49,97 @@ export interface RuleSet {
   label: string;
   /** What it does, for a person. Text, or a localization key. */
   hint: string;
+  /** Whether it changes how the game is played, or corrects how this module describes it. */
+  kind: 'homebrew' | 'correction';
   /** The ID of the game system that it changes. It cannot be used with another. */
   system: string;
   /** What it came with, such as the ID of a module. */
   source: string;
-  changes: readonly RuleChange[];
+  changes: readonly Change[];
 }
 
-/** How many of a budget there are under change sets, and the set that says so. */
-export interface ChangedAmount {
-  amount: number;
-  set: RuleSet;
+interface Entry {
+  id: string;
 }
+
+const from = (set: RuleSet): { provenance: Provenance } => ({ provenance: { origin: 'set', ref: set.label } });
 
 /**
- * Find how many of each budget there are under change sets.
- * @param sets - The sets that are on. The first that changes something decides it
- * @returns What they change, by the ID of the budget
+ * Change an entry of a table.
+ * @param entries - The table
+ * @param change - What changes
+ * @param more - What the entry has besides, such as where it comes from
+ * @returns The table with that. It is the same if it has nothing to change or take away
  */
-export function amountsUnder(sets: readonly RuleSet[]): Partial<Record<string, ChangedAmount>> {
-  const found: Partial<Record<string, ChangedAmount>> = {};
-  for (const set of sets) {
-    for (const change of set.changes)
-      if (change.table === 'budgets') found[change.id] ??= { amount: change.amount, set };
-  }
-  return found;
-}
-
-/** A way to use an item under change sets, and the set that it comes from. */
-export interface ChangedUse {
-  cost: string;
-  set: RuleSet;
-}
-
-/** How much an item heals under change sets if it is used in a certain way. */
-export interface ChangedHealing extends ChangedUse {
-  formula: string;
+function changed(entries: readonly Entry[], change: Change, more: object = {}): readonly Entry[] {
+  const { id, do: how, value } = change;
+  const known = entries.find(entry => entry.id === id);
+  if (how === 'remove') return known ? entries.filter(entry => entry !== known) : entries;
+  if (how === 'change' && !known) return entries;
+  const result = { ...(how === 'change' && known), ...value, ...more, id };
+  return known ? entries.map(other => (other === known ? result : other)) : [...entries, result];
 }
 
 /**
- * Leave out what an earlier set decided already.
- * @param changes - The changes, the one that decides first
- * @returns One for each way to use the item
+ * Apply a change set to the blocks of a game system. What it changes in charts is left to `chartUnder`.
+ * @param blocks - The blocks, for each edition of the game
+ * @param set - The set. What it adds is added to every edition, and what it changes is changed in those that have it
+ * @returns The blocks with that
+ * @throws {Error} If it changes something that none of them has
  */
-const firstOfEach = <Change extends ChangedUse>(changes: Change[]): Change[] =>
-  changes.filter(({ cost }, index) => changes.findIndex(other => other.cost === cost) === index);
-
-/**
- * Find the ways to use an item that change sets add.
- * @param sets - The sets that are on. The first that changes something decides it
- * @param item - The identifier of the item
- * @returns The ways
- */
-export const usesUnder = (sets: readonly RuleSet[], item: string): ChangedUse[] =>
-  firstOfEach(
-    sets.flatMap(set =>
-      set.changes.flatMap(change =>
-        change.table === 'uses' && change.items.identifiers.includes(item) ? { cost: change.cost, set } : [],
-      ),
-    ),
-  );
-
-/**
- * Find how much an item heals under change sets.
- * @param sets - The sets that are on. The first that changes something decides it
- * @param item - The identifier of the item
- * @returns What they change, for each way to use it
- */
-export const healingUnder = (sets: readonly RuleSet[], item: string): ChangedHealing[] =>
-  firstOfEach(
-    sets.flatMap(set =>
-      set.changes.flatMap(change =>
-        change.table === 'healing' && change.items.identifiers.includes(item)
-          ? { cost: change.cost, formula: change.formula, set }
-          : [],
-      ),
-    ),
-  );
-
-/**
- * Find the transitions that change sets add to a chart.
- * @param sets - The sets that are on. Of two with the same ID, the first counts
- * @param chart - The ID of the chart
- * @returns The transitions, each with the set that it comes from
- */
-export function transitionsUnder(sets: readonly RuleSet[], chart: string): Transition[] {
-  const found = sets.flatMap(({ label, changes }) =>
-    changes.flatMap((change): Transition[] =>
-      change.table === 'transitions' && change.chart === chart
-        ? [{ ...change.transition, provenance: { origin: 'set', ref: label } }]
-        : [],
-    ),
-  );
-  return found.filter(({ id }, index) => found.findIndex(other => other.id === id) === index);
+export function blocksUnder(blocks: readonly Blocks[], set: RuleSet): readonly Blocks[] {
+  return set.changes.reduce((current, change) => {
+    const { block, table, id } = change;
+    const tables: readonly string[] = TABLES[block];
+    if (!tables.includes(table)) throw new Error(`${block} has no ${table}`);
+    if (block === 'charts') return current;
+    const entriesOf = (one: Blocks): readonly Entry[] =>
+      (block === 'vocabulary' ? one.vocabulary[table as (typeof TABLES)['vocabulary'][number]] : one[block]) ?? [];
+    if (change.do === 'change' && !current.some(one => entriesOf(one).some(entry => entry.id === id))) {
+      throw new Error(`${table} has no ${id} to change`);
+    }
+    return current.map((one): Blocks => {
+      if (block !== 'vocabulary') return { ...one, [block]: changed(entriesOf(one), change, from(set)) };
+      return { ...one, vocabulary: { ...one.vocabulary, [table]: changed(entriesOf(one), change) } };
+    });
+  }, blocks);
 }
 
 /**
- * Add transitions to a chart.
+ * Apply change sets to a chart.
  * @param machine - The chart
- * @param added - The transitions. Those between states that it does not have, or whose ID it has already, are left out
- * @returns The chart with them
+ * @param sets - The sets that are on. The first that changes something decides it
+ * @returns The chart with what they change, without transitions between states that it does not have
  */
-export function withTransitions(machine: MachineDefinition, added: readonly Transition[] = []): MachineDefinition {
+export function chartUnder(machine: MachineDefinition, sets: readonly RuleSet[]): MachineDefinition {
+  let transitions: readonly Entry[] = machine.transitions;
+  // The first comes last, so that it decides.
+  for (const set of sets.toReversed()) {
+    for (const change of set.changes) {
+      if (change.block === 'charts' && change.chart === machine.id) {
+        transitions = changed(transitions, change, from(set));
+      }
+    }
+  }
+  if (transitions === machine.transitions) return machine;
   const states = new Set(machine.nodes.map(({ id }) => id));
-  const taken = new Set(machine.transitions.map(({ id }) => id));
-  const fitting = added.filter(({ id, from, to }) => states.has(from) && states.has(to) && !taken.has(id));
-  return fitting.length === 0 ? machine : { ...machine, transitions: [...machine.transitions, ...fitting] };
+  const fitting = (transitions as readonly Transition[]).filter(
+    ({ from: start, to }) => states.has(start) && states.has(to),
+  );
+  return { ...machine, transitions: fitting };
 }
+
+/**
+ * Find the change set that decides something.
+ * @param sets - The sets that are on, the one that decides first
+ * @param table - The table that it is in
+ * @param id - The ID of the entry
+ * @param field - The field of it
+ * @returns The set, or `undefined` if it is as the game system has it
+ */
+export const decidedBy = (sets: readonly RuleSet[], table: string, id: string, field: string): RuleSet | undefined =>
+  sets.find(({ changes }) =>
+    changes.some(
+      change => change.table === table && change.id === id && (change.do !== 'change' || field in (change.value ?? {})),
+    ),
+  );

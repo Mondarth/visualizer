@@ -1,10 +1,10 @@
 <script lang="ts">
-  import type { Localize, MachineDefinition, RuleChange } from '@mondarth/visualizer-api';
-  import { budgetIn, parseFormula } from '@mondarth/visualizer-api';
+  import type { Change, Localize, MachineDefinition, Transition } from '@mondarth/visualizer-api';
+  import { budgetIn } from '@mondarth/visualizer-api';
   import type { HouseRulesControl } from '@module/house-rules/settings';
   import { LANG } from '@module/lib/localize';
   import { createDescriber, describeTransition } from '@module/diagram/describe';
-  import { describeFormula } from '@module/diagram/describe-formula';
+  import { rulesOf } from '@module/model/rules';
   import { vocabularyOf } from '@module/model/vocabulary';
 
   interface Props {
@@ -16,42 +16,48 @@
 
   const { control, charts, text }: Props = $props();
 
-  const terms = $derived(vocabularyOf(charts[0]?.ruleset));
-  const budgetOf = (id: string) => terms && budgetIn(terms, id);
+  // As it is without homebrew, which says what there would be otherwise.
+  const terms = $derived(vocabularyOf(charts[0]?.ruleset, 'expected'));
+  const rules = $derived(rulesOf(charts[0]?.ruleset ?? '', 'expected'));
 
   const sets = $derived(control.read());
+
+  /**
+   * Say which transition a set adds to a chart.
+   * @param change - The change
+   * @param change.chart - The ID of the chart
+   * @param change.id - That of the transition
+   * @param change.value - The transition
+   * @returns Where it leads
+   */
+  function describeAdded({ chart: id, id: transition, value }: Change): string {
+    const chart = charts.find(known => known.id === id);
+    const added = { ...value, id: transition } as Transition;
+    const named = (node: string): string => text(chart?.nodes.find(known => known.id === node)?.label ?? node);
+    return text(`${LANG}.HouseRules.Leads`, {
+      chart: text(chart?.label ?? id ?? ''),
+      from: named(added.from),
+      to: named(added.to),
+      when: describeTransition(added, createDescriber(charts, text)),
+    });
+  }
 
   /**
    * Say what a change does.
    * @param change - The change
    * @returns What there is, and what there was
    */
-  function describe(change: RuleChange): string {
-    if (change.table === 'transitions') {
-      const chart = charts.find(({ id }) => id === change.chart);
-      const named = (id: string): string => text(chart?.nodes.find(node => node.id === id)?.label ?? id);
-      const { from, to } = change.transition;
-      return text(`${LANG}.HouseRules.Leads`, {
-        chart: text(chart?.label ?? change.chart),
-        from: named(from),
-        to: named(to),
-        when: describeTransition(change.transition, createDescriber(charts, text)),
-      });
+  function describe(change: Change): string {
+    const { table, id, do: how, value = {} } = change;
+    if (table === 'transitions' && how === 'add') return describeAdded(change);
+    const budget = table === 'budgets' && terms ? budgetIn(terms, id) : undefined;
+    if (budget && 'amount' in value) {
+      const data = { what: text(budget.plural), amount: `${value.amount as number}`, usual: `${budget.amount}` };
+      return text(`${LANG}.HouseRules.Amount`, data);
     }
-    if (change.table !== 'budgets') {
-      const what = text(change.items.label);
-      const cost = text(budgetOf(change.cost)?.label ?? change.cost);
-      if (change.table === 'uses') return text(`${LANG}.HouseRules.AlsoTakes`, { what, cost });
-      const formula = parseFormula(change.formula);
-      const amount = formula ? describeFormula(formula, { text, terms }) : change.formula;
-      return text(`${LANG}.HouseRules.Heals`, { what, cost, amount });
-    }
-    const budget = budgetOf(change.id);
-    return text(`${LANG}.HouseRules.Amount`, {
-      what: text(budget?.plural ?? change.id),
-      amount: `${change.amount}`,
-      usual: `${budget?.amount ?? 0}`,
-    });
+    const known = table === 'rules' ? rules.find(rule => rule.id === id)?.label : budget?.label;
+    const what = text('label' in value ? (value.label as string) : (known ?? id));
+    return how === 'add' ? what : text(`${LANG}.HouseRules.${how === 'change' ? 'Changed' : 'Removed'}`, { what });
   }
 </script>
 
@@ -70,7 +76,7 @@
       </label>
       <p>{text(set.hint)}</p>
       <ul aria-label={text(`${LANG}.HouseRules.Changes`)}>
-        {#each set.changes as change (describe(change))}
+        {#each set.changes as change (`${change.table} ${change.id}`)}
           <li>{describe(change)}</li>
         {/each}
       </ul>
