@@ -64,6 +64,7 @@ function createWorld({ on = true, activity = {} }: { on?: boolean; activity?: Pa
     },
     system: { attributes: { concentration: { limit: 1 } } },
   };
+  vi.stubGlobal('CONST', { ACTIVE_EFFECT_SHOW_ICON: { NEVER: 0, CONDITIONAL: 1, ALWAYS: 2 } });
   vi.stubGlobal('ActiveEffect', {
     implementation: {
       create: vi.fn((data: Partial<Effect>) => {
@@ -77,7 +78,8 @@ function createWorld({ on = true, activity = {} }: { on?: boolean; activity?: Pa
   const item = { ...identify.item, uuid: ITEM, name: 'Identify', type: 'spell', img: 'identify.webp' };
   Object.assign(spell, { item: { ...item, system: { ...item.system, activities: [spell] } } });
   vi.stubGlobal('fromUuidSync', (uuid: string) => ({ [MERRIC]: actor, [ITEM]: spell.item })[uuid] ?? null);
-  vi.stubGlobal('foundry', { utils: { deepClone: structuredClone } });
+  const confirm = vi.fn((): Promise<boolean | null> => Promise.resolve(false));
+  vi.stubGlobal('foundry', { applications: { api: { DialogV2: { confirm } } }, utils: { deepClone: structuredClone } });
   const users = Object.assign([{ id: 'gm', active: true }], { activeGM: {} });
   Object.assign(game.user ?? {}, { isActiveGM: true });
   Object.assign(game, { users, combat: { started: true, combatant: { actor: { uuid: MERRIC } } } });
@@ -94,7 +96,7 @@ function createWorld({ on = true, activity = {} }: { on?: boolean; activity?: Pa
     return answer;
   };
   const flagged = (): Casting[] => effects.flatMap(({ flags }) => flags['mondarth-visualizer']?.casting ?? []);
-  return { game, hooks, ui, effects, add, cast, spell, use, users, heard, flagged };
+  return { confirm, game, hooks, ui, effects, add, cast, spell, use, users, heard, flagged };
 }
 
 let world: ReturnType<typeof createWorld>;
@@ -134,6 +136,16 @@ describe('what takes several turns', () => {
     expect(world.flagged()).toMatchObject([{ ritual }]);
   });
 
+  test('waits if another item casts it too, and is paid for by that item in the end', async () => {
+    Object.assign(world.spell.item ?? {}, { flags: { dnd5e: { cachedFor: '.Item.feature.Activity.cast' } } });
+    const cause = { activity: '.Item.feature.Activity.cast', resources: true };
+    const usage = { consume: { spellSlot: false, resources: [] }, cause };
+    expect(await world.cast(usage)).toBe(false);
+    expect(world.flagged()).toMatchObject([{ ritual: false, usage }]);
+    castings.complete(MERRIC, 'effect0');
+    expect(world.use).toHaveBeenCalledExactlyOnceWith(usage, { configure: false }, {});
+  });
+
   test('needs no Concentration, unless it is a spell', async () => {
     world = createWorld({ activity: { isSpell: false, requiresSpellSlot: false } });
     world.add({ statuses: ['concentrating'] as never });
@@ -147,7 +159,23 @@ describe('what takes several turns', () => {
     expect(world.effects).toHaveLength(1);
     expect(await world.cast()).toBe(false);
     expect(world.effects).toHaveLength(1);
-    expect(world.ui.notifications.warn).toHaveBeenCalledOnce();
+    expect(world.confirm).toHaveBeenCalledOnce();
+  });
+
+  test('can be stopped by using it again', async () => {
+    await world.cast();
+    world.confirm.mockResolvedValueOnce(null);
+    await world.cast();
+    expect(world.effects).toHaveLength(1);
+    world.confirm.mockResolvedValueOnce(true);
+    expect(await world.cast()).toBe(false);
+    expect(world.effects).toEqual([]);
+    expect(world.use).not.toHaveBeenCalled();
+  });
+
+  test('can be seen on the token, and among the temporary effects', async () => {
+    await world.cast();
+    expect(world.effects).toMatchObject([{ showIcon: 2, flags: { dnd5e: { isTemporary: true } } }]);
   });
 
   test('takes the place of something else like it', async () => {
@@ -180,7 +208,7 @@ describe('nothing waits', () => {
   });
 
   test('that another activity brings about, or that nobody owns', async () => {
-    expect(await world.cast({ cause: {} })).toBe(true);
+    expect(await world.cast({ cause: { activity: '.Item.identify.Activity.forward' } })).toBe(true);
     Object.assign(world.spell, { actor: null });
     expect(await world.cast()).toBe(true);
   });

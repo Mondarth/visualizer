@@ -202,7 +202,9 @@ combat, whatever takes a minute or longer then takes effect, and costs its spell
 - Use the spell as usual, on your own turn. Nothing is spent, and an effect such as *Casting: Identify* shows that you are casting.
 - The casting goes on by itself on each of your turns. On the last one the spell is cast, with the slot you chose at the start and the
   targets you have by then.
-- It fails, and costs nothing, if you use your Action for something else or lose Concentration. To stop, delete the effect.
+- A spell that you cast through an item or feature, such as *Faithful Steed*, waits in the same way.
+- It fails, and costs nothing, if you use your Action for something else or lose Concentration. To stop, use the
+  spell again and choose **Yes**, or delete the effect.
 - If the combat ends before that, the spell takes effect at once.
 
 A GM has to be connected as you begin. Outside combat nothing waits.

@@ -25,7 +25,7 @@ export interface Casting {
   /** The ID of the user who began it, and who uses it in the end. */
   user: string;
   /** What that user chose, for dnd5e. */
-  usage: Pick<Usage, 'consume' | 'spell'>;
+  usage: Pick<Usage, 'consume' | 'spell' | 'cause'>;
   /** Whether all turns are taken. */
   complete: boolean;
 }
@@ -34,8 +34,8 @@ export interface Casting {
 interface Usage {
   consume?: boolean | { spellSlot?: boolean; resources?: unknown };
   spell?: { slot?: string };
-  /** The activity that this one is used through. */
-  cause?: unknown;
+  /** The activity that this one is used through, by its UUID relative to the actor, and what to spend of it. */
+  cause?: { activity?: string; resources?: unknown };
 }
 
 /** What is used of an actor. */
@@ -123,6 +123,7 @@ function choseRitual(activity: Dnd5eActivity, { consume }: Usage): boolean {
  * @param usage - What its user chose
  * @param usage.consume - What to spend
  * @param usage.spell - The slot to spend
+ * @param usage.cause - What it is used through
  * @param way - How it is used
  * @param way.ritual - Whether that is as a ritual
  * @param way.cost - What it takes one of on each turn
@@ -130,7 +131,7 @@ function choseRitual(activity: Dnd5eActivity, { consume }: Usage): boolean {
 async function begin(
   activity: UsableActivity,
   actor: Caster,
-  { consume, spell }: Usage,
+  { consume, spell, cause }: Usage,
   { ritual, cost }: Pick<Casting, 'ritual' | 'cost'>,
 ): Promise<void> {
   const { item } = activity;
@@ -146,24 +147,41 @@ async function begin(
     ritual,
     cost,
     user: game.user?.id ?? '',
-    usage: { ...(consume !== undefined && { consume }), ...(spell && { spell }) },
+    usage: { ...(consume !== undefined && { consume }), ...(spell && { spell }), ...(cause && { cause }) },
     complete: false,
   };
   const data = {
     name: localize(`${LANG}.LongAction.Effect`, { name: item.name }),
     ...(item.img && { img: item.img }),
     origin: item.uuid,
+    // It has no duration, so Foundry and dnd5e would take it for one that is always there, and not show it on the token.
+    showIcon: CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS,
     // dnd5e takes whoever has this condition for concentrating, and asks for the saves.
     ...(concentrates && { statuses: ['concentrating'], system: { type: 'concentrating' } }),
     flags: {
       [MODULE_ID]: { casting },
       dnd5e: {
+        isTemporary: true,
         activity: { type: activity.type, id: activity.id, uuid: activity.uuid },
         item: { type: item.type, id: item.uuid.split('.').at(-1), uuid: item.uuid },
       },
     },
   };
   await ActiveEffect.implementation.create(data as never, { parent: actor as never });
+}
+
+/**
+ * Ask whether to stop something that takes several turns. Its chart then ends with the effect.
+ * @param effect - The effect that says it is under way
+ * @param name - The name of what is used
+ */
+async function offerToStop(effect: CastingEffect, name: string): Promise<void> {
+  const isStopped = await foundry.applications.api.DialogV2.confirm({
+    window: { title: localize(`${LANG}.LongAction.Effect`, { name }) },
+    content: `<p>${localize(`${LANG}.LongAction.Stop`)}</p>`,
+    rejectClose: false,
+  });
+  if (isStopped === true && effect.parent) await remove(effect.parent.uuid, effect);
 }
 
 /**
@@ -180,18 +198,21 @@ function decide(activity: UsableActivity, usage: Usage): boolean {
     ({ casting }) => casting.item === activity.item.uuid && casting.activity === activity.id,
   );
   if (own?.casting.complete) return true;
-  // Somebody has to count the turns, and there have to be some. What another activity brings about is part of that.
+  // What another activity brings about is part of that. A spell that an item or feature casts takes its own time, though.
+  const { cause } = usage;
+  const isPart = cause !== undefined && cause.activity !== activity.item.flags?.dnd5e?.cachedFor;
+  // Somebody has to count the turns, and there have to be some.
   const isOwnTurn = combat?.started === true && combat.combatant?.actor?.uuid === actor.uuid;
-  if (!holdsCasting() || !game.users?.activeGM || !isOwnTurn || usage.cause) return true;
+  if (!holdsCasting() || !game.users?.activeGM || !isOwnTurn || isPart) return true;
   const ritual = choseRitual(activity, usage);
   const long = longActionsOf(activity)[ritual ? 'ritual' : 'usual'];
   if (!long) return true;
-  const name = { name: activity.item.name, turns: `${long.turns}` };
   if (own) {
-    ui.notifications?.warn(localize(`${LANG}.LongAction.Already`, name));
+    attempt(offerToStop(own.effect, activity.item.name));
     return false;
   }
   attempt(begin(activity, actor, usage, { ritual, cost: long.budget }));
+  const name = { name: activity.item.name, turns: `${long.turns}` };
   ui.notifications?.info(localize(`${LANG}.LongAction.Begun`, name));
   return false;
 }

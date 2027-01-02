@@ -1130,6 +1130,14 @@ describe('tracking activity', () => {
     // Unlike one that does not wait, no use shows that the Action of the first turn is spent.
     expect(await screen.findByText('Identify: turn 1 of 10')).toBeInTheDocument();
     expect(screen.getByText('Action: spent')).toBeInTheDocument();
+
+    // It still took the Action of that turn after it was stopped, but does not go on.
+    const stopped = advance(run, happens('effect.removed', 'Actor.merric', {}), { definitions });
+    await combat.setFlag('mondarth-visualizer', 'record', { ...record, runs: [{ ...recorded, run: stopped }] });
+    expect(await screen.findByText('Identify: broken off on turn 1 of 10')).toBeInTheDocument();
+    expect(screen.getByText('Action: spent')).toBeInTheDocument();
+    await combat.setFlag('mondarth-visualizer', 'record', record);
+
     await track();
     expect(await screen.findByText(/^Identify: turn 1 of 10\. Only its last turn costs anything/)).toBeInTheDocument();
     await app.close();

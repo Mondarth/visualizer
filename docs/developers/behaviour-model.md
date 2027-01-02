@@ -123,7 +123,8 @@ With the world setting `holdCasting`, off by default, the module makes the use w
 4. The client of the user who began it sees the mark and really uses the activity, with what was chosen. If that user has left, the active GM's
    client does. The charts go on with that use, and the effect is deleted.
 
-Nothing waits outside combat, in somebody else's turn, without a GM connected, or if another activity brought the use about. If the combat
+Nothing waits outside combat, in somebody else's turn, without a GM connected, or if another activity brought the use about. A spell that an
+item or feature casts does wait, and that item or feature pays for it in the end. If the combat
 ends during the casting, it takes effect at once.
 
 Not covered:

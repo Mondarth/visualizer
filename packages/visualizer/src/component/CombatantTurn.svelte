@@ -59,8 +59,14 @@
   const describeWait = ({ role, for: what }: Wait): string =>
     text(`${LANG}.Wait.${what}`, { role: role === 'source' ? name : text(`${LANG}.Role.target`) });
 
-  const describeLongAction = ({ name: used, taken, of }: NonNullable<CombatantView['longAction']>): string =>
-    text(`${LANG}.LongAction.Turn`, {
+  const describeLongAction = ({
+    name: used,
+    taken,
+    of,
+    underway,
+    complete,
+  }: NonNullable<CombatantView['longAction']>): string =>
+    text(`${LANG}.LongAction.${underway || complete ? 'Turn' : 'Broken'}`, {
       name: used ?? text(`${LANG}.Live.Private`),
       turn: `${taken}`,
       of: `${of}`,
