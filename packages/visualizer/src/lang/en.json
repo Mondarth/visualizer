@@ -495,10 +495,11 @@
     },
     "LongAction": {
       "Turn": "{name}: turn {turn} of {of}",
+      "Broken": "{name}: broken off on turn {turn} of {of}",
       "Held": "Only its last turn costs anything and takes effect.",
       "Effect": "Casting: {name}",
-      "Begun": "{name} takes {turns} turns. It goes on by itself until you use your Action for something else.",
-      "Already": "{name} is already under way.",
+      "Begun": "{name} takes {turns} turns. It goes on by itself until you use your Action for something else. To stop it, use it again.",
+      "Stop": "This is already under way, and has cost nothing yet. Do you want to stop it?",
       "Early": "dnd5e does not wait for the last turn: what it costs and does came with the first."
     },
     "Track": {
