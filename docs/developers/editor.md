@@ -452,7 +452,11 @@ Each is a pull request of its own:
 8. **Formulas**, with *Try it*.
 9. **Rules**, the largest of the three.
 10. **Charts that are almost data**: Concentration and the Reaction. They can be looked at in the editor.
-11. **Updates**: a new version of the game system, of an extension, and of imported sets.
+11. **Extensions** register through the API, as game systems do. They are a third kind of set, which both play and the comparison go by: the game system comes first, then extensions,
+    corrections and homebrew. Until the next step, an extension can add mechanics, but not change how damage, saves or healing are worked out.
+12. **The comparison asks the rules** how something is worked out, such as how much of some damage counts, where the module for dnd5e now has the answer in code. Otherwise an extension
+    that changes this, such as by a new kind of resistance, would be reported as a difference.
+13. **Updates**: a new version of the game system, of an extension, and of imported sets.
 
 Then come charts with conditional and repeated parts, the turn, long actions and the templates for activities, along with the editor for charts.
 
