@@ -76,6 +76,7 @@ export function createGameMock(options: GameMockOptions = {}) {
     system: { id: system, title: system },
     user: isGM === null ? null : { id: isGM ? 'gm' : 'player', name: 'Me', isGM },
     modules: new Map(Object.entries(modules)),
+    journal: { contents: [] as object[] },
     settings: {
       register: vi.fn(
         (namespace: string, key: string, data: { default?: unknown; onChange?: (value: unknown) => void }): void => {

@@ -1,7 +1,21 @@
+import type { RuleSet } from '@mondarth/visualizer-api';
 import { MODULE_ID } from '@module/lib/constants';
 
 /**
- * Find the change sets that a GM turned on.
- * @returns Their IDs, the one that decides first
+ * A change set that is on: the ID of one that comes with a module, or a copy of one on a journal page. The module always has the
+ * version that fits it, and play does not change while a page is edited.
  */
-export const chosenSets = (): string[] => game.settings.get(MODULE_ID, 'houseRules');
+export type ChosenSet = string | RuleSet;
+
+/**
+ * Find the change sets that a GM turned on.
+ * @returns The sets, the one that decides first
+ */
+export const chosenSets = (): ChosenSet[] => game.settings.get(MODULE_ID, 'houseRules');
+
+/**
+ * Tell which set is meant.
+ * @param chosen - A set that is on
+ * @returns Its ID. For the copy of a page, that is the page's UUID
+ */
+export const idOfChosen = (chosen: ChosenSet): string => (typeof chosen === 'string' ? chosen : chosen.id);

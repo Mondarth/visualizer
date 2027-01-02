@@ -64,6 +64,83 @@ test('a GM reads the sets in the compendiums, and can copy one into the world', 
   }
 });
 
+test('a copy can be turned on, and play goes by it until its changes are applied', async ({ page }, testInfo) => {
+  const name = 'Copied Reactions';
+  await joinAs(page, USERS.gm);
+  const inForce = (): Promise<unknown> =>
+    page.evaluate(() => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      const kept = game.settings.get('mondarth-visualizer', 'houseRules');
+      return kept.map(set => (typeof set === 'string' ? set : set.changes.map(({ value }) => value)));
+    });
+  await page.evaluate(
+    async ({ pack, called }) => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      await game.settings.set('mondarth-visualizer', 'houseRules', []);
+      const examples = game.packs.get(pack as never) as unknown as { index: Iterable<{ _id: string; name: string }> };
+      const entry = [...examples.index].find(known => known.name === 'Two Reactions each round');
+      const copy = await game.journal.importFromCompendium(examples as never, entry?._id ?? '', { name: called });
+      void (copy?.sheet as unknown as { render: (options: object) => unknown }).render({ force: true });
+      const { menus } = game.settings as unknown as {
+        menus: Map<string, { type: new () => { render: (o: object) => void } }>;
+      };
+      const Choice = menus.get('mondarth-visualizer.houseRulesMenu')?.type;
+      if (Choice) new Choice().render({ force: true });
+    },
+    { pack: EXAMPLES, called: name },
+  );
+  // With the pencil beside the page, as a GM would.
+  const journal = page.locator('.journal-sheet.journal-entry');
+  await journal.getByText('Homebrew: changes how the game is played.').hover();
+  await journal.locator('[data-action="editPage"]').click();
+  const sheet = page.locator('.journal-entry-page.application');
+  await sheet.getByRole('textbox', { name: 'Name' }).fill(name);
+  await sheet.getByRole('textbox', { name: 'Name' }).press('Tab');
+  await expect(journal.getByRole('navigation').or(journal).getByText(name).first()).toBeVisible();
+  await expect(sheet.locator('.window-title')).toContainText(name);
+  await testInfo.attach('renamed', { body: await sheet.screenshot(), contentType: 'image/png' });
+  await sheet.getByRole('button', { name: 'Close Window' }).click();
+  await journal.getByRole('button', { name: 'Close Window' }).click();
+  const sets = page.locator('#mondarth-visualizer-house-rules');
+  const copied = sets.getByRole('checkbox', { name });
+
+  try {
+    await copied.check();
+    await expect.poll(inForce).toEqual([[{ amount: 2 }]]);
+
+    await page.evaluate(async called => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      const [mine] = game.journal.getName(called)?.pages.contents ?? [];
+      const { changes } = (mine?.system as unknown as { toObject: () => { changes: object[] } }).toObject();
+      await mine?.update({ 'system.changes': [{ ...changes[0], value: { amount: 3 } }] } as never);
+    }, name);
+    await expect(sets.getByRole('status')).toContainText('Its page was changed since it was applied.');
+    await expect(sets.getByText('Reactions: 3 instead of 1')).toBeVisible();
+    expect(await inForce()).toEqual([[{ amount: 2 }]]);
+    await copied.scrollIntoViewIfNeeded();
+    await testInfo.attach('changed', { body: await sets.screenshot(), contentType: 'image/png' });
+    await sets.getByRole('button', { name: 'Apply changes' }).click();
+    await expect.poll(inForce).toEqual([[{ amount: 3 }]]);
+    await expect(sets.getByRole('status')).toHaveCount(0);
+
+    await page.evaluate(async called => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      await game.journal.getName(called)?.delete();
+    }, name);
+    await expect(sets.getByRole('status')).toContainText('Its page is gone.');
+    expect(await inForce()).toEqual([[{ amount: 3 }]]);
+    await copied.click();
+    await expect(copied).toHaveCount(0);
+    expect(await inForce()).toEqual([]);
+  } finally {
+    await page.evaluate(async called => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      await game.settings.set('mondarth-visualizer', 'houseRules', []);
+      await game.journal.getName(called)?.delete();
+    }, name);
+  }
+});
+
 test('a player is not shown the compendiums', async ({ page }) => {
   await joinAs(page, USERS.player);
   const visible = await page.evaluate(

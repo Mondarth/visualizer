@@ -24,7 +24,7 @@
 
 <p>{text(`${LANG}.HouseRules.Hint`)}</p>
 <div class="sets">
-  {#each sets as { set, isOn } (set.id)}
+  {#each sets as { set, isOn, comesWith, journal, state } (set.id)}
     <section>
       <label>
         <input
@@ -36,8 +36,30 @@
         <strong>{text(set.label)}</strong>
       </label>
       <p>{text(set.hint)}</p>
+      {#if journal !== undefined}
+        <p class="hint">{text(`${LANG}.HouseRules.InJournal`, { journal })}</p>
+      {:else if comesWith !== undefined}
+        <p class="hint">
+          {text(`${LANG}.HouseRules.FromModule`, { module: comesWith })}
+        </p>
+      {/if}
+      {#if state}
+        <p role="status">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          {text(`${LANG}.HouseRules.State.${state}`)}
+        </p>
+      {/if}
+      {#if state === 'changed'}
+        <button
+          type="button"
+          onclick={() => {
+            control.apply(set.id);
+          }}>
+          {text(`${LANG}.HouseRules.Apply`)}
+        </button>
+      {/if}
       <ul aria-label={text(`${LANG}.HouseRules.Changes`)}>
-        {#each set.changes as change (`${change.table} ${change.id}`)}
+        {#each set.changes as change, index (index)}
           <li>{describeChange(change, { terms, rules, charts, text })}</li>
         {/each}
       </ul>

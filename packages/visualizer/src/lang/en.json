@@ -160,6 +160,7 @@
     },
     "SetPage": {
       "Sheet": "Change set",
+      "Name": "Name",
       "Kind": {
         "system": "The game system, version {version}. It cannot be changed.",
         "homebrew": "Homebrew: changes how the game is played.",
@@ -191,6 +192,13 @@
       "Active": "Change sets: {sets}",
       "None": "none",
       "Changes": "What it changes",
+      "FromModule": "Comes with {module}",
+      "InJournal": "In the journal “{journal}”",
+      "State": {
+        "changed": "Its page was changed since it was applied. Play still goes by what it was before.",
+        "lost": "Its page is gone. Play still goes by it, until you turn it off. Then it is gone as well."
+      },
+      "Apply": "Apply changes",
       "Amount": "{what}: {amount} instead of {usual}",
       "Changed": "{what}: different",
       "Removed": "{what}: left out",

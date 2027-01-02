@@ -589,7 +589,7 @@ What a game system's module relies on in its code: lists of IDs by table, such a
 ### On a journal page
 
 A set can be kept on a journal page of the type `mondarth-visualizer.set`. The page's `system` has all fields of the set but its `label`, as the page's name is what it is called. `set-page/data.ts` has Foundry's
-fields for it, and `set-page/sheet.ts` shows it. Nothing reads sets from pages for play yet.
+fields for it, and `set-page/sheet.ts` shows it. Turning it on puts a copy in force, as the setting `houseRules` keeps it, so that play does not change while the page is edited (`house-rules/`).
 
 The compendiums of a game system's module hold such pages. Those of dnd5e are built from `packages/dnd5e/src/sets` by `packages/dnd5e/scripts/build-packs.ts`, as part of `pnpm build`: each set gets a journal of its own, whose ID stays
 the same in every build.
@@ -679,7 +679,7 @@ All under `mondarth-visualizer`, apart from `casting`, `areaSkipped` and `holdCa
 | --- | --- |
 | `outsideCombat` | `{ record? }`: the `CombatRecord` of what is done outside combat |
 | `outsideRules` | `OutsideRules`: what the GM allows there |
-| `houseRules` | The IDs of the change sets that are on, the one that decides first |
+| `houseRules` | The change sets that are on, the one that decides first. A set that comes with a module is there as its ID, and one on a page as a copy of the whole `RuleSet`, with the page's UUID as its ID |
 | `holdCasting` | Whether long casting times wait for their last turn |
 | `keptCases` | The unexpected results that a GM kept, in their browser. See [](finding-faults.md) |
 | `scope`, `hiddenSections`, `show` (former), `doNotFollow`, `holdTime`, `hideInaccessible`, `markDifferences`, `hiddenCharts` | What a user chose for the window. See the [user guide](https://docs.mondarth.com/visualizer/module/latest/usage.html) |

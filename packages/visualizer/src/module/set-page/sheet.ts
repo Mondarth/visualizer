@@ -10,12 +10,9 @@ import { LANG } from '@module/lib/localize';
 import { rulesOf } from '@module/model/rules';
 import { vocabularyOf } from '@module/model/vocabulary';
 import type { SetOnPage } from './data';
-import { SetData } from './data';
+import { SET_PAGE, SetData } from './data';
 
-/** The type of a journal page that holds a change set, as Foundry names it. */
-export const SET_PAGE = `${MODULE_ID}.set` as const;
-
-/** Shows a change set, within its journal or by itself. It is not edited here. */
+/** Shows a change set, within its journal or by itself. Only its name can be changed here. */
 export class SetPageSheet extends foundry.applications.sheets.journal.JournalEntryPageSheet {
   readonly #content = new Content();
 
@@ -29,9 +26,8 @@ export class SetPageSheet extends foundry.applications.sheets.journal.JournalEnt
       text: localize,
     };
     const set = system as unknown as SetOnPage;
-    return Promise.resolve(target =>
-      mount(SetPage, { target, props: { name: title.show ? name : undefined, set, known } }),
-    );
+    const naming = this.isView ? (title.show ? 'heading' : 'none') : 'field';
+    return Promise.resolve(target => mount(SetPage, { target, props: { name, naming, set, known } }));
   }
 
   protected override _replaceHTML(mountContent: Mount, content: HTMLElement): void {

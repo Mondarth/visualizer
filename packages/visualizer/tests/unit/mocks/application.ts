@@ -67,6 +67,18 @@ export class ApplicationV2Mock {
   }
 }
 
+/** A stand-in for `JournalEntryPageSheet`, which shows a page within its journal, or by itself to edit it. */
+export class JournalEntryPageSheetMock extends ApplicationV2Mock {
+  readonly document: unknown;
+  readonly isView: boolean;
+
+  constructor(options: { id?: string; document: unknown; mode?: 'view' | 'edit' }) {
+    super(options);
+    this.document = options.document;
+    this.isView = options.mode === 'view';
+  }
+}
+
 /** A stand-in for `DocumentSheetV2`. */
 export class DocumentSheetV2Mock extends ApplicationV2Mock {
   readonly document: unknown;

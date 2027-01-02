@@ -1,4 +1,8 @@
 import type { ChangeSet, EditionSet, RuleSet } from '@mondarth/visualizer-api';
+import { MODULE_ID } from '@module/lib/constants';
+
+/** The type of a journal page that holds a change set, as Foundry names it. */
+export const SET_PAGE = `${MODULE_ID}.set` as const;
 
 /** A change set as a page keeps it. The page's own name is what it is called. */
 export type SetOnPage = Omit<ChangeSet, 'label'> & {

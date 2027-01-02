@@ -8,7 +8,7 @@ import { shared } from '@module/api/shared';
 import { connect } from '@dnd5e/visualizer';
 import { putInForce } from '@module/model/blocks';
 
-import { ApplicationV2Mock, DocumentSheetV2Mock } from './mocks/application';
+import { ApplicationV2Mock, DocumentSheetV2Mock, JournalEntryPageSheetMock } from './mocks/application';
 
 // The module's windows extend Foundry's classes as they are imported, which is before any test can install a mock.
 Object.assign(globalThis, {
@@ -17,7 +17,7 @@ Object.assign(globalThis, {
     applications: {
       api: { ApplicationV2: ApplicationV2Mock, DocumentSheetV2: DocumentSheetV2Mock },
       apps: { DocumentSheetConfig: { registerSheet: vi.fn() } },
-      sheets: { journal: { JournalEntryPageSheet: DocumentSheetV2Mock } },
+      sheets: { journal: { JournalEntryPageSheet: JournalEntryPageSheetMock } },
     },
   },
   Item: vi.fn(),

@@ -11,6 +11,7 @@ import { registerHouseRules } from '@module/house-rules/settings';
 import { houseRules5e } from '@dnd5e/definitions/sets-5e';
 import { reaction2024, turn2024 } from '@dnd5e/definitions/turn-2024';
 import { factsAt } from '@module/model/facts';
+import { vocabularyOf } from '@module/model/vocabulary';
 import { validateDefinitions } from '@module/model/validate';
 import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
@@ -91,6 +92,87 @@ test('the window says what a healing potion does with an Action', async () => {
   expect(screen.getByText('Healing potions: Action as another way to use one')).toBeInTheDocument();
   expect(screen.getByText('Healing potions (Action): each heals the most that the dice can give')).toBeInTheDocument();
   await app.close();
+});
+
+describe('sets on journal pages', () => {
+  const [two] = houseRules5e;
+  if (!two) throw new Error('No sets');
+  const PAGE = 'JournalEntry.mine.JournalEntryPage.quick';
+  const pageOf = (more: object = {}, name = 'Quick reflexes', uuid = PAGE) => ({
+    ...{ uuid, name, type: 'mondarth-visualizer.set', system: { ...two, ...more } },
+  });
+  const twice = (amount: number): object => ({ changes: [{ ...two.changes[0], value: { amount } }] });
+  /**
+   * Open the window in a world that has a journal with these pages.
+   * @param pages - The pages
+   * @returns What tests need
+   */
+  const open = async (...pages: object[]) => {
+    const mocks = install();
+    const { journal } = mocks.game;
+    const put = (...now: object[]): void => {
+      journal.contents = [{ name: 'My rules', pages: { contents: now } }];
+      mocks.hooks.run('updateJournalEntryPage');
+    };
+    put(...pages);
+    const app = new HouseRulesApp();
+    document.body.append(app.element);
+    await app.render();
+    return { put, app };
+  };
+  const reactions = (): number | undefined => vocabularyOf('2024')?.budgets.find(({ id }) => id === 'reaction')?.amount;
+  const choice = (): HTMLElement => screen.getByRole('checkbox', { name: 'Quick reflexes' });
+
+  test('are offered beside those of the module, if they are for this game system', async () => {
+    const text = { ...pageOf(), name: 'Notes', type: 'text' };
+    const edition = pageOf({ kind: 'system' }, 'D&D 2024 (copy)');
+    const other = pageOf({ system: 'pf2e' }, 'Elsewhere');
+    const { app } = await open(pageOf(), text, edition, other, pageOf({}, 'Another', `${PAGE}2`));
+    const names = screen.getAllByRole('checkbox').map(box => box.closest('label')?.textContent.trim());
+    expect(names.slice(houseRules5e.length)).toEqual(['Another', 'Quick reflexes']);
+    expect(screen.getAllByText('In the journal “My rules”')).toHaveLength(2);
+    expect(screen.getAllByText('Comes with mondarth-visualizer-dnd5e')).toHaveLength(houseRules5e.length);
+    await app.close();
+  });
+
+  test('are in force as they were when they were applied', async () => {
+    const { put, app } = await open(pageOf());
+    await userEvent.click(choice());
+    expect([active(), reactions()]).toEqual([[PAGE], 2]);
+    expect(activeRuleSets()[0]?.label).toBe('Quick reflexes');
+    expect(screen.queryByRole('status')).toBeNull();
+
+    put(pageOf(twice(3)));
+    expect(await screen.findByRole('status')).toHaveTextContent('Its page was changed since it was applied.');
+    expect(reactions()).toBe(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(reactions()).toBe(3);
+    expect(screen.queryByRole('status')).toBeNull();
+    await app.close();
+  });
+
+  test('keep their place when changes are applied', async () => {
+    const { put, app } = await open(pageOf(), pageOf({}, 'Slow', `${PAGE}2`));
+    await userEvent.click(choice());
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Slow' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Two Reactions each round' }));
+    put(pageOf(twice(3)), pageOf({}, 'Slow', `${PAGE}2`));
+    await userEvent.click(await screen.findByRole('button', { name: 'Apply changes' }));
+    expect(active()).toEqual([PAGE, `${PAGE}2`, 'two-reactions']);
+    await app.close();
+  });
+
+  test('stay in force without their page, until they are turned off', async () => {
+    const { put, app } = await open(pageOf());
+    await userEvent.click(choice());
+    put();
+    expect(await screen.findByRole('status')).toHaveTextContent('Its page is gone.');
+    expect(reactions()).toBe(2);
+    await userEvent.click(choice());
+    expect([active(), reactions()]).toEqual([[], 1]);
+    expect(screen.queryByRole('checkbox', { name: 'Quick reflexes' })).toBeNull();
+    await app.close();
+  });
 });
 
 test('the window names whatever a set changes, as the game system has it', async () => {
