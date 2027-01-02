@@ -1,5 +1,6 @@
 import type { ActivationEntry, Vocabulary } from '@mondarth/visualizer-api';
 import { generalEvents } from '@mondarth/visualizer-api';
+import { vocabularyOf } from '@dnd5e/visualizer';
 
 /*
  * What D&D 5e has names for. What dnd5e defines, such as conditions and damage types, is read from dnd5e and not repeated
@@ -210,6 +211,10 @@ export const dnd5e2024 = {
     { id: 'attack.abilityModifier', combine: 'mostSpecific', among: ATTACK_MODIFIERS, otherwise: 'normal' },
     // The parts of a turn that not everybody can use.
     { id: 'turn.part', combine: 'all' },
+    // What using an item can cost, besides what its activities say.
+    { id: 'use.cost', combine: 'all', among: ATTACK_COSTS },
+    // How much each part of its healing gives, if that is not what is rolled.
+    { id: 'healing.part', combine: 'mostSpecific' },
   ],
   capabilities: CAPABILITIES,
   health: HIT_POINTS,
@@ -239,8 +244,26 @@ export type Category = (typeof dnd5e2024)['outside']['categories'][number]['id']
 export const eachBudget = <T>(make: (budget: Budget, amount: number) => T): Record<Budget, T> =>
   Object.fromEntries(dnd5e2024.budgets.map(({ id, amount }) => [id, make(id, amount)])) as Record<Budget, T>;
 
-const activations: readonly (ActivationEntry & { pays?: Budget; paysElsewhere?: Budget; paysEachTurn?: Budget })[] =
-  dnd5e2024.activations;
+type Activation = ActivationEntry & { pays?: Budget; paysElsewhere?: Budget; paysEachTurn?: Budget };
+
+/**
+ * Find the vocabulary that play goes by, with what change sets make of it. Visualizer has to be ready.
+ * @returns The vocabulary
+ */
+export const termsInForce = (): Vocabulary => vocabularyOf('2024') ?? dnd5e2024;
+
+/**
+ * Find how many of each budget there are, with what change sets make of it.
+ * @returns The amounts
+ */
+export function amountsInForce(): Record<Budget, number> {
+  const { budgets } = termsInForce();
+  return eachBudget((budget, usual) => budgets.find(({ id }) => id === budget)?.amount ?? usual);
+}
+
+// Change sets cannot name a budget that there is not, which is checked as they are applied.
+const activationIn = (terms: Vocabulary, activation: string | null | undefined): Activation | undefined =>
+  terms.activations.find(({ id }) => id === activation) as Activation | undefined;
 
 /**
  * Find the budget that an activation takes one of.
@@ -249,7 +272,7 @@ const activations: readonly (ActivationEntry & { pays?: Budget; paysElsewhere?: 
  * @returns The budget, or `undefined` if it takes none, or takes one on every turn
  */
 export function budgetFor(activation: string | null | undefined, ownTurn = true): Budget | undefined {
-  const entry = activations.find(({ id }) => id === activation);
+  const entry = activationIn(termsInForce(), activation);
   return ownTurn ? entry?.pays : (entry?.paysElsewhere ?? entry?.pays);
 }
 
@@ -259,15 +282,13 @@ export function budgetFor(activation: string | null | undefined, ownTurn = true)
  * @returns The budget, or `undefined` if it does not last for several turns
  */
 export const budgetEachTurn = (activation: string | null | undefined): Budget | undefined =>
-  activations.find(({ id }) => id === activation)?.paysEachTurn;
+  activationIn(termsInForce(), activation)?.paysEachTurn;
 
 /**
- * Find the activations that take one of a budget.
+ * Find the activations that take one of a budget in the game system. Charts are written with these, so what is followed on them has
+ * to be put in the same terms, whatever change sets make of it.
  * @param budget - The budget
- * @param longer - Whether to include those that take one on every turn that they last
  * @returns The IDs of the activations
  */
-export const activationsFor = (budget: Budget, longer = false): string[] =>
-  activations
-    .filter(({ pays, paysEachTurn }) => pays === budget || (longer && paysEachTurn === budget))
-    .map(({ id }) => id);
+export const activationsFor = (budget: Budget): string[] =>
+  (dnd5e2024.activations as readonly Activation[]).filter(({ pays }) => pays === budget).map(({ id }) => id);

@@ -4,6 +4,7 @@ import { healingBy, houseHealingOf } from './healing';
 import { longActionsOf } from './long-action';
 import { translateActivity } from './translate-activity';
 import type { Dnd5eItem } from './types';
+import { editionOf } from './types';
 
 /**
  * Make the machines of an activity, going by the item as it is now.
@@ -20,15 +21,14 @@ export async function findMachines(
   { inTurns = true, held = false }: Circumstances = {},
 ): Promise<MachineDefinition[]> {
   const owner = fromUuidSync(item) as unknown as Dnd5eItem | null;
-  const system = owner?.system;
-  const activity = [...(system?.activities ?? [])].find(known => known.id === id);
-  if (!activity) return [];
+  const activity = [...(owner?.system.activities ?? [])].find(known => known.id === id);
+  if (!owner || !activity) return [];
   const house = houseHealingOf(activity, owner);
   return translateActivity(activity, {
-    ruleset: system?.source?.rules === '2014' ? '2014' : '2024',
+    ruleset: editionOf(owner),
     text: localize,
     long: inTurns ? longActionsOf(activity) : {},
     held,
-    ...(house?.paid && { damages: healingBy(activity, house.formula) }),
+    ...(house?.paid && { damages: healingBy(activity, house.part) }),
   });
 }

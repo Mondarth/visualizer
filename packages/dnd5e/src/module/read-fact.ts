@@ -1,7 +1,6 @@
 import { LANG } from '@dnd5e/lib';
-import type { ChangedAmount, Fact, Info, Localize } from '@mondarth/visualizer-api';
-import { budgetIn } from '@mondarth/visualizer-api';
-import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
+import type { Fact, Info, Localize, RuleSet } from '@mondarth/visualizer-api';
+import { budgetIn, decidedBy } from '@mondarth/visualizer-api';
 import { dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import { castingOf } from './casting';
 import { incapacityOf } from './incapacity';
@@ -14,8 +13,8 @@ export interface FactContext {
   state: TurnState;
   /** What the actor's latest use is aimed at. Empty for whoever may not know about them. */
   targets: readonly { name: string; actor: Dnd5eActor }[];
-  /** What change sets change, by the ID of the budget. */
-  changed?: Partial<Record<Budget, ChangedAmount>>;
+  /** The change sets that are on. */
+  sets?: readonly RuleSet[];
   text: Localize;
 }
 
@@ -36,10 +35,10 @@ function readBudget(path: string, context: FactContext): Info[] | undefined {
   };
   const budget = dnd5e2024.budgets.find(({ id }) => id === budgetIn(dnd5e2024, path)?.id);
   if (budget) {
-    const by = context.changed?.[budget.id];
+    const by = decidedBy(context.sets ?? [], 'budgets', budget.id, 'amount');
     return [
       left(budgets[budget.id], budget.plural),
-      ...(by ? [{ label: text(`${LANG}.HouseRules.One`), value: text(by.set.label) }] : []),
+      ...(by ? [{ label: text(`${LANG}.HouseRules.One`), value: text(by.label) }] : []),
     ];
   }
   switch (path) {

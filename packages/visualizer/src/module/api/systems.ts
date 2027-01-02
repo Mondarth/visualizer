@@ -4,17 +4,53 @@ import type {
   GameSystem,
   MachineDefinition,
   Progress,
+  RuleSet,
   Run,
   Standing,
   Vocabulary,
   Wait,
 } from '@mondarth/visualizer-api';
-import { replaceBlocks } from '@module/model/blocks';
+import { chosenSets } from '@module/house-rules/chosen';
+import { LANG } from '@module/lib/localize';
+import { log } from '@module/lib/logger';
+import { putInForce } from '@module/model/blocks';
+import { localize } from '@mondarth/visualizer-api';
 import { vocabularyOf } from '@module/model/vocabulary';
 
 /** What modules registered, by their IDs. Nothing of it is used before it is loaded. */
 const offered = new Map<string, GameSystem>();
 let loaded: { module: string; system: GameSystem } | undefined;
+let inForce: readonly RuleSet[] = [];
+
+/**
+ * Put the change sets in force that a GM turned on. A set that does not fit the game system is left out, and the GM is told.
+ * @param system - What describes the game system
+ * @param system.blocks - Its blocks
+ * @param system.sets - The sets there are for it
+ * @throws {Error} If something is wrong with that itself. Then what was there before stays
+ */
+function putSetsInForce({ blocks, sets }: GameSystem): void {
+  const chosen = chosenSets().flatMap(id => sets.find(set => set.id === id) ?? []);
+  const applied = putInForce(blocks, chosen);
+  inForce = applied.sets;
+  for (const { set, error } of applied.unfit) {
+    log.warn(`The change set ${set.id} does not fit.`, error);
+    if (game.user?.isGM) {
+      ui.notifications?.warn(`${LANG}.HouseRules.Unfit`, { format: { set: localize(set.label) } });
+    }
+  }
+}
+
+/** Put the change sets in force again. To be called whenever a GM turned one on or off. */
+export function applySets(): void {
+  if (loaded) putSetsInForce(loaded.system);
+}
+
+/**
+ * Find the change sets that are in force.
+ * @returns The sets, the one that decides first
+ */
+export const activeRuleSets = (): RuleSet[] => [...inForce];
 
 /**
  * Take in what a module describes of a game system, until the module says that it is ready.
@@ -37,7 +73,7 @@ export function loadSystem(id: string): GameSystem | undefined {
   if (loaded && loaded.module !== id) {
     throw new Error(`${loaded.module} describes ${system.system} already, so ${id} cannot`);
   }
-  replaceBlocks(system.blocks, loaded?.system.blocks);
+  putSetsInForce(system);
   loaded = { module: id, system };
   return system;
 }

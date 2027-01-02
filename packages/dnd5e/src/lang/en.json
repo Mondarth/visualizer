@@ -247,8 +247,9 @@
       "Applies": "Change set: {set}",
       "Use": "{name} ({cost}, change set)",
       "Missing": "Change set: {set}. The item has no activity for this yet. To use it this way, give it a second one that heals and takes: {cost}.",
-      "Items": {
-        "healingPotions": "Healing potions"
+      "Rule": {
+        "potion-use": "Healing potions: Action as another way to use one",
+        "potion-most": "Healing potions (Action): each heals the most that the dice can give"
       },
       "Set": {
         "two-reactions": {

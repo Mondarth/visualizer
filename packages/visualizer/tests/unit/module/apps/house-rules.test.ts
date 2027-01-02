@@ -1,19 +1,13 @@
-import type { RuleSet } from '@mondarth/visualizer-api';
-import {
-  amountsUnder,
-  healingUnder,
-  parseFormula,
-  transitionsUnder,
-  usesUnder,
-  withTransitions,
-} from '@mondarth/visualizer-api';
+import type { Change, RuleSet } from '@mondarth/visualizer-api';
+import { chartUnder, decidedBy } from '@mondarth/visualizer-api';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 
 import HouseRules from '@component/HouseRules.svelte';
 import { HouseRulesApp, registerHouseRulesMenu } from '@module/apps/house-rules-app';
-import { activeRuleSets, registerHouseRules } from '@module/house-rules/settings';
+import { activeRuleSets } from '@module/api/systems';
+import { registerHouseRules } from '@module/house-rules/settings';
 import { houseRules5e } from '@dnd5e/definitions/house-rules-5e';
 import { reaction2024, turn2024 } from '@dnd5e/definitions/turn-2024';
 import { factsAt } from '@module/model/facts';
@@ -78,33 +72,19 @@ test('sets that no longer exist have no effect', async () => {
 test('the first set that changes something decides it', () => {
   const [two] = houseRules5e;
   if (!two) throw new Error('No sets');
-  const three: RuleSet = {
+  const label: RuleSet = {
     ...two,
-    id: 'three',
-    changes: [{ block: 'vocabulary', table: 'budgets', id: 'reaction', amount: 3 }],
+    id: 'label',
+    changes: [{ block: 'vocabulary', table: 'budgets', id: 'reaction', do: 'change', value: { label: 'Parry' } }],
   };
-  expect(amountsUnder([three, two]).reaction).toEqual({ amount: 3, set: three });
-  expect(amountsUnder([two, three]).reaction).toEqual({ amount: 2, set: two });
-  expect(amountsUnder([])).toEqual({});
+  expect(decidedBy([label, two], 'budgets', 'reaction', 'amount')).toBe(two);
+  expect(decidedBy([label, two], 'budgets', 'reaction', 'label')).toBe(label);
+  expect(decidedBy([label, two], 'budgets', 'action', 'amount')).toBeUndefined();
+  expect(decidedBy([], 'budgets', 'reaction', 'amount')).toBeUndefined();
 });
 
-test('a healing potion can be used with an Action, and then heals the most', async () => {
+test('the window says what a healing potion does with an Action', async () => {
   install();
-  const potion = houseRules5e.find(({ id }) => id === 'potion-as-action');
-  if (!potion) throw new Error('No such set');
-  for (const item of ['potion-of-healing', 'greater-potion-of-healing', 'potion-of-supreme-healing']) {
-    expect(usesUnder([potion], item)).toEqual([{ cost: 'action', set: potion }]);
-    expect(healingUnder([potion, { ...potion, id: 'later' }], item)).toEqual([
-      { cost: 'action', formula: '@healing.most', set: potion },
-    ]);
-  }
-  expect(usesUnder([potion], 'potion-of-growth')).toEqual([]);
-  expect(healingUnder(houseRules5e, 'potion-of-growth')).toEqual([]);
-  expect(amountsUnder([potion])).toEqual({});
-  for (const change of potion.changes) {
-    if (change.table === 'healing') expect(parseFormula(change.formula)).toBeDefined();
-  }
-
   const app = new HouseRulesApp();
   document.body.append(app.element);
   await app.render();
@@ -113,18 +93,42 @@ test('a healing potion can be used with an Action, and then heals the most', asy
   await app.close();
 });
 
+test('the window names whatever a set changes, as the game system has it', async () => {
+  const { game } = install();
+  await game.settings.set('mondarth-visualizer', 'houseRules', ['two-reactions']);
+  const [two] = houseRules5e;
+  if (!two) throw new Error('No sets');
+  const changes: Change[] = [
+    ...two.changes,
+    { block: 'rules', table: 'rules', id: 'light', do: 'change', value: { scope: {} } },
+    { block: 'rules', table: 'rules', id: 'cleave', do: 'remove' },
+    { block: 'vocabulary', table: 'budgets', id: 'action', do: 'change', value: { ownTurnOnly: true } },
+    { block: 'formulas', table: 'formulas', id: 'concentration.dc', do: 'change', value: { formula: '10' } },
+    { block: 'formulas', table: 'formulas', id: 'mine', do: 'add', value: { formula: '10' } },
+  ];
+  const control = { read: () => [{ set: { ...two, changes }, isOn: true }], turn: () => undefined };
+  render(HouseRules, { charts: [turn2024()], control, text: english });
+  expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual([
+    'Reactions: 2 instead of 1',
+    'Light: different',
+    'Cleave: left out',
+    'Action: different',
+    'concentration.dc: different',
+    'mine',
+  ]);
+});
+
 describe('transitions that a set adds', () => {
   const [once] = houseRules5e.filter(({ id }) => id === 'disengage-once');
   if (!once) throw new Error('No set');
-  const added = transitionsUnder([once], 'turn-2024');
 
   test('come from the first set that has them, which the state says', () => {
-    const other = { ...once, label: 'Other' };
-    expect(transitionsUnder([other, once], 'turn-2024')).toEqual([
-      expect.objectContaining({ id: 'leaving.used', provenance: { origin: 'set', ref: 'Other' } }),
+    const added = (...sets: RuleSet[]) =>
+      chartUnder(turn2024(), sets).transitions.filter(({ id }) => id === 'leaving.used');
+    expect(added({ ...once, label: 'Other' }, once)).toEqual([
+      expect.objectContaining({ provenance: { origin: 'set', ref: 'Other' } }),
     ]);
-    expect(transitionsUnder([once], 'reaction-2024')).toEqual([]);
-    const chart = withTransitions(turn2024(), added);
+    const chart = chartUnder(turn2024(), [once]);
     expect(validateDefinitions([chart])).toEqual([]);
     const fact = { about: 'set', role: 'self', label: once.label };
     expect(factsAt(chart, 'leaving.disengaged')).toEqual([fact]);
@@ -133,10 +137,24 @@ describe('transitions that a set adds', () => {
 
   test('are left out where they do not fit', () => {
     const chart = turn2024();
-    expect(withTransitions(chart)).toBe(chart);
-    expect(withTransitions(reaction2024, added)).toBe(reaction2024);
-    const twice = withTransitions(chart, added);
-    expect(withTransitions(twice, added)).toBe(twice);
+    expect(chartUnder(chart, [])).toBe(chart);
+    expect(chartUnder(reaction2024, [once])).toBe(reaction2024);
+    const [change] = once.changes;
+    const lost = { ...once, changes: [{ ...change, value: { from: 'gone', to: 'acting' } }] as Change[] };
+    expect(chartUnder(chart, [lost])).toEqual(chart);
+  });
+
+  test('can also be changed or taken away', () => {
+    const chart = turn2024();
+    const change = { block: 'charts', table: 'transitions', chart: 'turn-2024', id: 'leaving.disengage' } as const;
+    const under = (...changes: Change[]) =>
+      chartUnder(chart, [{ ...once, changes }]).transitions.find(({ id }) => id === change.id);
+    expect(under({ ...change, do: 'remove' })).toBeUndefined();
+    expect(under({ ...change, do: 'change', value: { trigger: { event: 'movement' } } })).toMatchObject({
+      to: 'leaving.disengaged',
+      trigger: { event: 'movement' },
+      provenance: { origin: 'set' },
+    });
   });
 
   test('are put into words, also for a chart that is not known', () => {
@@ -144,7 +162,7 @@ describe('transitions that a set adds', () => {
     const { rerender } = render(HouseRules, { charts: [turn2024()], control, text: english });
     const line = "“Disengaged” also leads to “Provokes Opportunity Attacks”: Self leaves an enemy's reach";
     expect(screen.getByText(`Turn: ${line}`)).toBeInTheDocument();
-    const lost = once.changes.map(change => ({ ...change, chart: 'gone' })) as RuleSet['changes'];
+    const lost = once.changes.map(change => ({ ...change, chart: 'gone' }));
     void rerender({ control: { ...control, read: () => [{ set: { ...once, changes: lost }, isOn: false }] } });
     return expect.poll(() => screen.queryByText(/^gone: “leaving.disengaged” also leads/)).not.toBeNull();
   });

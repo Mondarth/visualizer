@@ -1,4 +1,4 @@
-import type { Activity, RecordedEvent, RecordedUse, Transition, Turn } from '@mondarth/visualizer-api';
+import type { Activity, RecordedEvent, RecordedUse, RuleSet, Turn } from '@mondarth/visualizer-api';
 import { inOwnTurn } from '@mondarth/visualizer-api';
 import type { AttackGrant, Casting } from '@dnd5e/grants';
 import type { Budget, Capability } from '@dnd5e/definitions/vocabulary-5e';
@@ -64,8 +64,8 @@ export interface TurnInput {
   uses: readonly RecordedUse[];
   /** What happened to it in that turn besides, in order, by the ID of the event. */
   events?: readonly RecordedEvent['event'][];
-  /** What change sets add to the chart of the turn. */
-  added?: readonly Transition[];
+  /** The change sets that are on, which can change the chart of the turn. */
+  sets?: readonly RuleSet[];
   /** The identifiers of its features. */
   features: ReadonlySet<string>;
   /** What it can do besides. Nothing is ruled out, if left out. */
@@ -78,7 +78,7 @@ export interface TurnInput {
   casting?: Casting;
   /** What an action begun in an earlier turn took in the latest one, such as casting for a minute. */
   continued?: Budget | undefined;
-  /** How many of a budget there are, where change sets change that. */
+  /** How many of a budget there are, where that is not what the game system says. */
   amounts?: Partial<Record<Budget, number>>;
   /** What another module recorded as spent. */
   recorded: Partial<Record<Budget, number>>;

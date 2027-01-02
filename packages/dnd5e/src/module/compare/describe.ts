@@ -103,9 +103,10 @@ function describeConcentration(finding: ConcentrationFinding, words: Words): str
   if (finding.step === 'asked') {
     const { amount, actual: dc, ruleset } = finding;
     const save = say('Save', { dc: `${finding.expected}` });
-    const formula = formulaOf(ruleset, CONCENTRATION_DC)?.parts;
+    const formula = formulaOf(ruleset, CONCENTRATION_DC, 'expected')?.parts;
     // The damage is the only value that it reads.
-    const sum = formula && describeFormula(formula, { text, terms: vocabularyOf(ruleset), read: () => amount });
+    const sum =
+      formula && describeFormula(formula, { text, terms: vocabularyOf(ruleset, 'expected'), read: () => amount });
     expected = sum === undefined ? say('After', { save, amount: `${amount}` }) : `${save} = ${sum}`;
     actual = dc === undefined ? say('NoSave') : say('Save', { dc: `${dc}` });
   } else if (finding.step === 'ended') {

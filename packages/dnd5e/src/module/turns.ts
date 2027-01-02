@@ -1,6 +1,5 @@
 import { LANG } from '@dnd5e/lib';
 import type {
-  ChangedAmount,
   LatestUse,
   MachineDefinition,
   RecordedSpending,
@@ -10,10 +9,11 @@ import type {
   TurnReader,
   TurnReading,
 } from '@mondarth/visualizer-api';
-import { amountsUnder, localize, transitionsUnder, withTransitions } from '@mondarth/visualizer-api';
-import { reaction2024, conditionalRegions2024, reactionChart, turn2024 } from '@dnd5e/definitions/turn-2024';
+import { chartUnder, localize } from '@mondarth/visualizer-api';
+import { conditionalRegions, reaction2024, reactionChart, turn2024 } from '@dnd5e/definitions/turn-2024';
 import type { Budget, DomainEvent } from '@dnd5e/definitions/vocabulary-5e';
-import { dnd5e2024, eachBudget } from '@dnd5e/definitions/vocabulary-5e';
+import { amountsInForce, dnd5e2024, eachBudget, termsInForce } from '@dnd5e/definitions/vocabulary-5e';
+import { rulesOf } from '@dnd5e/visualizer';
 import { capabilitiesOf } from './capabilities';
 import { castingOf } from './casting';
 import { followTurn } from './follow-turn';
@@ -43,6 +43,13 @@ const highest = (spending: readonly RecordedSpending[]): Record<Budget, number> 
   eachBudget(budget => Math.max(0, ...spending.map(({ budgets }) => budgets[budget] ?? 0)));
 
 /**
+ * Find what a way to attack is called.
+ * @param id - The ID of its rule, or of what stands for the parts of a Multiattack
+ * @returns The localization key
+ */
+const labelOf = (id: string): string => rulesOf('2024').find(rule => rule.id === id)?.label ?? `${LANG}.Grant.${id}`;
+
+/**
  * Name every way an attack could have been made.
  * @param ways - The ways
  * @returns The description
@@ -51,9 +58,7 @@ function describeWays(ways: readonly AttackWay[]): string {
   if (ways.length === 0) return localize(`${LANG}.Live.Unexplained`);
   return ways
     .map(({ grant, modifier, verified }) => {
-      const way = [grant, ...(modifier === undefined ? [] : [modifier])]
-        .map(id => localize(`${LANG}.Grant.${id}`))
-        .join(' + ');
+      const way = [grant, ...(modifier === undefined ? [] : [modifier])].map(id => localize(labelOf(id))).join(' + ');
       return verified ? way : localize(`${LANG}.Live.Unverified`, { way });
     })
     .join(` ${localize(`${LANG}.Live.Or`)} `);
@@ -79,7 +84,7 @@ const budgetsOf = (state: TurnState): TurnBudget[] =>
  * @returns The others, with what it lacks for them
  */
 const missingFrom = (accessible: ReadonlySet<string>): TurnReading['missing'] =>
-  conditionalRegions2024
+  conditionalRegions()
     .filter(({ id }) => !accessible.has(id))
     .map(({ id, label: name, feature, needs }) => {
       const label = localize(name);
@@ -115,7 +120,7 @@ const extrasIn = ({ extras }: TurnState): TurnReading['lists'] =>
         {
           title: localize(`${LANG}.Live.Extras`),
           lines: extras.map(({ grant, state, certainty }) => ({
-            label: localize(`${LANG}.Grant.${grant}`),
+            label: localize(labelOf(grant)),
             value: localize(`${LANG}.Live.Extra.${state}.${certainty}`),
           })),
         },
@@ -171,13 +176,25 @@ export function createTurnReader(): TurnReader {
     return known;
   };
 
+  let basis: { rules: unknown; terms: unknown; whole: MachineDefinition } | undefined;
+  /**
+   * Forget what was worked out with other rules than those in force now.
+   * @returns The chart of a turn by these, for whoever has nothing special
+   */
+  const forgetOutdated = (): MachineDefinition => {
+    const [rules, terms] = [rulesOf('2024'), termsInForce()];
+    if (basis?.rules !== rules || basis.terms !== terms) {
+      states.clear();
+      basis = { rules, terms, whole: turn2024() };
+    }
+    return basis.whole;
+  };
+
   const read = (turn: TurnInQuestion): TurnReading => {
     const { id, uses, events, spending, continued, current, now, sets } = turn;
     const actor = own(turn.actor);
-    const changed = amountsUnder(sets);
-    const amounts: Partial<Record<Budget, number>> = {};
-    for (const [budget, { amount }] of Object.entries(changed) as [Budget, ChangedAmount][]) amounts[budget] = amount;
-    const added = transitionsUnder(sets, 'turn-2024');
+    const amounts = amountsInForce();
+    forgetOutdated();
     const abilities = { features: featuresOf(turn.actor), capabilities: capabilitiesOf(actor) };
     const plan = multiattackOf(actor);
     const incapacitated = incapacityOf(actor) !== undefined;
@@ -185,7 +202,7 @@ export function createTurnReader(): TurnReader {
       ...abilities,
       uses,
       events,
-      added,
+      sets,
       continued: continued ? 'action' : undefined,
       amounts,
       recorded: highest(spending),
@@ -201,7 +218,7 @@ export function createTurnReader(): TurnReader {
     const multiattack = plan && { plan, engaged: state.multiattackEngaged, text: localize };
     const turnWith = (showInaccessible: boolean): MachineDefinition => {
       const shown = { accessible, showInaccessible, incapacitated, cannotCast, multiattack };
-      return remember(withTransitions(turn2024(abilities, shown), added));
+      return remember(chartUnder(turn2024(abilities, shown), sets));
     };
     const reaction = remember(reactionChart(amounts.reaction, incapacitated));
     return {
@@ -228,14 +245,13 @@ export function createTurnReader(): TurnReader {
           actor,
           state,
           targets: targets.map(target => ({ name: target.name, actor: own(target.actor) })),
-          changed,
+          sets,
           text: localize,
         }),
     };
   };
-  const whole = turn2024();
   const sections = [
-    { id: 'turn', label: whole.label },
+    { id: 'turn', label: `${LANG}.Turn.Turn` },
     { id: 'reaction', label: reaction2024.label },
   ];
   const recorded = [
@@ -244,5 +260,13 @@ export function createTurnReader(): TurnReader {
   ] as const satisfies readonly (TurnEvent & {
     event: DomainEvent;
   })[];
-  return { sections, charts: [whole], events: recorded, read };
+  return {
+    sections,
+    // Nothing is in force yet as this is made.
+    get charts() {
+      return [forgetOutdated()];
+    },
+    events: recorded,
+    read,
+  };
 }

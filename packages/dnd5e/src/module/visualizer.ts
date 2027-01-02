@@ -31,9 +31,9 @@ export const correct: Shared['correct'] = (...given) => visualizer().correct(...
 export const evaluate: Shared['evaluate'] = (...given) => visualizer().evaluate(...given);
 export const readOperand: Shared['readOperand'] = (...given) => visualizer().readOperand(...given);
 export const combine: Shared['combine'] = (...given) => visualizer().combine(...given);
+export const ask: Shared['ask'] = (...given) => visualizer().ask(...given);
 export const rulesOf: Shared['rulesOf'] = (...given) => visualizer().rulesOf(...given);
 export const formulaOf: Shared['formulaOf'] = (...given) => visualizer().formulaOf(...given);
 export const vocabularyOf: Shared['vocabularyOf'] = (...given) => visualizer().vocabularyOf(...given);
 export const describeFormula: Shared['describeFormula'] = (...given) => visualizer().describeFormula(...given);
-export const activeRuleSets: Shared['activeRuleSets'] = (...given) => visualizer().activeRuleSets(...given);
 export const ownRuling: Shared['ownRuling'] = (...given) => visualizer().ownRuling(...given);

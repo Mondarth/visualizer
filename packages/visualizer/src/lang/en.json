@@ -159,8 +159,9 @@
       "None": "none",
       "Changes": "What it changes",
       "Amount": "{what}: {amount} instead of {usual}",
-      "AlsoTakes": "{what}: {cost} as another way to use one",
-      "Heals": "{what} ({cost}): each heals {amount}",
+      "Changed": "{what}: different",
+      "Removed": "{what}: left out",
+      "Unfit": "The change set “{set}” does not fit the game system as it is described now. It has no effect.",
       "Leads": "{chart}: “{from}” also leads to “{to}”: {when}"
     },
     "Outside": {

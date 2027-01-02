@@ -3,7 +3,7 @@ import { NO_TURN, OUTSIDE, sameTurn } from '@mondarth/visualizer-api';
 import { ownRuling, rulesOf } from '@dnd5e/visualizer';
 import { grantOptions } from '@dnd5e/grants';
 import type { Category } from '@dnd5e/definitions/vocabulary-5e';
-import { activationsFor, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
+import { budgetEachTurn, budgetFor, dnd5e2024 } from '@dnd5e/definitions/vocabulary-5e';
 import type { CardContext, CardRefiner } from './card-reading';
 import { readCard } from './card-reading';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
@@ -32,8 +32,13 @@ interface TrackedCard {
 const placeOf = ({ turn }: { turn: Turn }): typeof OUTSIDE | undefined =>
   sameTurn(turn, NO_TURN) ? OUTSIDE : undefined;
 
-/** What takes one of the budget that the GM can limit. */
-const LIMITED = new Set<string | null>(activationsFor(dnd5e2024.outside.budget, true));
+/**
+ * Tell whether something takes one of the budget that the GM can limit.
+ * @param activation - What it takes to use it
+ * @returns Whether it does, at once or on every turn that it lasts
+ */
+const isLimited = (activation: string | null): boolean =>
+  [budgetFor(activation), budgetEachTurn(activation)].includes(dnd5e2024.outside.budget);
 
 /**
  * Find what the GM's rules for outside combat need to know about a use.
@@ -46,7 +51,7 @@ function traitsOf(message: Dnd5eMessage, actor: Dnd5eActor, activation: string |
   const type = message.system.item?.type ?? '';
   const isAttack = type === 'weapon' || message.system.activity?.type === 'attack';
   const ruling = ownRuling(message.getAssociatedItem());
-  const features = featuresOf(actor as unknown as Actor.Implementation);
+  const features = featuresOf(actor);
   const attackAction = grantOptions(rulesOf('2024'), features).find(
     ({ grant, modifier }) => grant.id === 'attack-action' && !modifier,
   );
@@ -54,7 +59,7 @@ function traitsOf(message: Dnd5eMessage, actor: Dnd5eActor, activation: string |
   return {
     type,
     ...(category && { category }),
-    ...(LIMITED.has(activation) && { limited: true }),
+    ...(isLimited(activation) && { limited: true }),
     ...(ruling && { ruling }),
     attacks: attackAction?.grant.attacks ?? 1,
   };

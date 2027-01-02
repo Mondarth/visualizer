@@ -68,7 +68,8 @@ export interface GameMockOptions {
 export function createGameMock(options: GameMockOptions = {}) {
   const { isGM = true, modules = {}, settings = {}, system = 'dnd5e' } = options;
   const stored = new Map<string, unknown>(Object.entries(settings));
-  const defaults = new Map<string, unknown>();
+  // Registered during `init`, before anything is loaded.
+  const defaults = new Map<string, unknown>([['mondarth-visualizer.houseRules', []]]);
   const listeners = new Map<string, (value: unknown) => void>();
 
   return {

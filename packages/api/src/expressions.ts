@@ -1,3 +1,4 @@
+import type { Basis } from './blocks';
 import type { Expression, Operand, Role, Ruleset } from './definition';
 
 /** The outcome of a condition. What cannot be determined is `unknown`, never assumed. */
@@ -7,6 +8,8 @@ export type Truth = boolean | 'unknown';
 export interface EvaluationContext {
   /** Whose formulas and values count. */
   ruleset?: Ruleset;
+  /** With which change sets. Those in force, if left out. */
+  basis?: Basis;
   event?: Record<string, unknown>;
   unlock?: Record<string, unknown>;
   read?: (role: Role, path: string) => unknown;

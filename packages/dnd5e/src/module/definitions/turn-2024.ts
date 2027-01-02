@@ -1,4 +1,5 @@
-import { once } from '@dnd5e/lib';
+import { remembering } from '@dnd5e/lib';
+import { rulesOf } from '@dnd5e/visualizer';
 import type {
   Abilities,
   Expression,
@@ -8,19 +9,19 @@ import type {
   Operand,
   Operation,
   Provenance,
+  Rule,
   Scope,
   Transition,
 } from '@mondarth/visualizer-api';
 import { expressionProperties, isWithin } from '@mondarth/visualizer-api';
 import type { AttackGrant, Casting, GrantOption } from '@dnd5e/grants';
 import { grantOptions, grantsIn } from '@dnd5e/grants';
-import { rules2024 } from '@dnd5e/definitions/rules-2024';
 import type { MultiattackPlan } from '@dnd5e/multiattack';
 import { followedMultiattack, NO_ROUTINE, ROUTINE } from '@dnd5e/definitions/followed-multiattack';
 import { canAct } from '@dnd5e/definitions/conditions';
 import { beginMultiattack, isMultiattack, multiattackMachine } from '@dnd5e/definitions/multiattack';
 import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
-import { activationsFor, dnd5e2024, eachBudget } from '@dnd5e/definitions/vocabulary-5e';
+import { activationsFor, amountsInForce, dnd5e2024, eachBudget } from '@dnd5e/definitions/vocabulary-5e';
 
 type Region = Pick<MachineDefinition, 'nodes' | 'transitions'>;
 
@@ -68,9 +69,6 @@ const eventIs = (property: string, value: string | boolean): Expression => ({
   is: '=',
   right: { value },
 });
-/** How many of each budget there are at first. */
-const amounts = eachBudget((_budget, amount) => amount);
-
 /**
  * Tell whether something takes one of a budget by its activation.
  * @param id - The ID of the budget
@@ -465,8 +463,12 @@ const interaction = budget('interaction', text('Interaction'), {
   provenance: rules('XPHB p24, Interacting with Things'),
 });
 
-const RULES = rules2024;
-const extraGrants = once(() => grantsIn(RULES).filter(({ unlockedBy }) => unlockedBy));
+const extraGrantsIn = remembering((known: readonly Rule[]) => grantsIn(known).filter(({ unlockedBy }) => unlockedBy));
+/**
+ * Find the ways to attack that another attack allows.
+ * @returns Those of the rules in force
+ */
+const extraGrants = (): AttackGrant[] => extraGrantsIn(rulesOf('2024'));
 
 /** A region of the turn that not everybody can use. */
 export interface ConditionalRegion extends Scope {
@@ -475,11 +477,18 @@ export interface ConditionalRegion extends Scope {
   label: string;
 }
 
-/** The regions of the turn that not everybody can use, and what they take, in the order they are drawn in. */
-export const conditionalRegions2024: readonly ConditionalRegion[] = RULES.flatMap(({ label, scope, gives }) => {
-  const part = gives['turn.part'];
-  return part && 'value' in part ? [{ id: String(part.value), label, ...scope }] : [];
-});
+const regionsIn = remembering((known: readonly Rule[]): readonly ConditionalRegion[] =>
+  known.flatMap(({ label, scope, gives }) => {
+    const part = gives['turn.part'];
+    return part && 'value' in part ? [{ id: String(part.value), label, ...scope }] : [];
+  }),
+);
+
+/**
+ * Find the regions of the turn that not everybody can use, and what they take.
+ * @returns Those of the rules in force, in the order that they are drawn in
+ */
+export const conditionalRegions = (): readonly ConditionalRegion[] => regionsIn(rulesOf('2024'));
 
 /**
  * Find which of the conditional regions an actor can use.
@@ -487,7 +496,9 @@ export const conditionalRegions2024: readonly ConditionalRegion[] = RULES.flatMa
  * @returns The IDs of the regions
  */
 export function accessibleRegions(abilities: Abilities): Set<string> {
-  const usable = conditionalRegions2024.filter(region => isWithin(region, abilities)).map(({ id }) => id);
+  const usable = conditionalRegions()
+    .filter(region => isWithin(region, abilities))
+    .map(({ id }) => id);
   // An extra attack that costs a Bonus Action is a use for one.
   const paid = extraGrants().some(({ id, cost }) => cost === 'bonusAction' && usable.includes(`grant.${id}`));
   return new Set(paid ? ['bonus', ...usable] : usable);
@@ -600,7 +611,8 @@ export function turn2024(
     followed,
   } = shown;
   const surge = accessible.has('surge');
-  const options = grantOptions(RULES, abilities.features).filter(
+  const amounts = amountsInForce();
+  const options = grantOptions(rulesOf('2024'), abilities.features).filter(
     ({ modifier }) => !modifier || isWithin(modifier.scope, abilities),
   );
   const attacks = options.find(({ grant }) => grant.id === 'attack-action')?.grant.attacks ?? 1;
@@ -734,7 +746,7 @@ export const reactionIncapacitated2024: MachineDefinition = {
  * @param incapacitated - Whether it cannot act
  * @returns The machine
  */
-export function reactionChart(amount: number = amounts.reaction, incapacitated = false): MachineDefinition {
+export function reactionChart(amount: number = amountsInForce().reaction, incapacitated = false): MachineDefinition {
   const usual = incapacitated ? reactionIncapacitated2024 : reaction2024;
   if (amount <= 1) return usual;
   const refill = { operations: [set(counters.reaction, amount)] };
@@ -823,12 +835,12 @@ function afterReaction(option: GrantOption, state: 'available' | 'spent'): Trans
 export function followedReaction2024(
   incapacitated: boolean,
   features: ReadonlySet<string>,
-  amount: number = amounts.reaction,
+  amount: number = amountsInForce().reaction,
 ): MachineDefinition {
   const usual = reactionChart(amount, incapacitated);
   const refill = set(counters.reaction, amount);
   const region = explaining(counted(usual, '', 'reaction'), 'react');
-  const free = grantOptions(RULES, features).filter(
+  const free = grantOptions(rulesOf('2024'), features).filter(
     ({ grant: { cost, unlockedBy } }) => cost === 'none' && unlockedBy?.during === 'any',
   );
   return {

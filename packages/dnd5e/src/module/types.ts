@@ -231,7 +231,16 @@ export interface Dnd5eActor {
  * @param actor - Any actor
  * @returns The dnd5e identifiers of its features and other items
  */
-export function featuresOf(actor: Actor.Implementation): Set<string> {
+export function featuresOf(actor: Actor.Implementation | NonNullable<Dnd5eItem['actor']>): Set<string> {
   const { items } = actor as unknown as Dnd5eActor;
   return new Set([...items].flatMap(({ system }) => system.identifier || []));
 }
+
+/**
+ * Find the edition of the game that an item is from.
+ * @param item - The item
+ * @param item.system - Its data
+ * @returns The ID of its vocabulary
+ */
+export const editionOf = ({ system }: Partial<Dnd5eItem>): '2014' | '2024' =>
+  system?.source?.rules === '2014' ? '2014' : '2024';

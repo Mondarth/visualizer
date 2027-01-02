@@ -251,6 +251,8 @@ The questions of 5e:
 | `attack.limit` | `mostSpecific` | `turn` or `attackAction`: once in each. `none`: only its cost limits it |
 | `attack.abilityModifier` | `mostSpecific` | `normal`, or `onlyIfNegative` |
 | `turn.part` | `all` | The parts of a turn that not everybody can use, by the ID of their region |
+| `use.cost` | `all` | What using an item can cost besides what its activities say, by the ID of the budget |
+| `healing.part` | `mostSpecific` | How much each part of an item's healing gives, if that is not what is rolled. It can read `@healing.most`, the most that its dice can give |
 
 (schema-formulas)=
 
@@ -520,65 +522,43 @@ come with the module in `definitions/house-rules-5e.ts`.
 | `id` | text | Unique |
 | `label` | text or key | What it is called |
 | `hint` | text or key | What it does, for a person |
+| `kind` | `homebrew` or `correction` | Whether it changes how the game is played, or corrects how this module describes it |
 | `system` | text | The ID of the game system that it changes, such as `dnd5e`. It cannot be used with another |
 | `source` | text | What it came with, such as the ID of a module |
-| `changes` | list of changes | What it changes: each an `AmountChange`, a `UseChange`, a `HealingChange` or a `TransitionChange` |
+| `changes` | list of `Change` | What it changes |
 
-If several sets that are on change the same thing, the first decides.
+If several sets that are on change the same field of an entry, the first decides. Homebrew decides before corrections, whatever the order.
 
-### `AmountChange`
+### `Change`
 
-How many of a budget there are.
-
-| Name | Type | Meaning |
-| --- | --- | --- |
-| `block` | `vocabulary` | The building block that it changes |
-| `table` | `budgets` | The table in it |
-| `id` | text | The ID of the budget. Its chart has to be able to count that far. In 5e, only that of the Reaction can count further than one yet |
-| `amount` | number | How many there are instead |
-
-### `UseChange`
-
-Another way to use items, which takes something else than usual. The usual way stays.
+One entry that is added, changed or taken away. There is one form for all building blocks.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `block` | `rules` | The building block that it changes |
-| `table` | `uses` | The table in it |
-| `items` | `ItemGroup` | The items that it is about |
-| `cost` | text | The ID of the budget that it takes one of |
+| `block` | `vocabulary`, `formulas`, `rules` or `charts` | The building block that it changes |
+| `table` | text | The table in it: one of a vocabulary with IDs, such as `budgets`, or `formulas`, `rules` or `transitions` |
+| `chart?` | text | The ID of the chart, for a transition. Only that of the turn, `turn-2024`, can be changed so far |
+| `id` | text | The ID of the entry |
+| `do` | `add`, `change` or `remove` | |
+| `value?` | an entry, or part of one | The entry without its `id`, or the fields that change. A field is replaced as a whole. Where it has a `provenance`, that is filled in with the set |
+| `was?` | part of an entry | What those fields were when the change was made, to tell whether the game system has changed since. Nothing reads it yet |
 
-### `HealingChange`
+For example, two Reactions each round:
 
-How much items heal if they are used in a certain way.
+```js
+{ block: 'vocabulary', table: 'budgets', id: 'reaction', do: 'change', value: { amount: 2 }, was: { amount: 1 } }
+```
 
-| Name | Type | Meaning |
-| --- | --- | --- |
-| `block` | `formulas` | The building block that it changes |
-| `table` | `healing` | The table in it |
-| `items` | `ItemGroup` | The items that it is about |
-| `cost` | text | The ID of the budget that the use takes one of |
-| `formula` | formula | How much each part of the healing is. It can read `@healing.most`, the most that the dice can give |
+- **All editions are changed.** What a set adds is added to each edition of the game, and what it changes is changed in those that have it.
+- **A set that does not fit is left out as a whole**, and a GM is told. That is the case if it changes an entry that no edition has, or if the blocks with it have an error, such as a rule that reads an unknown property.
+- **A transition is left out** where the chart does not have one of its states.
 
-### `TransitionChange`
+### Blocks in force
 
-Another transition in a chart, between states that it has.
+The engine, the display and the turn read the blocks **in force**: those of the game system, with every set that is on. `vocabularyOf`, `formulaOf` and `rulesOf` give these.
+With `expected` as their last argument, they give the blocks with corrections only. The comparison goes by those, as homebrew differs from the game system on purpose.
 
-| Name | Type | Meaning |
-| --- | --- | --- |
-| `block` | `charts` | The building block that it changes |
-| `table` | `transitions` | The table in it |
-| `chart` | text | The ID of the chart, such as `turn-2024`. Only that of the turn can be changed so far |
-| `transition` | `Transition` | What is added. Its `provenance` is filled in with the set |
-
-It is left out where the chart does not have one of its states, or has a transition with that ID already.
-
-### `ItemGroup`
-
-| Name | Type | Meaning |
-| --- | --- | --- |
-| `label` | text or key | What they are called |
-| `identifiers` | list of text | What the game system identifies them by, whatever their names |
+Both are made again whenever a set is turned on or off, or the game system's module is loaded (`model/blocks.ts`). Whatever keeps something that it worked out from them has to notice that: the blocks are other objects then.
 
 ## What happens, and how far a chart has got
 

@@ -1,4 +1,4 @@
-import { once } from '@dnd5e/lib';
+import { remembering } from '@dnd5e/lib';
 import type {
   Activity,
   Configuration,
@@ -9,14 +9,9 @@ import type {
   Run,
   Surroundings,
 } from '@mondarth/visualizer-api';
-import { activeNodes, inOwnTurn, sameTurn, valueKey, withTransitions } from '@mondarth/visualizer-api';
-import { advance, correct, evaluate, startRun } from '@dnd5e/visualizer';
-import {
-  accessibleRegions,
-  conditionalRegions2024,
-  followedReaction2024,
-  turn2024,
-} from '@dnd5e/definitions/turn-2024';
+import { activeNodes, chartUnder, inOwnTurn, sameTurn, valueKey } from '@mondarth/visualizer-api';
+import { advance, correct, evaluate, rulesOf, startRun } from '@dnd5e/visualizer';
+import { accessibleRegions, conditionalRegions, followedReaction2024, turn2024 } from '@dnd5e/definitions/turn-2024';
 import type { MultiattackPart } from '@dnd5e/definitions/followed-multiattack';
 import { multiattackParts, NO_ROUTINE, poolCount, ROUTINE } from '@dnd5e/definitions/followed-multiattack';
 import { multiattackStates, poolState } from '@dnd5e/definitions/multiattack';
@@ -24,7 +19,6 @@ import type { Budget } from '@dnd5e/definitions/vocabulary-5e';
 import { activationsFor, budgetFor, dnd5e2024, eachBudget } from '@dnd5e/definitions/vocabulary-5e';
 import type { Casting, GrantOption } from '@dnd5e/grants';
 import { grantOptions, grantsIn } from '@dnd5e/grants';
-import { rules2024 } from '@dnd5e/definitions/rules-2024';
 import type { MultiattackPlan, Progress } from '@dnd5e/multiattack';
 import { attacksLeftIn } from '@dnd5e/multiattack';
 import type { AttackWay, LatestUse, Spent, TurnInput, TurnState } from './turn-state';
@@ -64,8 +58,7 @@ interface Moment {
   reaction: Run;
 }
 
-const RULES = rules2024;
-const grants = once(() => grantsIn(RULES));
+const grants = remembering(grantsIn);
 const SELF = 'self';
 /** Whoever else takes a turn. */
 const OTHER = 'other';
@@ -261,9 +254,9 @@ function chartsFor(input: TurnInput): Followed['charts'] {
   const accessible = accessibleRegions({ features });
   if (hasSurged(uses)) accessible.add('surge');
   return {
-    turn: withTransitions(
+    turn: chartUnder(
       turn2024({ features }, { accessible, incapacitated, followed: { casting: { costs }, multiattack } }),
-      input.added,
+      input.sets ?? [],
     ),
     reaction: followedReaction2024(incapacitated, features, input.amounts?.reaction),
   };
@@ -362,7 +355,7 @@ function accessibleIn(
   const accessible = accessibleRegions({ features, capabilities });
   const host = latest?.machine === 'turn' ? latest.host : '';
   const seen = pass.turn.active;
-  for (const { id } of conditionalRegions2024) {
+  for (const { id } of conditionalRegions()) {
     if (seen.has(`${id}.spent`) || host.startsWith(`${id}.`)) accessible.add(id);
   }
   // These show in another's turn too, in which the chart of the turn only waits.
@@ -393,8 +386,8 @@ function slotIn(active: ReadonlyMap<string, Activity>, input: TurnInput): TurnSt
  * @returns Those that the combatant has
  */
 function extrasIn(active: ReadonlyMap<string, Activity>, input: TurnInput): TurnState['extras'] {
-  const held = new Set(grantOptions(RULES, input.features).map(({ grant }) => grant.id));
-  return grants()
+  const held = new Set(grantOptions(rulesOf('2024'), input.features).map(({ grant }) => grant.id));
+  return grants(rulesOf('2024'))
     .filter(({ id, unlockedBy }) => unlockedBy && held.has(id))
     .flatMap(({ id }) => {
       const state = (['spent', 'available'] as const).find(name => active.has(`grant.${id}.${name}`));
@@ -547,7 +540,7 @@ function activeIn(turn: Follower, input: TurnInput, accessible: ReadonlySet<stri
   for (const id of new Set(progress.flat())) {
     active.set(id, progress.every(states => states.includes(id)) ? 'certain' : 'possible');
   }
-  for (const { id } of conditionalRegions2024) {
+  for (const { id } of conditionalRegions()) {
     if (accessible.has(id)) continue;
     for (const node of active.keys()) if (node.startsWith(`${id}.`)) active.delete(node);
     active.set(`${id}.unavailable`, 'certain');
@@ -581,7 +574,7 @@ class Following {
   constructor(input: Followed) {
     const { charts, features, multiattack } = input;
     this.#input = input;
-    this.#options = grantOptions(RULES, features);
+    this.#options = grantOptions(rulesOf('2024'), features);
     this.#parts = multiattack ? multiattackParts(multiattack) : [];
     this.reaction = new Follower(charts.reaction, this.#surroundings(false));
     this.turn = new Follower(charts.turn, this.#surroundings(false));

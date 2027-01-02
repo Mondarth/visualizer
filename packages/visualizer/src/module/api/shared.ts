@@ -1,10 +1,9 @@
 import type { Shared } from '@mondarth/visualizer-api';
 import { describeFormula } from '@module/diagram/describe-formula';
 import { advance, correct, startRun } from '@module/engine/run';
-import { activeRuleSets } from '@module/house-rules/settings';
 import { evaluate, readOperand } from '@module/model/evaluate';
 import { formulaOf } from '@module/model/formulas';
-import { combine, rulesOf } from '@module/model/rules';
+import { ask, combine, rulesOf } from '@module/model/rules';
 import { vocabularyOf } from '@module/model/vocabulary';
 import { ownRuling } from '@module/outside/settings';
 
@@ -16,10 +15,10 @@ export const shared: Shared = {
   evaluate,
   readOperand,
   combine,
+  ask,
   rulesOf,
   formulaOf,
   vocabularyOf,
   describeFormula,
-  activeRuleSets,
   ownRuling,
 };

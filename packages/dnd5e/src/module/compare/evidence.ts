@@ -1,4 +1,4 @@
-import type { Observation } from '@mondarth/visualizer-api';
+import type { Observation, Operand } from '@mondarth/visualizer-api';
 
 /** One part of a damage roll. */
 export interface DamagePart {
@@ -49,8 +49,8 @@ export interface AppliedEffect {
 export interface HouseHealing {
   /** The name of the set that it comes from. Text, or a localization key. */
   set: string;
-  /** How much each part is instead. */
-  formula: string;
+  /** How much each part is instead. It can read `most`, the most that the dice of the part can give. */
+  part: Operand;
   /** The ID of the budget that a use has to take one of. */
   cost: string;
   /** Whether this use does. */
