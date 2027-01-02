@@ -4,7 +4,7 @@ import type { Surroundings } from '@module/engine/run';
 import { advance, assign, lastingOf, startRun, waitsOf } from '@module/engine/run';
 import { log } from '@module/lib/logger';
 import type { Wait } from '@module/model/definition';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
+import type { GeneralEvent } from '@module/model/definitions/general-events';
 import type { Observation, Run } from '@module/model/runtime';
 import type { Castings, RecordStore } from './ports';
 import type { RecordedRun } from './record';
@@ -59,7 +59,7 @@ const sustains = ({ run, definitions }: Pick<FollowedUse, 'run' | 'definitions'>
  */
 function passStep(
   step: Wait['for'],
-  event: DomainEvent,
+  event: GeneralEvent,
   run: Run,
   watched: FollowedUse,
   surroundings: Surroundings,

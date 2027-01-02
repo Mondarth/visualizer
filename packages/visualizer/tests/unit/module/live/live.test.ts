@@ -1296,8 +1296,12 @@ describe('what the GM allows outside combat', () => {
     await settle();
     expect(uses()).toEqual([]);
 
-    await choose('Attacks and spells as switched');
+    await choose('As switched for attacks and spells');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Spells' }));
+    expect(await screen.findByText('Outside combat: attacks not allowed, spells allowed')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Attacks' }));
+    expect(await screen.findByText('Outside combat: attacks allowed, spells allowed')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Attacks' }));
     expect(await screen.findByText('Outside combat: attacks not allowed, spells allowed')).toBeInTheDocument();
     say(createMessage({ id: 'second' }));
     await settle();

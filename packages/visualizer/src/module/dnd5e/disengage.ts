@@ -1,5 +1,6 @@
 import type { Listen } from '@module/api/listeners';
 import type { Announce } from '@module/events/catalogue';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Dnd5eMessage } from './types';
 
 /** What dnd5e gives its own activities for it. It stays the same in every language. */
@@ -28,7 +29,7 @@ export function isDisengage(message: Dnd5eMessage): boolean {
  * @param announce - Passes on what happened
  * @param listen - Listens to Foundry's hooks
  */
-export function watchDisengage(announce: Announce, listen: Listen): void {
+export function watchDisengage(announce: Announce<DomainEvent>, listen: Listen): void {
   const tell = (subject: string, ref: string, card?: string): void => {
     const event = 'disengage';
     announce({

@@ -5,6 +5,8 @@ import type { OutsideTraits } from '@module/outside/rules';
 import { ownRuling } from '@module/outside/settings';
 import { grantOptions } from '@module/model/grants';
 import { rulesOf } from '@module/model/rules';
+import type { Category } from '@module/model/definitions/vocabulary-5e';
+import { activationsFor, dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
 import type { CardContext, CardRefiner } from './card-reading';
 import { readCard } from './card-reading';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
@@ -33,13 +35,17 @@ interface TrackedCard {
 const placeOf = ({ turn }: { turn: Turn }): typeof OUTSIDE | undefined =>
   sameTurn(turn, NO_TURN) ? OUTSIDE : undefined;
 
+/** What takes one of the budget that the GM can limit. */
+const LIMITED = new Set<string | null>(activationsFor(dnd5e2024.outside.budget, true));
+
 /**
  * Find what the GM's rules for outside combat need to know about a use.
  * @param message - The card, or an attack rolled from it
  * @param actor - The actor whose card it is
+ * @param activation - What it takes to use it
  * @returns What they need
  */
-function traitsOf(message: Dnd5eMessage, actor: Dnd5eActor): OutsideTraits {
+function traitsOf(message: Dnd5eMessage, actor: Dnd5eActor, activation: string | null): OutsideTraits {
   const type = message.system.item?.type ?? '';
   const isAttack = type === 'weapon' || message.system.activity?.type === 'attack';
   const ruling = ownRuling(message.getAssociatedItem());
@@ -47,9 +53,11 @@ function traitsOf(message: Dnd5eMessage, actor: Dnd5eActor): OutsideTraits {
   const attackAction = grantOptions(rulesOf('2024'), features).find(
     ({ grant, modifier }) => grant.id === 'attack-action' && !modifier,
   );
+  const category: Category | undefined = type === 'spell' ? 'spell' : isAttack ? 'attack' : undefined;
   return {
     type,
-    category: type === 'spell' ? 'spell' : isAttack ? 'attack' : 'other',
+    ...(category && { category }),
+    ...(LIMITED.has(activation) && { limited: true }),
     ...(ruling && { ruling }),
     attacks: attackAction?.grant.attacks ?? 1,
   };
@@ -106,7 +114,7 @@ export function createCardSource(refiners: readonly CardRefiner[]): Source {
         source: id,
         combatant: state.combatant,
         turn: state.turn,
-        ...(place && { outside: traitsOf(message, actor) }),
+        ...(place && { outside: traitsOf(message, actor, reading.activation) }),
       };
       const reported = JSON.stringify(use);
       if (reported === state.reported) continue;

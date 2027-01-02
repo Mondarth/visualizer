@@ -1,5 +1,4 @@
 import type { Wait } from '@module/model/definition';
-import type { Budget, DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Run } from '@module/model/runtime';
 import type { OutsideRules, OutsideSpending, OutsideTraits } from '@module/outside/rules';
 import { addSpending, DEFAULT_RULES, isAllowed } from '@module/outside/rules';
@@ -73,8 +72,8 @@ export const inOwnTurn = ({ combatant, turn }: Pick<RecordedUse, 'combatant' | '
 export interface RecordedEvent {
   /** Identifies it, such as by the ID of the move or the chat card that it came of. */
   id: string;
-  /** What the chart of the turn can hear. */
-  event: Extract<DomainEvent, 'disengage' | 'reach.left'>;
+  /** The ID of the event, one of those that the game system has recorded for its turns. */
+  event: string;
   combatant: string;
   turn: Turn;
 }
@@ -83,7 +82,8 @@ export interface RecordedEvent {
 export interface RecordedSpending {
   source: string;
   combatant: string;
-  budgets: Partial<Record<Budget, number>>;
+  /** By the ID of the budget. */
+  budgets: Partial<Record<string, number>>;
 }
 
 /** The charts of something an actor used, and where they stand. */
@@ -217,7 +217,7 @@ function useOutside(record: CombatRecord, use: RecordedUse, rules: OutsideRules)
   // What was refused is recorded too, as it still is the latest of its actor.
   const refused = known ? known.refused === true : !isAllowed(rules, spent, use);
   const uses = [...others, refused ? { ...use, refused } : use].slice(-ACTORS_KEPT);
-  // Something already counted does not count again as it goes on, even if the GM gave the Action back since.
+  // Something already counted does not count again as it goes on, even if the GM gave the limit back since.
   const counted = known !== undefined && known.kind !== 'begun';
   const after = refused || counted ? spent : addSpending(rules, spent, use);
   return { ...record, uses, ...(after.length > 0 && { spent: after }) };
@@ -286,7 +286,7 @@ export function applyReport(
 export function sinceLatestTurn(
   record: CombatRecord,
   combatant: string,
-): { uses: RecordedUse[]; events: RecordedEvent['event'][]; partial: boolean } {
+): { uses: RecordedUse[]; events: string[]; partial: boolean } {
   const start = record.turns.findLastIndex(turn => turn.combatant === combatant);
   const span = record.turns.slice(Math.max(start, 0));
   const own = record.turns[start];

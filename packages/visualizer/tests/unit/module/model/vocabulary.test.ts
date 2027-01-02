@@ -16,7 +16,8 @@ describe('the vocabulary of 5e', () => {
     expect(checkVocabulary(dnd5e2024)).toEqual([]);
     const { budgets, resources, events, properties, rolls, values } = dnd5e2024;
     const labels = [...budgets, ...resources, ...events, ...properties, ...rolls, ...values].map(({ label }) => label);
-    const all = [...labels, ...budgets.map(({ plural }) => plural)];
+    const categories = dnd5e2024.outside.categories.flatMap(({ label, inline }) => [label, inline]);
+    const all = [...labels, ...categories, ...budgets.map(({ plural }) => plural)];
     expect(all.filter(label => english(label, { role: '', machine: '' }) === label)).toEqual([]);
   });
 
@@ -71,8 +72,14 @@ describe('another game', () => {
     const { budgets, activations } = threeActions;
     const broken = { ...threeActions, id: 'broken', budgets: [...budgets, ...budgets] };
     expect(() => {
-      registerVocabulary({ ...broken, activations: [...activations, { id: 'slow', paysEachTurn: 'time' }] });
-    }).toThrow('Vocabulary broken: effort is twice in budgets; slow pays with unknown budget time');
+      registerVocabulary({
+        ...broken,
+        activations: [...activations, { id: 'slow', paysEachTurn: 'time' }],
+        outside: { budget: 'luck' },
+      });
+    }).toThrow(
+      'Vocabulary broken: effort is twice in budgets; slow pays with unknown budget time; outside combat limits unknown budget luck',
+    );
     expect(vocabularyOf('broken')).toBeUndefined();
   });
 

@@ -19,3 +19,6 @@ export const generalEvents = [
   { id: 'duration.expired', label: label('duration-expired') },
   { id: 'machine.ended', label: label('machine-ended'), synthetic: true },
 ] as const satisfies readonly EventEntry[];
+
+/** The ID of something that can happen in any game. */
+export type GeneralEvent = (typeof generalEvents)[number]['id'];

@@ -1,5 +1,6 @@
 import type { Listen } from '@module/api/listeners';
 import type { Announce } from '@module/events/catalogue';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import { incapacityOf } from './incapacity';
 import type { Dnd5eActor } from './types';
 
@@ -139,7 +140,7 @@ export function leavesReach(token: Token, path: readonly Step[]): boolean {
  * @param announce - Passes on what happened
  * @param listen - Listens to Foundry's hooks
  */
-export function watchReach(announce: Announce, listen: Listen): void {
+export function watchReach(announce: Announce<DomainEvent>, listen: Listen): void {
   listen('moveToken', (document, operation) => {
     const token = document as unknown as Token;
     const { id, chain, method, origin: from, passed } = operation as unknown as Movement;

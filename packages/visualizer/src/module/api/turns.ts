@@ -1,4 +1,4 @@
-import type { Turn, RecordedEvent, RecordedSpending, RecordedUse } from '@module/live/record';
+import type { Turn, RecordedSpending, RecordedUse } from '@module/live/record';
 import type { Activity, ActiveNodes } from '@module/model/compose';
 import type { MachineDefinition } from '@module/model/definition';
 import type { Fact } from '@module/model/facts';
@@ -18,7 +18,7 @@ export interface TurnInQuestion {
   /** What the combatant did since its latest turn began, in order. */
   uses: readonly RecordedUse[];
   /** What happened to it in that turn besides, in order. */
-  events: readonly RecordedEvent['event'][];
+  events: readonly string[];
   /** What sources know it to have spent, each by itself. */
   spending: readonly RecordedSpending[];
   /** Whether its latest turn went on with an action that was begun in an earlier one. */
@@ -96,6 +96,14 @@ export interface TurnReading {
   inform: (fact: Fact, targets: readonly { name: string; actor: Actor.Implementation }[]) => Info[];
 }
 
+/** Something that happens to a combatant in its own turn, and that how the turn stands depends on. */
+export interface TurnEvent {
+  /** The ID of the event. */
+  event: string;
+  /** Whether it comes of a move, and did not happen if that is undone. It has to be announced with the ID of the move as its `ref`. */
+  ofMove?: true;
+}
+
 /** Follows the turns of a game system. */
 export interface TurnReader {
   /**
@@ -105,6 +113,8 @@ export interface TurnReader {
   sections: readonly { id: string; label: string }[];
   /** The charts that change sets can add to, as they are for whoever has nothing special. */
   charts: readonly MachineDefinition[];
+  /** What to record of a turn besides what is used in it. */
+  events?: readonly TurnEvent[];
   /** Works out how a turn stands from what was recorded of it. */
   read: (turn: TurnInQuestion) => TurnReading;
 }
