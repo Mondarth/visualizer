@@ -13,9 +13,9 @@ other module (`register.ts`). It moves to a package of its own once nothing else
 ## Registering
 
 ```js
-Hooks.once('mondarth-visualizer.ready', api => {
-  api.registerSystem('my-module', description);
-  Hooks.callAll('mondarth-visualizer.moduleReady', 'my-module');
+Hooks.once("mondarth-visualizer.ready", (api) => {
+  api.registerSystem("my-module", description);
+  Hooks.callAll("mondarth-visualizer.moduleReady", "my-module");
 });
 ```
 
@@ -33,18 +33,19 @@ rendered again. Turns in progress are worked out anew from what was recorded, an
 
 ## What a description holds
 
-| | | |
-| --- | --- | --- |
-| `system` | The ID of Foundry's package for the game system | `dnd5e` |
-| `blocks` | For each edition: its `vocabulary`, and perhaps `formulas` and `rules`. See [](schemas.md) | 2024 and 2014 |
-| `sets` | The change sets that come with it, all off at first | Three homebrew sets |
-| `events` | Sources that name what happens in play, for charts to follow. See [](#bm-following-play) | dnd5e's messages and hooks, and midi-qol's |
-| `sources` | Sources that report what is used and spent | dnd5e's chat cards, and midi-qol's count |
-| `documents` | Reads items: what has charts, and the charts of an item or an activity | dnd5e's items |
-| `turns` | Follows the turns of a combat. See [](#api-turns) | The turn and the Reaction |
-| `comparison` | Reads what the comparison of results needs: defences, what an activity does, what sees to Concentration, the names of damage types | dnd5e, with midi-qol |
-| `castings`? | Acts on what is made to wait for its last turn | Long castings |
-| `start`? | Starts whatever else the module does | Long castings, and the entry in dnd5e's own item menus |
+|              |                                                                                                                                    |                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `system`     | The ID of Foundry's package for the game system                                                                                    | `dnd5e`                                                |
+| `blocks`     | For each edition: its `vocabulary`, and perhaps `formulas` and `rules`. See [](schemas.md)                                         | 2024 and 2014                                          |
+| `sets`       | The change sets that come with it, all off at first                                                                                | Three homebrew sets                                    |
+| `events`     | Sources that name what happens in play, for charts to follow. See [](#bm-following-play)                                           | dnd5e's messages and hooks, and midi-qol's             |
+| `sources`    | Sources that report what is used and spent                                                                                         | dnd5e's chat cards, and midi-qol's count               |
+| `documents`  | Reads items: what has charts, and the charts of an item or an activity                                                             | dnd5e's items                                          |
+| `turns`      | Follows the turns of a combat. See [](#api-turns)                                                                                  | The turn and the Reaction                              |
+| `uses`       | Knows the charts of what is used, where that takes more than they say. See [](#api-uses)                                           | Concentration, long castings                           |
+| `comparison` | Reads what the comparison of results needs: defences, what an activity does, what sees to Concentration, the names of damage types | dnd5e, with midi-qol                                   |
+| `castings`?  | Acts on what is made to wait for its last turn                                                                                     | Long castings                                          |
+| `start`?     | Starts whatever else the module does                                                                                               | Long castings, and the entry in dnd5e's own item menus |
 
 The types are in `packages/visualizer/src/module/api/game-system.ts`.
 
@@ -63,14 +64,14 @@ gets back what it can show.
 Visualizer keeps the record of what was used, and shows the result. What a turn consists of is the game system's business: `turns.read` is given what was recorded of a combatant since its latest turn began,
 and returns how that turn stands.
 
-| | |
-| --- | --- |
-| `charts` | Any number of them, each with its machine and active nodes. If a chart has regions, a user can hide each of them, or else the chart as a whole |
-| `budgets` | What there is to spend, with the least and most that was spent |
-| `missing` | Parts of the charts that the combatant cannot use, and why |
-| `notes`, `lists`, `ways` | Whatever else there is to say: in lines, in lists, and about single uses |
-| `latest` | The chart and state that the latest use is carried out in, for its own charts to be shown there |
-| `inform` | Says how something that matters to a state stands now |
+|                          |                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `charts`                 | Any number of them, each with its machine and active nodes. If a chart has regions, a user can hide each of them, or else the chart as a whole |
+| `budgets`                | What there is to spend, with the least and most that was spent                                                                                 |
+| `missing`                | Parts of the charts that the combatant cannot use, and why                                                                                     |
+| `notes`, `lists`, `ways` | Whatever else there is to say: in lines, in lists, and about single uses                                                                       |
+| `latest`                 | The chart and state that the latest use is carried out in, for its own charts to be shown there                                                |
+| `inform`                 | Says how something that matters to a state stands now                                                                                          |
 
 All text in it is in the user's language already. Return the same machine as before if nothing about it changed, as its diagram is laid out again otherwise.
 
@@ -79,11 +80,25 @@ one chart and one budget. Nothing in the window is written for either.
 
 This is code for now. Once charts can have conditional and repeated parts, the turn becomes a chart that a GM can edit, and this part of the API goes away.
 
+(api-uses)=
+
+## Following what is used
+
+Visualizer runs the charts of what is used by itself, with the engine. `uses` answers what the charts do not say:
+
+- `concerns`: whether an event is about a chart. An actor can be under several effects, so that the end of one says nothing of the others.
+- `progressOf`: how many turns an action has taken, and how many it takes, if it takes several.
+- `isReady`: whether what was made to wait for its last turn is only waiting to be used now.
+- `standingOf`: where the charts stand if nobody runs them, as without a GM.
+
+It expects two things of the charts that `machinesOf` makes. The first is the source's own, and the one for each target has the same ID with `.target` after it. And a chart that an actor is only ever in one of, such as
+Concentration, is marked as `single`.
+
 ## Opening the diagrams of an item
 
-Visualizer adds *Show State Diagram* to the header of item sheets and to chat cards. For any other menu, `api.itemMenuEntry(item)` makes the entry, with an `icon`, a `label` and an
+Visualizer adds _Show State Diagram_ to the header of item sheets and to chat cards. For any other menu, `api.itemMenuEntry(item)` makes the entry, with an `icon`, a `label` and an
 `onClick`. It is `undefined` if there are no charts of the item, or the user may not see them.
 
 ## What is still missing
 
-Visualizer still refers to 5e directly for the charts of Concentration and of actions that take several turns, and for the budgets and other names in the vocabulary that its own types use. These follow, one part at a time.
+Visualizer still refers to 5e directly in the comparison with what was expected, which is that of 5e, and for the budgets and other names in the vocabulary that its own types use. These follow, one part at a time.

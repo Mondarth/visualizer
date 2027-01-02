@@ -2,7 +2,8 @@
   import { untrack } from 'svelte';
 
   import { createDescriber } from '@module/diagram/describe';
-  import { activityStanding, runStanding, waysNotTaken, withoutWays } from '@module/live/activity-standing';
+  import { standingOf } from '@module/api/systems';
+  import { runStanding, waysNotTaken, withoutWays } from '@module/live/activity-standing';
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { UseView } from '@module/live/live-turns';
@@ -46,7 +47,7 @@
   const definition = $derived(standAlone(label, withoutWays(machines, notTaken)));
   const describer = $derived(createDescriber(machines, text));
   const marks = $derived(preferences.markDifferences ? outside.marksOn(use.card, machines) : undefined);
-  const standing = $derived((run && runStanding(machines, run)) ?? activityStanding(machines, use.waitsFor));
+  const standing = $derived((run && runStanding(machines, run)) ?? standingOf(machines, use.waitsFor));
 
   let shown = $state(untrack(() => !old));
   let expanded = $state(true);

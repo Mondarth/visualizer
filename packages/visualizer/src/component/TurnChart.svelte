@@ -2,7 +2,8 @@
   import type { Info, LatestUse, TurnChart } from '@module/api/turns';
   import type { Mark } from '@module/compare/marks';
   import { createDescriber } from '@module/diagram/describe';
-  import { activityStanding, runStanding } from '@module/live/activity-standing';
+  import { standingOf } from '@module/api/systems';
+  import { runStanding } from '@module/live/activity-standing';
   import type { Localize } from '@module/lib/localize';
   import type { TurnPreferences } from '@module/live/preferences';
   import type { ActiveNodes, Activity } from '@module/model/compose';
@@ -87,7 +88,7 @@
     const settled = chart.active;
     if (doing && host !== undefined) {
       const { active: within, focus: step } =
-        (doing.run && runStanding(all, doing.run)) ?? activityStanding(all, doing.use.waitsFor);
+        (doing.run && runStanding(all, doing.run)) ?? standingOf(all, doing.use.waitsFor);
       // Once it is over the turn has moved on, even while its diagram is held.
       const around = over ? settled : occupy(machine, settled, host, doing.certainty);
       const nested: [string, Activity][] = within.size > 0 ? [[NESTED, 'certain'], ...within] : [];

@@ -195,6 +195,12 @@ export const describeThreeActions = (more: Partial<GameSystem> = {}): GameSystem
     machinesOf: () => Promise.resolve([]),
   },
   turns: threeActionTurns,
+  uses: {
+    concerns: () => true,
+    progressOf: () => undefined,
+    isReady: () => false,
+    standingOf: () => ({ active: new Map() }),
+  },
   comparison: {
     defencesOf: () => undefined,
     ruleOf: () => undefined,

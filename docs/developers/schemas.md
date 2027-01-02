@@ -308,6 +308,7 @@ The types are in `definition.ts`. `validateDefinitions` checks a set of charts t
 | `id` | text | Such as `concentration-2024` |
 | `label` | text | Its name |
 | `kind` | `activity`, `effect` or `lifecycle` | It runs to completion, lasts on a participant, or belongs to a combatant or turn |
+| `single?` | `true` | A participant is only ever in one of it, so that beginning another ends it, as with Concentration |
 | `ruleset` | vocabulary ID | What its terms mean |
 | `roles` | list of text | Its participants, such as `source` and `target`. Each is bound to actors as it runs |
 | `nodes` | list of `MachineNode` | |

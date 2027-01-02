@@ -163,6 +163,7 @@ export const concentration2024: MachineDefinition = {
   id: 'concentration-2024',
   label: 'MONDARTH-VISUALIZER.Machine.Concentration',
   kind: 'effect',
+  single: true,
   ruleset: '2024',
   roles: ['source'],
   provenance: { origin: 'rules', ref: 'XPHB, Concentration' },

@@ -1,3 +1,4 @@
+import type { Progress } from '@module/api/uses';
 import type { MachineDefinition } from '../definition';
 import type { Run } from '../runtime';
 import { valueKey } from '../values';
@@ -136,19 +137,6 @@ export const longActionConcentration = (actions: readonly string[]): MachineDefi
     })),
   ],
 });
-
-/** How far an action that takes several turns has got. */
-export interface Progress {
-  /** The number of turns whose Action it took. */
-  taken: number;
-  of: number;
-  /** Whether it still goes on, as far as is known. */
-  underway: boolean;
-  /** Whether it is complete, as far as is known. */
-  complete: boolean;
-  /** Whether the Action of its last turn may have gone to something else. */
-  abandoned: boolean;
-}
 
 /**
  * Read how far an action that takes several turns has got.
