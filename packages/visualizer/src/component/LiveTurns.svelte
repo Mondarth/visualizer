@@ -1,8 +1,8 @@
 <script lang="ts">
+  import type { Localize } from '@mondarth/visualizer-api';
   import { untrack } from 'svelte';
   import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
-  import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { CombatantView, LiveView } from '@module/live/live-turns';
   import type { PreferenceStore, Scope } from '@module/live/preferences';

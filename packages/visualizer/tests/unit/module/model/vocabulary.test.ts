@@ -1,13 +1,13 @@
+import type { Observation, Surroundings } from '@mondarth/visualizer-api';
+import { activeNodes, budgetIn } from '@mondarth/visualizer-api';
 import { beforeAll, describe, expect, test } from 'vitest';
 
 import { createDescriber, describeOperation, describeTransition } from '@module/diagram/describe';
-import type { Surroundings } from '@module/engine/run';
-import { activeNodes, advance, startRun } from '@module/engine/run';
-import { activationsFor, budgetFor, dnd5e2014, dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
+import { advance, startRun } from '@module/engine/run';
+import { activationsFor, budgetFor, dnd5e2014, dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
 import { factsAt } from '@module/model/facts';
-import type { Observation } from '@module/model/runtime';
 import { validateDefinitions } from '@module/model/validate';
-import { budgetIn, checkVocabulary, registerVocabulary, vocabularyOf } from '@module/model/vocabulary';
+import { checkVocabulary, registerVocabulary, vocabularyOf } from '@module/model/vocabulary';
 import { english } from '../../mocks/dnd5e';
 import { threeActions, threeActionTurn } from '../../mocks/three-actions';
 

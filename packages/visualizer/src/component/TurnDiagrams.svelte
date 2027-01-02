@@ -1,15 +1,12 @@
 <script lang="ts">
+  import type { LatestUse, Localize, MachineDefinition, Run } from '@mondarth/visualizer-api';
   import { untrack } from 'svelte';
 
-  import type { LatestUse } from '@module/api/turns';
   import { waysNotTaken, withoutWays } from '@module/live/activity-standing';
-  import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { CombatantView } from '@module/live/live-turns';
   import { HOLD_TIME } from '@module/live/preferences';
   import type { TurnPreferences } from '@module/live/preferences';
-  import type { MachineDefinition } from '@module/model/definition';
-  import type { Run } from '@module/model/runtime';
   import TurnChart from './TurnChart.svelte';
 
   interface Props {

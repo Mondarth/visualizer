@@ -19,6 +19,7 @@
     "test": "vitest --typecheck --run"
   },
   "devDependencies": {
+    "@mondarth/visualizer-api": "workspace:*",
     "elkjs": "^0.12.2"
   }
 }

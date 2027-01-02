@@ -1,10 +1,15 @@
-import type { FollowedUse, Standing, UseReader } from '@module/api/uses';
-import type { Activity } from '@module/model/compose';
-import { nestedId } from '@module/model/compose';
-import type { MachineDefinition, Wait } from '@module/model/definition';
-import { concentration2024 } from '@module/model/definitions/hold-person-2024';
-import { isLongAction, progressOf } from '@module/model/definitions/long-action';
-import type { Observation } from '@module/model/runtime';
+import type {
+  Activity,
+  FollowedUse,
+  MachineDefinition,
+  Observation,
+  Standing,
+  UseReader,
+  Wait,
+} from '@mondarth/visualizer-api';
+import { nestedId } from '@mondarth/visualizer-api';
+import { concentration2024 } from '@module/dnd5e/definitions/hold-person-2024';
+import { isLongAction, progressOf } from '@module/dnd5e/definitions/long-action';
 
 /**
  * Tell whether an event is about the effect that keeps charts waiting until all their turns are taken.

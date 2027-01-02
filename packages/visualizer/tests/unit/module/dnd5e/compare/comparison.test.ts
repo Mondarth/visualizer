@@ -1,9 +1,9 @@
+import type { Observation } from '@mondarth/visualizer-api';
 import { expect, test, vi } from 'vitest';
 
 import { reportOf } from '@module/compare/differences';
 import type { Judgement } from '@module/dnd5e/compare/compare';
 import { Comparison5e } from '@module/dnd5e/compare/comparison';
-import type { Observation } from '@module/model/runtime';
 import { english } from '../../../mocks/dnd5e';
 import { installFoundryMocks } from '../../../mocks/foundry';
 import { listen } from '../../../mocks/game-system';

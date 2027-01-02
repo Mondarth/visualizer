@@ -99,7 +99,7 @@ Runs on every push to `main`:
 1. **CI**: the whole of Dev CI. Nothing is released unless it passes.
 2. **Semantic release**, with a token from the release App:
    1. on the very first run, tags the first commit `v0.0.0`, so that versions start at `0.x` (see `CONTRIBUTING.md`);
-   2. works out the next version from the commits since the last `v*` tag that change `packages/visualizer`, and stops if none warrants a release;
+   2. works out the next version from the commits since the last `v*` tag that change `packages/visualizer` or `packages/api`, and stops if none warrants a release;
    3. writes the release notes and the module's `CHANGELOG.md`;
    4. runs `packages/visualizer/scripts/release/package.ts`, which stamps the version into `module.json`, builds the
       module and zips it as `packages/visualizer/releases/module-v<version>.zip`;

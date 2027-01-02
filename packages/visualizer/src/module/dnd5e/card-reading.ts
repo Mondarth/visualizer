@@ -1,5 +1,4 @@
-import type { RecordedUse } from '@module/live/record';
-import type { Wait } from '@module/model/definition';
+import type { RecordedUse, Wait } from '@mondarth/visualizer-api';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
 
 /** What a chat card shows of a use. */

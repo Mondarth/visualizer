@@ -1,10 +1,10 @@
+import type { Observation } from '@mondarth/visualizer-api';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { Care, ConcentrationEvidence, ConcentrationFinding } from '@module/dnd5e/compare/concentration';
 import { compareConcentration, gatherConcentration, settle } from '@module/dnd5e/compare/concentration';
 import { Concentrations } from '@module/dnd5e/compare/concentrations';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import type { Observation } from '@module/model/runtime';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
 
 const MERRIC = 'Actor.merric';
 const HELD = 'Actor.merric.ActiveEffect.held';

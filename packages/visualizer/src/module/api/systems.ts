@@ -1,11 +1,16 @@
+import type {
+  ActivityAddress,
+  Circumstances,
+  GameSystem,
+  MachineDefinition,
+  Progress,
+  Run,
+  Standing,
+  Vocabulary,
+  Wait,
+} from '@mondarth/visualizer-api';
 import { replaceBlocks } from '@module/model/blocks';
-import type { MachineDefinition, Wait } from '@module/model/definition';
-import type { Run } from '@module/model/runtime';
-import type { Vocabulary } from '@module/model/vocabulary';
 import { vocabularyOf } from '@module/model/vocabulary';
-import type { ActivityAddress, Circumstances } from './documents';
-import type { GameSystem } from './game-system';
-import type { Progress, Standing } from './uses';
 
 /** What modules registered, by their IDs. Nothing of it is used before it is loaded. */
 const offered = new Map<string, GameSystem>();

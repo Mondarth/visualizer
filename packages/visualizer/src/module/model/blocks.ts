@@ -1,16 +1,7 @@
-import type { FormulaEntry } from './formulas';
+import type { Blocks } from '@mondarth/visualizer-api';
 import { forgetFormulas, registerFormulas } from './formulas';
-import type { Rule } from './rules';
 import { forgetRules, registerRules } from './rules';
-import type { Vocabulary } from './vocabulary';
 import { forgetVocabulary, registerVocabulary } from './vocabulary';
-
-/** What describes one edition of a game, besides its charts. */
-export interface Blocks {
-  vocabulary: Vocabulary;
-  formulas?: readonly FormulaEntry[];
-  rules?: readonly Rule[];
-}
 
 const add = (all: readonly Blocks[]): void => {
   for (const { vocabulary, formulas = [], rules = [] } of all) {

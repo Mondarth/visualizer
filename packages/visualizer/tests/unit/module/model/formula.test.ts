@@ -1,14 +1,13 @@
+import type { EvaluationContext, Operand } from '@mondarth/visualizer-api';
+import { calculate, parseFormula, valuesIn } from '@mondarth/visualizer-api';
 import { beforeAll, describe, expect, test } from 'vitest';
 
 import { createDescriber, describeOperation } from '@module/diagram/describe';
 import { describeFormula } from '@module/diagram/describe-formula';
-import type { Operand } from '@module/model/definition';
-import { CONCENTRATION_DC } from '@module/model/definitions/formulas-5e';
-import { concentration2024 } from '@module/model/definitions/hold-person-2024';
-import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
-import type { EvaluationContext } from '@module/model/evaluate';
+import { CONCENTRATION_DC } from '@module/dnd5e/definitions/formulas-5e';
+import { concentration2024 } from '@module/dnd5e/definitions/hold-person-2024';
+import { dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
 import { evaluate, readOperand } from '@module/model/evaluate';
-import { calculate, parseFormula, valuesIn } from '@module/model/formula';
 import { formulaOf, registerFormulas } from '@module/model/formulas';
 import { validateDefinitions } from '@module/model/validate';
 import { registerVocabulary } from '@module/model/vocabulary';

@@ -1,16 +1,15 @@
+import type { ActiveNodes, MachineDefinition, Observation, Wait } from '@mondarth/visualizer-api';
+import { NESTED, activeNodes, nestedId } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
 import { createDescriber } from '@module/diagram/describe';
 import { layoutMachine } from '@module/diagram/layout';
 import { uses5e } from '@module/dnd5e/uses';
 import { translateActivity } from '@module/dnd5e/translate-activity';
-import { activeNodes, advance, startRun } from '@module/engine/run';
-import type { ActiveNodes } from '@module/model/compose';
-import { NESTED, nestedId, nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
-import type { MachineDefinition, Wait } from '@module/model/definition';
-import { multiattackChart } from '@module/model/definitions/multiattack';
-import { turn2024 } from '@module/model/definitions/turn-2024';
-import type { Observation } from '@module/model/runtime';
+import { advance, startRun } from '@module/engine/run';
+import { nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
+import { multiattackChart } from '@module/dnd5e/definitions/multiattack';
+import { turn2024 } from '@module/dnd5e/definitions/turn-2024';
 import { validateDefinitions } from '@module/model/validate';
 import { bless, createActivity, english, petrifyingGaze } from '../../mocks/dnd5e';
 

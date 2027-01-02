@@ -1,9 +1,16 @@
-import type { Expression, MachineNode, Operation, Role, Transition } from '@module/model/definition';
-import type { EvaluationContext, Truth } from '@module/model/evaluate';
+import type {
+  Configuration,
+  EvaluationContext,
+  Expression,
+  MachineNode,
+  Operation,
+  Role,
+  Transition,
+  Truth,
+} from '@mondarth/visualizer-api';
+import { budgetIn, valueKey } from '@mondarth/visualizer-api';
 import { evaluate, readOperand } from '@module/model/evaluate';
-import type { Configuration } from '@module/model/runtime';
-import { valueKey } from '@module/model/values';
-import { budgetIn, vocabularyOf } from '@module/model/vocabulary';
+import { vocabularyOf } from '@module/model/vocabulary';
 import type { Chart } from './chart';
 
 /*

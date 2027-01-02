@@ -1,31 +1,12 @@
-import type { MenuEntry } from '@module/apps/menu-entries';
+import type { GameSystem, VisualizerApi } from '@mondarth/visualizer-api';
 import { itemMenuEntry } from '@module/apps/menu-entries';
 import { MODULE_ID } from '@module/lib/constants';
 import { LANG } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
-import type { GameSystem } from './game-system';
+import { shared } from './shared';
 import { loadSystem, offerSystem } from './systems';
 
-/** What Visualizer offers to other modules. It is not stable yet: anything can change with its version. */
-export interface VisualizerApi {
-  /** Goes up with every change that modules have to be adapted to. */
-  readonly version: number;
-  /**
-   * Register what a module describes of a game system. It is used once the module sends the hook
-   * `mondarth-visualizer.moduleReady`, with its ID. To change something, register it again, and send the hook again.
-   * @param module - The ID of the module
-   * @param system - What it describes
-   */
-  registerSystem: (module: string, system: GameSystem) => void;
-  /**
-   * Make an entry that opens the diagrams of an item, for a menu that Visualizer does not know of.
-   * @param document - What the menu is for
-   * @returns The entry, or `undefined` if there are no charts of it, or the user may not see them
-   */
-  itemMenuEntry: (document: unknown) => MenuEntry | undefined;
-}
-
-const api: VisualizerApi = Object.freeze({ version: 0, registerSystem: offerSystem, itemMenuEntry });
+const api: VisualizerApi = Object.freeze({ version: 0, registerSystem: offerSystem, itemMenuEntry, ...shared });
 
 /**
  * Let other modules register. To be called once, during `setup`, when each of them has had the chance to listen.

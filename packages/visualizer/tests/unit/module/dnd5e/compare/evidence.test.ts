@@ -1,9 +1,9 @@
+import type { Observation } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
 import type { DamageTrait, Defences, Evidence, Rule } from '@module/dnd5e/compare/evidence';
 import { gather } from '@module/dnd5e/compare/evidence';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import type { Observation } from '@module/model/runtime';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
 
 const NONE: DamageTrait = { types: [], bypasses: [] };
 const defences = (ac: number, resistance = NONE): Defences => ({

@@ -1,7 +1,8 @@
+import type { TurnReport } from '@mondarth/visualizer-api';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { RecordStore } from '@module/live/ports';
-import type { CombatRecord, TurnReport } from '@module/live/record';
+import type { CombatRecord } from '@module/live/record';
 import { applyReport, emptyRecord, sinceLatestTurn } from '@module/live/record';
 import { Recorder } from '@module/live/recorder';
 import { createUse } from '../../mocks/live';

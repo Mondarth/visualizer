@@ -123,7 +123,7 @@ A formula is written as text, such as `min(30, max(10, floor(@damage / 2)))`, an
 - **Unknown stays unknown.** If a value is missing, the result is *not known*, never 0.
 - **Dice are allowed**, and rolled by Foundry. Everything else is calculated without it, so it can be tested alone.
 
-This part exists. `model/formula.ts` reads and calculates a formula, `diagram/describe-formula.ts` puts it into words, and the vocabulary's
+This part exists. `packages/api/src/formula.ts` reads and calculates a formula, `diagram/describe-formula.ts` puts it into words, and the vocabulary's
 `values` say what `@damage` is and where it is found. The game system's own formulas have an ID and are registered for each ruleset
 (`definitions/formulas-5e.ts`), so the DC to keep Concentration is written down once: the chart and the comparison both refer to it as
 `{ calculated: 'concentration.dc' }`. D&D 2014 has a formula of its own, without the limit of 30.
@@ -334,7 +334,7 @@ below replaces something that exists and is worth it without the next, and nothi
 Each is a pull request of its own, and only watches:
 
 1. **Vocabulary**: tables for budgets, activations, values and events, replacing the copies in code and the built-in words of 5e. The small test system
-   begins here. Nothing looks different. **Built**: `packages/visualizer/src/module/model/vocabulary.ts` has the tables' form, and `definitions/vocabulary-5e.ts` the rows for
+   begins here. Nothing looks different. **Built**: `packages/api/src/vocabulary.ts` has the tables' form, and `definitions/vocabulary-5e.ts` the rows for
    5e. Questions follow with the rules in step 3.
 2. **Formulas** that are calculated and explain themselves. The DC for Concentration is the first.
 3. **Rules**: the attack grants, their modifiers and the conditional regions of the turn in the new form.

@@ -1,7 +1,6 @@
 <script lang="ts">
-  import type { Localize } from '@module/lib/localize';
+  import type { Localize, Ruling } from '@mondarth/visualizer-api';
   import { LANG } from '@module/lib/localize';
-  import type { Ruling } from '@module/outside/rules';
   import type { ItemRulingControl } from '@module/outside/settings';
 
   interface Props {

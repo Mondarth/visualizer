@@ -1,8 +1,10 @@
+import type { OutsideTraits, RecordedUse } from '@mondarth/visualizer-api';
+import { NO_TURN } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
-import type { CombatRecord, RecordedUse } from '@module/live/record';
-import { applyReport, emptyRecord, NO_TURN } from '@module/live/record';
-import type { OutsideRules, OutsideTraits } from '@module/outside/rules';
+import type { CombatRecord } from '@module/live/record';
+import { applyReport, emptyRecord } from '@module/live/record';
+import type { OutsideRules } from '@module/outside/rules';
 import { amountSpent, DEFAULT_RULES, isAllowed, spendingOf } from '@module/outside/rules';
 import { createUse } from '../../mocks/live';
 

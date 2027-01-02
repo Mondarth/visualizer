@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import { catCardRefiner } from '@module/cat/card-refiner';
+import { catCardRefiner } from '@module/dnd5e/cat/card-refiner';
 import type { CardContext, CardReading } from '@module/dnd5e/card-reading';
 import { readCard } from '@module/dnd5e/card-reading';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
-import { midiCardRefiner } from '@module/midi-qol/card-refiner';
+import { midiCardRefiner } from '@module/dnd5e/midi-qol/card-refiner';
 import { BEAR, createActor, createActorEffect, createBlessCard, createMessage } from '../../mocks/live';
 
 const context = (changes: Partial<CardContext> = {}): CardContext => ({

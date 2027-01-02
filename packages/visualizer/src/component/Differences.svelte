@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { Localize } from '@mondarth/visualizer-api';
   import type { Difference, Differences } from '@module/compare/differences';
   import { KEPT_CASES } from '@module/compare/differences';
-  import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
 
   interface Props {

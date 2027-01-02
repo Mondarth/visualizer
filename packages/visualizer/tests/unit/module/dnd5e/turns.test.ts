@@ -1,6 +1,6 @@
+import type { TurnInQuestion, TurnReading } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test } from 'vitest';
 
-import type { TurnInQuestion, TurnReading } from '@module/api/turns';
 import { createTurnReader } from '@module/dnd5e/turns';
 import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';

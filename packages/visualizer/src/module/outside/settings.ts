@@ -1,7 +1,8 @@
+import type { Ruling } from '@mondarth/visualizer-api';
 import { createSubscriber } from 'svelte/reactivity';
 
 import { MODULE_ID } from '@module/lib/constants';
-import type { OutsideRules, Ruling } from './rules';
+import type { OutsideRules } from './rules';
 import { DEFAULT_RULES } from './rules';
 
 /** Changes the rules, for a GM. */

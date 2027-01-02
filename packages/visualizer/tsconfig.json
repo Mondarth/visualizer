@@ -10,7 +10,6 @@
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true,
-    "rootDir": "./src",
     "paths": {
       "@component/*": ["./src/component/*"],
       "@module/*": ["./src/module/*"]

@@ -8,7 +8,20 @@ followed from its charts and rules alone, which will change much of this. **Do n
 :::
 
 What is described for 5e is still part of Visualizer, in `packages/visualizer/src/module/dnd5e`, but it is registered through the API like that of any
-other module (`register.ts`). It moves to a package of its own once nothing else in Visualizer refers to it.
+other module (`register.ts`). It is about to become a package of its own, so lint rules already keep the two apart: nothing else in Visualizer imports it, and it
+imports nothing else from Visualizer.
+
+## What is shared
+
+A module gets what it needs of Visualizer in two ways:
+
+- **The package `@mondarth/visualizer-api`** (`packages/api`) has the types, and helpers that depend on nothing but what they are given, such as `calculate` and
+  `withTransitions`. Each module bundles the ones that it uses.
+- **The API object**, which comes with the hook `mondarth-visualizer.ready`, has the functions that go by what is loaded, such as `evaluate`, `combine` and `startRun`
+  (`Shared` in `api.ts`). A module that bundled its own copy of these would find no vocabulary, formulas or rules in it.
+
+These functions cannot be used before the hook, so a module must not call them while its code loads. For 5e, `dnd5e/visualizer.ts` passes them on under their own
+names, and throws an error if it is too early.
 
 ## Registering
 
@@ -47,7 +60,7 @@ rendered again. Turns in progress are worked out anew from what was recorded, an
 | `castings`?  | Acts on what is made to wait for its last turn                                                                                     | Long castings                                          |
 | `start`?     | Starts whatever else the module does                                                                                               | Long castings, and the entry in dnd5e's own item menus |
 
-The types are in `packages/visualizer/src/module/api/game-system.ts`.
+The types are in `packages/api/src/game-system.ts`.
 
 **Listen through `listen`.** Each `start` is given a function `listen`, which takes what `Hooks.on` takes. Use it instead of `Hooks.on`. Visualizer then removes the listeners when the module is loaded again;
 any others would still be there, and count everything twice.
@@ -117,7 +130,7 @@ Findings and cases are plain data, as a GM can keep them. Kept cases can be olde
 
 It is only asked on a GM's client. Without a `comparison`, *Mark unexpected results* is not offered.
 
-For 5e, `dnd5e/compare/` does this. The types are in `api/comparison.ts`.
+For 5e, `dnd5e/compare/` does this. The types are in `packages/api/src/comparison.ts`.
 
 ## Names
 

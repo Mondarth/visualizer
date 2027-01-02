@@ -1,17 +1,17 @@
-import type { Localize } from '@module/lib/localize';
-import { LANG } from '@module/lib/localize';
 import type {
   Expression,
+  Localize,
   MachineDefinition,
   MachineNode,
   Operand,
   Operation,
   Transition,
-} from '@module/model/definition';
-import { parseFormula } from '@module/model/formula';
+  Vocabulary,
+} from '@mondarth/visualizer-api';
+import { budgetIn, parseFormula } from '@mondarth/visualizer-api';
+import { LANG } from '@module/lib/localize';
 import { formulaOf } from '@module/model/formulas';
-import type { Vocabulary } from '@module/model/vocabulary';
-import { budgetIn, vocabularyOf } from '@module/model/vocabulary';
+import { vocabularyOf } from '@module/model/vocabulary';
 import { describeFormula } from './describe-formula';
 
 /** What describing a definition needs: text, and the names of the machines it refers to. */

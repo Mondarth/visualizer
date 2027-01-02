@@ -1,6 +1,5 @@
-import type { Listen } from '@module/api/listeners';
-import type { Announce } from '@module/events/catalogue';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
+import type { Announce, Listen } from '@mondarth/visualizer-api';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
 import type { Dnd5eMessage } from './types';
 
 /** What dnd5e gives its own activities for it. It stays the same in every language. */

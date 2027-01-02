@@ -1,6 +1,6 @@
+import type { GameSystem } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { GameSystem } from '@module/api/game-system';
 import { createGuarded } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { describeThreeActions, threeActionRules, threeActions } from '../../mocks/three-actions';
@@ -143,6 +143,9 @@ describe('the API', () => {
 
 test('5e is loaded with no more than the modules that are active', async () => {
   const { describeDnd5e } = await import('@module/dnd5e/register');
+  const { connect } = await import('@module/dnd5e/visualizer');
+  const { shared } = await import('@module/api/shared');
+  connect(shared);
   installFoundryMocks();
   expect(describeDnd5e({ itemMenuEntry: () => undefined }).events.map(({ id }) => id)).toEqual(['dnd5e']);
   installFoundryMocks({ modules: { 'midi-qol': { active: true } } });

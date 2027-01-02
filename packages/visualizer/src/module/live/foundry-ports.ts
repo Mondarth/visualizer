@@ -1,8 +1,8 @@
+import type { TurnReport } from '@mondarth/visualizer-api';
+import { OUTSIDE } from '@mondarth/visualizer-api';
 import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
 import type { RecordStore, ReportChannel } from './ports';
-import type { TurnReport } from './record';
-import { OUTSIDE } from './record';
 
 const QUERY = `${MODULE_ID}.report`;
 

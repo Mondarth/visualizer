@@ -1,7 +1,5 @@
-import type { Localize } from '@module/lib/localize';
+import type { Formula, Localize, Operator, Vocabulary } from '@mondarth/visualizer-api';
 import { LANG } from '@module/lib/localize';
-import type { Formula, Operator } from '@module/model/formula';
-import type { Vocabulary } from '@module/model/vocabulary';
 
 const PREFIX = `${LANG}.Formula`;
 const SYMBOLS: Record<Operator, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };

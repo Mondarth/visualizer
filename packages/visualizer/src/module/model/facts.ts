@@ -1,16 +1,16 @@
-import type { Expression, MachineDefinition, Operand, Operation, Role, Transition } from './definition';
-import type { PropertyEntry, Vocabulary } from './vocabulary';
-import { budgetIn, vocabularyOf } from './vocabulary';
-
-/** Something about a participant that decides, or is changed by, how a machine goes on. */
-export type Fact =
-  /** A property of its data, or a budget of its turn such as `turn.actions`. */
-  | { about: 'value'; role: Role; path: string }
-  | { about: 'status'; role: Role; status: string }
-  /** That a change set has a part in it. `label` is its name. */
-  | { about: 'set'; role: Role; label: string }
-  /** Which of its weapons have a mastery or property. */
-  | { about: 'weapons'; role: Role; having: 'mastery' | 'property'; value: string };
+import type {
+  Expression,
+  Fact,
+  MachineDefinition,
+  Operand,
+  Operation,
+  PropertyEntry,
+  Role,
+  Transition,
+  Vocabulary,
+} from '@mondarth/visualizer-api';
+import { budgetIn } from '@mondarth/visualizer-api';
+import { vocabularyOf } from './vocabulary';
 
 /** What the terms of a definition mean. */
 type Terms = Vocabulary | undefined;

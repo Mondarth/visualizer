@@ -1,7 +1,6 @@
-import type { Listen } from '@module/api/listeners';
+import type { Announce, Listen } from '@mondarth/visualizer-api';
 import type { Care, Remnant } from '@module/dnd5e/compare/concentration';
-import type { Announce } from '@module/events/catalogue';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
 
 type HitPoints = Partial<Record<'value' | 'temp' | 'effectiveMax', number | null>>;

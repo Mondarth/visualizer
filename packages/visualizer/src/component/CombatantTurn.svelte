@@ -1,11 +1,9 @@
 <script lang="ts">
-  import type { TurnBudget } from '@module/api/turns';
-  import { inOwnTurn } from '@module/live/record';
-  import type { Localize } from '@module/lib/localize';
+  import type { Localize, TurnBudget, Wait } from '@mondarth/visualizer-api';
+  import { inOwnTurn } from '@mondarth/visualizer-api';
   import { LANG } from '@module/lib/localize';
   import type { CombatantView } from '@module/live/live-turns';
   import type { TurnPreferences } from '@module/live/preferences';
-  import type { Wait } from '@module/model/definition';
   import AccessPanel from './AccessPanel.svelte';
   import TurnDiagrams from './TurnDiagrams.svelte';
 

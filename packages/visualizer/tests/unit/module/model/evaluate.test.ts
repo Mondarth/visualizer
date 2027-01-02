@@ -1,7 +1,6 @@
+import type { EvaluationContext, Expression, Truth } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
-import type { Expression } from '@module/model/definition';
-import type { EvaluationContext, Truth } from '@module/model/evaluate';
 import { evaluate } from '@module/model/evaluate';
 
 const yes: Expression = { op: 'compare', left: { value: 1 }, is: '=', right: { value: 1 } };

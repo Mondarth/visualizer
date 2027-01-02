@@ -1,0 +1,13 @@
+{
+  "name": "@mondarth/visualizer-api",
+  "description": "What Visualizer and the modules that describe a game system to it agree on: types, and helpers that depend on nothing.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  }
+}

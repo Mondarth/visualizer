@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import type { NamedItem } from '@module/dnd5e/read-multiattack';
 import { multiattackOf, readMultiattack } from '@module/dnd5e/read-multiattack';
-import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
+import { UNKNOWN_MULTIATTACK } from '@module/dnd5e/multiattack';
 import { createActor } from '../../mocks/live';
 
 const ITEMS: NamedItem[] = [

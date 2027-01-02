@@ -1,7 +1,7 @@
+import type { Localize } from '@mondarth/visualizer-api';
 import type { Dnd5eActivity, Dnd5eEffect, Dnd5eItem } from '@module/dnd5e/types';
 import type { Guarded } from '@module/access/access';
 import en from '../../../src/lang/en.json';
-import type { Localize } from '@module/lib/localize';
 
 /**
  * Localize from the module's own `en.json`, as Foundry would. A missing key comes back unchanged.

@@ -1,21 +1,7 @@
-import type { Expression, Operand, Role, Ruleset } from './definition';
-import type { Formula } from './formula';
-import { calculate, parseFormula } from './formula';
+import type { EvaluationContext, Expression, Formula, Operand, Truth } from '@mondarth/visualizer-api';
+import { calculate, parseFormula } from '@mondarth/visualizer-api';
 import { formulaOf } from './formulas';
 import { vocabularyOf } from './vocabulary';
-
-/** The outcome of a condition. What cannot be determined is `unknown`, never assumed. */
-export type Truth = boolean | 'unknown';
-
-/** What an expression can read. Anything missing, or read as `undefined`, makes the outcome `unknown`. */
-export interface EvaluationContext {
-  /** Whose formulas and values count. */
-  ruleset?: Ruleset;
-  event?: Record<string, unknown>;
-  unlock?: Record<string, unknown>;
-  read?: (role: Role, path: string) => unknown;
-  hasStatus?: (role: Role, status: string) => boolean | undefined;
-}
 
 /**
  * Work out a formula with the values of the vocabulary.

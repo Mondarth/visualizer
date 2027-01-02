@@ -1,8 +1,9 @@
+import { localize } from '@mondarth/visualizer-api';
 import { mount } from 'svelte';
 
 import LiveTurnsView from '@component/LiveTurns.svelte';
 import { MODULE_ID } from '@module/lib/constants';
-import { LANG, localize } from '@module/lib/localize';
+import { LANG } from '@module/lib/localize';
 import type { Differences } from '@module/compare/differences';
 import type { LiveTurns } from '@module/live/live-turns';
 import type { PreferenceStore } from '@module/live/preferences';

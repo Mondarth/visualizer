@@ -1,4 +1,4 @@
-import type { Observation } from '@module/model/runtime';
+import type { Observation } from '@mondarth/visualizer-api';
 
 /** One part of a damage roll. */
 export interface DamagePart {

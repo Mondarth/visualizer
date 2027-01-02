@@ -1,6 +1,5 @@
-import type { ActivityAddress, Circumstances } from '@module/api/documents';
-import { localize } from '@module/lib/localize';
-import type { MachineDefinition } from '@module/model/definition';
+import type { ActivityAddress, Circumstances, MachineDefinition } from '@mondarth/visualizer-api';
+import { localize } from '@mondarth/visualizer-api';
 import { healingBy, houseHealingOf } from './healing';
 import { longActionsOf } from './long-action';
 import { translateActivity } from './translate-activity';

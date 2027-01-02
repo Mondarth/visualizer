@@ -1,9 +1,8 @@
 <script lang="ts">
+  import type { ItemCharts, Localize } from '@mondarth/visualizer-api';
   import { SvelteSet } from 'svelte/reactivity';
 
-  import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
-  import type { ItemCharts } from '@module/api/documents';
   import type { AccessControl } from '@module/access/access';
   import { createDescriber } from '@module/diagram/describe';
   import type { ItemRulingControl } from '@module/outside/settings';

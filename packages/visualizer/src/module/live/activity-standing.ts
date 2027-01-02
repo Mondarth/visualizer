@@ -1,9 +1,6 @@
-import type { Standing } from '@module/api/uses';
-import { activeNodes, waitsOf } from '@module/engine/run';
-import type { Activity } from '@module/model/compose';
-import { nestedId } from '@module/model/compose';
-import type { MachineDefinition } from '@module/model/definition';
-import type { Run } from '@module/model/runtime';
+import type { Activity, MachineDefinition, Run, Standing } from '@mondarth/visualizer-api';
+import { activeNodes, nestedId } from '@mondarth/visualizer-api';
+import { waitsOf } from '@module/engine/run';
 
 /**
  * Where the machines of an activity stand, going by a run of them.

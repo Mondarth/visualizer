@@ -1,9 +1,9 @@
+import type { Case, DescribedFinding, Localize } from '@mondarth/visualizer-api';
+import { localize } from '@mondarth/visualizer-api';
 import { createSubscriber, SvelteSet } from 'svelte/reactivity';
 
-import type { Case, DescribedFinding } from '@module/api/comparison';
 import { MODULE_ID } from '@module/lib/constants';
-import type { Localize } from '@module/lib/localize';
-import { LANG, localize } from '@module/lib/localize';
+import { LANG } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
 import type { Comparisons } from './comparisons';
 

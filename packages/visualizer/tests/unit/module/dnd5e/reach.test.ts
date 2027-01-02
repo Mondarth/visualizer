@@ -1,8 +1,8 @@
+import type { Announcement } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test } from 'vitest';
 
 import { leavesReach, reachOf, watchReach } from '@module/dnd5e/reach';
 import type { Step } from '@module/dnd5e/reach';
-import type { Announcement } from '@module/events/catalogue';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { listen } from '../../mocks/game-system';
 import { createActor } from '../../mocks/live';

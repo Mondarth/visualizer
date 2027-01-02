@@ -69,7 +69,7 @@ function isTagOf(tagFormat: string, tag: string): boolean {
 }
 
 /** The module was in `src` before the repository became a workspace, and its first release counts that work too. */
-const ON_VISUALIZER = 'on packages/visualizer, src';
+const ON_VISUALIZER = 'on packages/api, packages/visualizer, src';
 
 describe("Visualizer's releases", async () => {
   const config = await configOf('packages/visualizer');

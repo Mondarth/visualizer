@@ -1,6 +1,6 @@
+import type { Case } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { Case } from '@module/api/comparison';
 import type { Compared, KeptCase } from '@module/compare/differences';
 import { Differences, KEPT_CASES, registerKeptCases } from '@module/compare/differences';
 import { installFoundryMocks } from '../../mocks/foundry';

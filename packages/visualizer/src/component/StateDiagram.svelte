@@ -1,9 +1,7 @@
 <script lang="ts">
-  import type { Localize } from '@module/lib/localize';
+  import type { ActiveNodes, Localize, MachineDefinition } from '@mondarth/visualizer-api';
+  import { NESTED } from '@mondarth/visualizer-api';
   import { LANG } from '@module/lib/localize';
-  import type { MachineDefinition } from '@module/model/definition';
-  import type { ActiveNodes } from '@module/model/compose';
-  import { NESTED } from '@module/model/compose';
   import type { Mark } from '@module/compare/marks';
   import type { Describer } from '@module/diagram/describe';
   import type { Layout, Measure, PlacedEdge, PlacedNode } from '@module/diagram/layout';

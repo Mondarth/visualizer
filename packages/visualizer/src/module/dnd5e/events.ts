@@ -1,10 +1,8 @@
-import type { Listen } from '@module/api/listeners';
-import type { Announce, PlaySource } from '@module/events/catalogue';
-import { MODULE_ID } from '@module/lib/constants';
-import { log } from '@module/lib/logger';
+import { MODULE_ID, log } from '@module/dnd5e/lib';
+import type { Announce, Listen, PlaySource } from '@mondarth/visualizer-api';
 import type { DamagePart } from '@module/dnd5e/compare/evidence';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-5e';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
+import { budgetEachTurn, budgetFor } from '@module/dnd5e/definitions/vocabulary-5e';
 import { watchAppliedDamage } from './applied-damage';
 import { cardOf, didHit, isHidden } from './card-reading';
 import { watchConcentration } from './concentration';

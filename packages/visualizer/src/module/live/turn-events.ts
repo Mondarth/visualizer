@@ -1,7 +1,5 @@
-import type { Observation } from '@module/model/runtime';
-import type { TurnEvent } from '@module/api/turns';
+import type { Observation, TurnEvent, TurnReport } from '@mondarth/visualizer-api';
 import type { RecordStore } from './ports';
-import type { TurnReport } from './record';
 
 /** What is read of a token that moved. */
 interface MovedToken {

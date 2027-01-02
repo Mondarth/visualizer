@@ -1,17 +1,6 @@
-import type { Provenance, Ruleset } from './definition';
-import type { Formula } from './formula';
-import { parseFormula, valuesIn } from './formula';
+import type { FormulaEntry, Known, Ruleset } from '@mondarth/visualizer-api';
+import { parseFormula, valuesIn } from '@mondarth/visualizer-api';
 import { vocabularyOf } from './vocabulary';
-
-/** How much something is, by the rules. Charts and comparisons refer to it by ID, so that it is written down once. */
-export interface FormulaEntry {
-  id: string;
-  /** Such as `max(10, floor(@damage / 2))`. */
-  formula: string;
-  provenance: Provenance;
-}
-
-type Known = FormulaEntry & { parts: Formula };
 
 const known = new Map<Ruleset, ReadonlyMap<string, Known>>();
 

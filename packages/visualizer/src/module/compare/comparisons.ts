@@ -1,7 +1,5 @@
+import type { Case, Comparison, DescribedFinding, Finding, Observation, Words } from '@mondarth/visualizer-api';
 import { createSubscriber } from 'svelte/reactivity';
-
-import type { Case, Comparison, DescribedFinding, Finding, Words } from '@module/api/comparison';
-import type { Observation } from '@module/model/runtime';
 
 /**
  * What the game system compares, for whoever may see it. It can tell of hidden rolls and of an enemy's defences, so that is a GM only.

@@ -1,11 +1,17 @@
-import type { Case, Comparison, Finding } from '@module/api/comparison';
-import type { GameSystem } from '@module/api/game-system';
-import type { TurnReader } from '@module/api/turns';
-import { activeNodes, advance, startRun } from '@module/engine/run';
-import type { Expression, MachineDefinition, Operation } from '@module/model/definition';
-import { generalEvents } from '@module/model/definitions/general-events';
-import type { Rule } from '@module/model/rules';
-import type { Vocabulary } from '@module/model/vocabulary';
+import type {
+  Case,
+  Comparison,
+  Expression,
+  Finding,
+  GameSystem,
+  MachineDefinition,
+  Operation,
+  Rule,
+  TurnReader,
+  Vocabulary,
+} from '@mondarth/visualizer-api';
+import { activeNodes, generalEvents } from '@mondarth/visualizer-api';
+import { advance, startRun } from '@module/engine/run';
 
 /*
  * A made-up game, unlike 5e on purpose: three equal actions in a turn, and a growing penalty for each further strike. There is no

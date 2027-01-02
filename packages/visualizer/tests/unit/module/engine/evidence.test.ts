@@ -1,9 +1,15 @@
+import type {
+  Expression,
+  MachineDefinition,
+  Observation,
+  Run,
+  Surroundings,
+  Transition,
+} from '@mondarth/visualizer-api';
+import { activeNodes } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
-import type { Surroundings } from '@module/engine/run';
-import { activeNodes, advance, correct, startRun } from '@module/engine/run';
-import type { Expression, MachineDefinition, Transition } from '@module/model/definition';
-import type { Observation, Run } from '@module/model/runtime';
+import { advance, correct, startRun } from '@module/engine/run';
 import { validateDefinitions } from '@module/model/validate';
 import { createDescriber, describeTransition } from '@module/diagram/describe';
 import { english } from '../../mocks/dnd5e';

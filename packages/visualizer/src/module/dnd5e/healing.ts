@@ -1,8 +1,7 @@
+import { calculate, healingUnder, parseFormula } from '@mondarth/visualizer-api';
+import { activeRuleSets } from '@module/dnd5e/visualizer';
 import type { HouseHealing } from '@module/dnd5e/compare/evidence';
-import { activeRuleSets } from '@module/house-rules/settings';
-import { budgetFor } from '@module/model/definitions/vocabulary-5e';
-import { calculate, parseFormula } from '@module/model/formula';
-import { healingUnder } from '@module/model/rule-sets';
+import { budgetFor } from '@module/dnd5e/definitions/vocabulary-5e';
 import type { Dnd5eActivity, Dnd5eItem } from './types';
 
 /**

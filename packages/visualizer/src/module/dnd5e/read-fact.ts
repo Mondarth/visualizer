@@ -1,11 +1,8 @@
-import type { Info } from '@module/api/turns';
-import { LANG } from '@module/lib/localize';
-import type { Localize } from '@module/lib/localize';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
-import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
-import type { ChangedAmount } from '@module/model/rule-sets';
-import type { Fact } from '@module/model/facts';
-import { budgetIn } from '@module/model/vocabulary';
+import { LANG } from '@module/dnd5e/lib';
+import type { ChangedAmount, Fact, Info, Localize } from '@mondarth/visualizer-api';
+import { budgetIn } from '@mondarth/visualizer-api';
+import type { Budget } from '@module/dnd5e/definitions/vocabulary-5e';
+import { dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
 import { castingOf } from './casting';
 import { incapacityOf } from './incapacity';
 import type { Spent, TurnState } from './turn-state';

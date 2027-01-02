@@ -1,5 +1,5 @@
-import type { LongAction } from '@module/model/definitions/long-action';
-import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-5e';
+import type { LongAction } from '@module/dnd5e/definitions/long-action';
+import { budgetEachTurn, budgetFor } from '@module/dnd5e/definitions/vocabulary-5e';
 import { ritualCasting } from './ritual';
 import type { Dnd5eActivity } from './types';
 

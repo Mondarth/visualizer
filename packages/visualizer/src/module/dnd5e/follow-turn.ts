@@ -1,29 +1,32 @@
-import type { Surroundings } from '@module/engine/run';
-import { activeNodes, advance, correct, startRun } from '@module/engine/run';
-import type { Activity } from '@module/model/compose';
-import type { MachineDefinition } from '@module/model/definition';
+import { once } from '@module/dnd5e/lib';
+import type {
+  Activity,
+  Configuration,
+  MachineDefinition,
+  MachineInstance,
+  Observation,
+  RecordedUse,
+  Run,
+  Surroundings,
+} from '@mondarth/visualizer-api';
+import { activeNodes, inOwnTurn, sameTurn, valueKey, withTransitions } from '@mondarth/visualizer-api';
+import { advance, correct, evaluate, startRun } from '@module/dnd5e/visualizer';
 import {
   accessibleRegions,
   conditionalRegions2024,
   followedReaction2024,
   turn2024,
-} from '@module/model/definitions/turn-2024';
-import type { MultiattackPart } from '@module/model/definitions/followed-multiattack';
-import { multiattackParts, NO_ROUTINE, poolCount, ROUTINE } from '@module/model/definitions/followed-multiattack';
-import { multiattackStates, poolState } from '@module/model/definitions/multiattack';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
-import { activationsFor, budgetFor, dnd5e2024, eachBudget } from '@module/model/definitions/vocabulary-5e';
-import { evaluate } from '@module/model/evaluate';
-import type { Casting, GrantOption } from '@module/model/grants';
-import { grantOptions, grantsIn } from '@module/model/grants';
-import { rules2024 } from '@module/model/definitions/rules-2024';
-import { withTransitions } from '@module/model/rule-sets';
-import type { MultiattackPlan, Progress } from '@module/model/multiattack';
-import { attacksLeftIn } from '@module/model/multiattack';
-import type { Configuration, MachineInstance, Observation, Run } from '@module/model/runtime';
-import { valueKey } from '@module/model/values';
-import type { RecordedUse } from '@module/live/record';
-import { inOwnTurn, sameTurn } from '@module/live/record';
+} from '@module/dnd5e/definitions/turn-2024';
+import type { MultiattackPart } from '@module/dnd5e/definitions/followed-multiattack';
+import { multiattackParts, NO_ROUTINE, poolCount, ROUTINE } from '@module/dnd5e/definitions/followed-multiattack';
+import { multiattackStates, poolState } from '@module/dnd5e/definitions/multiattack';
+import type { Budget } from '@module/dnd5e/definitions/vocabulary-5e';
+import { activationsFor, budgetFor, dnd5e2024, eachBudget } from '@module/dnd5e/definitions/vocabulary-5e';
+import type { Casting, GrantOption } from '@module/dnd5e/grants';
+import { grantOptions, grantsIn } from '@module/dnd5e/grants';
+import { rules2024 } from '@module/dnd5e/definitions/rules-2024';
+import type { MultiattackPlan, Progress } from '@module/dnd5e/multiattack';
+import { attacksLeftIn } from '@module/dnd5e/multiattack';
 import type { AttackWay, LatestUse, Spent, TurnInput, TurnState } from './turn-state';
 import { costOf, hostOf, isMultiattack, MULTIATTACK_WAY } from './turn-state';
 
@@ -62,7 +65,7 @@ interface Moment {
 }
 
 const RULES = rules2024;
-const GRANTS = grantsIn(RULES);
+const grants = once(() => grantsIn(RULES));
 const SELF = 'self';
 /** Whoever else takes a turn. */
 const OTHER = 'other';
@@ -391,11 +394,13 @@ function slotIn(active: ReadonlyMap<string, Activity>, input: TurnInput): TurnSt
  */
 function extrasIn(active: ReadonlyMap<string, Activity>, input: TurnInput): TurnState['extras'] {
   const held = new Set(grantOptions(RULES, input.features).map(({ grant }) => grant.id));
-  return GRANTS.filter(({ id, unlockedBy }) => unlockedBy && held.has(id)).flatMap(({ id }) => {
-    const state = (['spent', 'available'] as const).find(name => active.has(`grant.${id}.${name}`));
-    const certainty = state && active.get(`grant.${id}.${state}`);
-    return certainty ? [{ grant: id, state, certainty }] : [];
-  });
+  return grants()
+    .filter(({ id, unlockedBy }) => unlockedBy && held.has(id))
+    .flatMap(({ id }) => {
+      const state = (['spent', 'available'] as const).find(name => active.has(`grant.${id}.${name}`));
+      const certainty = state && active.get(`grant.${id}.${state}`);
+      return certainty ? [{ grant: id, state, certainty }] : [];
+    });
 }
 
 /**

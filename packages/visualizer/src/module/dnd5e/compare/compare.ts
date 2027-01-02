@@ -1,4 +1,4 @@
-import { calculate, parseFormula } from '@module/model/formula';
+import { calculate, parseFormula } from '@mondarth/visualizer-api';
 import type { ConcentrationFinding } from './concentration';
 import type { DamagePart, DamageTrait, Defences, Evidence, HouseHealing } from './evidence';
 

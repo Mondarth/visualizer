@@ -1,8 +1,19 @@
-import type { Activity } from '@module/model/compose';
-import type { MachineDefinition, Role, Ruleset, Transition } from '@module/model/definition';
-import type { EvaluationContext } from '@module/model/evaluate';
-import { valueKey } from '@module/model/values';
-import type { Configuration, MachineInstance, Observation, PendingWait, Run, TraceEntry } from '@module/model/runtime';
+import type {
+  Activity,
+  Configuration,
+  EvaluationContext,
+  MachineDefinition,
+  MachineInstance,
+  Observation,
+  PendingWait,
+  Role,
+  Ruleset,
+  Run,
+  Surroundings,
+  TraceEntry,
+  Transition,
+} from '@mondarth/visualizer-api';
+import { activeNodes, valueKey } from '@mondarth/visualizer-api';
 import type { Chart } from './chart';
 import { chartOf } from './chart';
 import type { Outcome, Outcomes } from './step';
@@ -11,18 +22,6 @@ import { begin, MOST_CONFIGURATIONS, react, settle } from './step';
 /*
  * Runs machines without acting on the game: they follow what is observed. Everything here is a pure function of plain data.
  */
-
-/** What the engine works with. */
-export interface Surroundings {
-  /** The definitions, including every one that another of them starts. */
-  definitions: readonly MachineDefinition[];
-  /** Reads a property of an actor, found by its UUID. */
-  read?: (actor: string, path: string) => unknown;
-  /** Whether an actor has a condition. */
-  hasStatus?: (actor: string, status: string) => boolean | undefined;
-  /** Tells whether an event is about an instance, where the actor alone does not say so. It is, if left out. */
-  concerns?: (observation: Observation, instance: MachineInstance, definition: MachineDefinition) => boolean;
-}
 
 /** Something for the instances of a run to react to. */
 type Stimulus =
@@ -104,20 +103,6 @@ export function lastingOf(run: Run, definitions: readonly MachineDefinition[]): 
   });
   if (lasting.length === 0) return undefined;
   return lasting.every(end => end === 'certain') ? 'over' : 'ongoing';
-}
-
-/**
- * Find the active nodes of an instance.
- * @param instance - The instance
- * @returns Whether each surely or possibly is active, by ID
- */
-export function activeNodes(instance: MachineInstance): Map<string, Activity> {
-  const { possible } = instance;
-  const certain = instance.certain && !instance.incomplete;
-  const ids = new Set(possible.flatMap(({ active }) => active));
-  return new Map(
-    [...ids].map(id => [id, certain && possible.every(({ active }) => active.includes(id)) ? 'certain' : 'possible']),
-  );
 }
 
 /**
