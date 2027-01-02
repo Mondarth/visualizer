@@ -99,7 +99,7 @@ A GM turns [change sets](https://docs.mondarth.com/visualizer/module/latest/usag
 You can read them in the sidebar's **Compendium Packs** tab, in the folder *Mondarth Visualizer (D&D 5e)*:
 
 Homebrew Examples
-: The sets above, one journal each, with every change that they make. A copy of one in your world has no effect yet: only the sets that come with the module can be turned on.
+: The sets above, one journal each, with every change that they make. To get a copy, drag one into your world's journals. The copy can be turned on like the others, and it is best to give it a name of its own: open the journal, and click the pencil beside the page. The set is called what its page is called, whatever the name of the journal.
 
 Game System
 : What the module describes of D&D 2024 and 2014, such as its rules for attacks. What is changed in the compendium has no effect.

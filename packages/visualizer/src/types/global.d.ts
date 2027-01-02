@@ -8,6 +8,7 @@ import type { Ruling } from '@mondarth/visualizer-api';
  * @see https://github.com/League-of-Foundry-Developers/foundry-vtt-types
  */
 import type { KeptCase } from '@module/compare/differences';
+import type { ChosenSet } from '@module/house-rules/chosen';
 import type { Scope } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
 import type { OutsideRules } from '@module/outside/rules';
@@ -27,7 +28,7 @@ declare module 'fvtt-types/configuration' {
   interface SettingConfig {
     'mondarth-visualizer.outsideCombat': { record?: CombatRecord };
     'mondarth-visualizer.outsideRules': Partial<OutsideRules>;
-    'mondarth-visualizer.houseRules': string[];
+    'mondarth-visualizer.houseRules': ChosenSet[];
     'mondarth-visualizer.scope': Scope;
     'mondarth-visualizer.hiddenSections': string[];
     'mondarth-visualizer.show': string;

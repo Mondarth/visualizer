@@ -31,7 +31,9 @@ let inForce: readonly RuleSet[] = [];
  * @throws {Error} If something is wrong with that itself. Then what was there before stays
  */
 function putSetsInForce({ editions, needs, sets }: GameSystem): void {
-  const chosen = chosenSets().flatMap(id => sets.find(set => set.id === id) ?? []);
+  const chosen = chosenSets().flatMap(one =>
+    typeof one === 'string' ? (sets.find(({ id }) => id === one) ?? []) : one,
+  );
   const applied = putInForce(blocksOf(editions), chosen, needs);
   inForce = applied.sets;
   for (const { set, error } of applied.unfit) {
