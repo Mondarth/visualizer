@@ -12,8 +12,16 @@ import { ApplicationV2Mock, DocumentSheetV2Mock } from './mocks/application';
 
 // The module's windows extend Foundry's classes as they are imported, which is before any test can install a mock.
 Object.assign(globalThis, {
-  foundry: { applications: { api: { ApplicationV2: ApplicationV2Mock, DocumentSheetV2: DocumentSheetV2Mock } } },
+  foundry: {
+    abstract: { TypeDataModel: vi.fn() },
+    applications: {
+      api: { ApplicationV2: ApplicationV2Mock, DocumentSheetV2: DocumentSheetV2Mock },
+      apps: { DocumentSheetConfig: { registerSheet: vi.fn() } },
+      sheets: { journal: { JournalEntryPageSheet: DocumentSheetV2Mock } },
+    },
+  },
   Item: vi.fn(),
+  JournalEntryPage: vi.fn(),
 });
 
 // What describes 5e is registered as its module is loaded, which most tests do without.

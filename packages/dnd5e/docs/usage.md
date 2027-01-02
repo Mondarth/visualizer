@@ -96,6 +96,16 @@ A GM turns [change sets](https://docs.mondarth.com/visualizer/module/latest/usag
 | **Healing potions heal the most as an Action** | Whoever takes an Action to drink or give one regains the most that its dice can give. With a Bonus Action, it is rolled as usual |
 | **Disengage ends after the first move away** | Disengage protects the first move that leaves an enemy's reach, and ends with it. In the game system it lasts for the rest of the turn |
 
+You can read them in the sidebar's **Compendium Packs** tab, in the folder *Mondarth Visualizer (D&D 5e)*:
+
+Homebrew Examples
+: The sets above, one journal each, with every change that they make. A copy of one in your world has no effect yet: only the sets that come with the module can be turned on.
+
+Game System
+: What the module describes of D&D 2024 and 2014, such as its rules for attacks. What is changed in the compendium has no effect.
+
+Only GMs and assistant GMs see them. While Mondarth Visualizer is switched off, Foundry says that it cannot read these pages. Nothing is lost: they are back as soon as it is on.
+
 **Turning on the healing potion set does not make a potion ask how to use it.** Visualizer only watches so far, so that question comes from dnd5e or midi-qol.
 They ask only if the potion has more than one activity, and a standard potion has one, for a Bonus Action: it is rolled at once. To have the choice,
 give the potion a second activity:

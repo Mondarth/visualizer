@@ -33,6 +33,28 @@
       "path": "dist/lang/en.json"
     }
   ],
+  "packs": [
+    {
+      "name": "game-system",
+      "label": "Game System",
+      "path": "packs/game-system",
+      "type": "JournalEntry",
+      "ownership": { "PLAYER": "NONE", "ASSISTANT": "OBSERVER" }
+    },
+    {
+      "name": "homebrew-examples",
+      "label": "Homebrew Examples",
+      "path": "packs/homebrew-examples",
+      "type": "JournalEntry",
+      "ownership": { "PLAYER": "NONE", "ASSISTANT": "OBSERVER" }
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "Mondarth Visualizer (D&D 5e)",
+      "packs": ["game-system", "homebrew-examples"]
+    }
+  ],
   "authors": [
     {
       "name": "Ulenar of Mondarth",

@@ -29,7 +29,8 @@ Run the commands in the root. `pnpm build`, `pnpm test` and the like then run in
 
 The compose file in `.foundryvtt/` runs the pinned Foundry VTT release (`VERSION` in `.foundryvtt/.env`) with
 `module.json` and `dist` of `packages/visualizer` and `packages/dnd5e` mounted, read-only, as the modules `mondarth-visualizer` and `mondarth-visualizer-dnd5e`: only what Foundry VTT loads, as the release
-package lays it out. Enable both in your world. If a module gains other folders that Foundry VTT loads, such as `packs`, mount them there too.
+package lays it out. Enable both in your world. The compendiums of the module for dnd5e (`packages/dnd5e/packs`) are mounted too, and not read-only, as Foundry VTT keeps a lock beside them.
+If a module gains other folders that Foundry VTT loads, mount them there as well.
 
 1. Copy `.foundryvtt/secrets.example.json` to `.foundryvtt/secrets.json` and fill in your foundryvtt.com credentials,
    your licence key and an admin password for the server. The file is ignored by {program}`git`.
@@ -65,6 +66,9 @@ package lays it out. Enable both in your world. If a module gains other folders 
    The `dist` folder must exist when the server starts, so build first. `pnpm build` writes into it without removing it,
    so the server sees each build. Anything that removes `dist` and makes it again, such as packaging a release, leaves
    the server with the old, removed folder: restart it with `docker compose restart` in `.foundryvtt/`.
+
+   Foundry VTT keeps compendiums open while a world runs, so `pnpm build` cannot change them then. It says so, and leaves those of the last build. Only the sets in
+   `packages/dnd5e/src/sets` go into them, and the module itself has the new ones in any case. To see the new compendiums, return to Foundry VTT's setup screen, build, and launch the world again.
 
    If this is the first time the VTT server has been run then it will take a few seconds to become available (the Foundry VTT xip is downloaded and installed). You will also need to complete the initial setup of Foundry (accepting the license etc.).
 

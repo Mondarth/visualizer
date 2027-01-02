@@ -1,4 +1,11 @@
 {
+  "TYPES": {
+    "JournalEntryPage": {
+      "mondarth-visualizer": {
+        "set": "Change Set"
+      }
+    }
+  },
   "MONDARTH-VISUALIZER": {
     "Title": "Mondarth Visualizer",
     "Api": {
@@ -149,6 +156,32 @@
       "markDifferences": {
         "Name": "Mark unexpected results",
         "Hint": "In the Turns window, mark the step where an attack, a save or damage did not turn out as the game system leads one to expect, and list such differences above. Only GMs see this."
+      }
+    },
+    "SetPage": {
+      "Sheet": "Change set",
+      "Kind": {
+        "system": "The game system, version {version}. It cannot be changed.",
+        "homebrew": "Homebrew: changes how the game is played.",
+        "correction": "Correction: changes how the game system is described."
+      },
+      "Empty": "It changes nothing.",
+      "SameNames": "It has the vocabulary of {edition} as well.",
+      "Table": {
+        "budgets": "What there is a limited number of",
+        "activations": "What using something takes",
+        "resources": "What else can be spent",
+        "events": "What can happen",
+        "properties": "What an event tells",
+        "rolls": "Rolls",
+        "values": "What formulas can read",
+        "paths": "Names of an actor's data",
+        "questions": "What rules can answer",
+        "capabilities": "What rules can need",
+        "categories": "What can be allowed outside combat",
+        "formulas": "Formulas",
+        "rules": "Rules",
+        "transitions": "Charts"
       }
     },
     "HouseRules": {

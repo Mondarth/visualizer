@@ -38,6 +38,9 @@ services:
       - ../..:/data/Data/modules/mondarth-visualizer:ro
       # What describes dnd5e to it, likewise.
       - ../../../dnd5e:/data/Data/modules/mondarth-visualizer-dnd5e:ro
+      # Its compendiums, in a copy that `e2e:server` builds: Foundry VTT has to write beside them, and two servers cannot
+      # share them.
+      - ./.data/packs:/data/Data/modules/mondarth-visualizer-dnd5e/packs
     ports:
       # Port 30001 on the host, so a development Foundry VTT can keep port 30000. Where that is taken, set
       # FOUNDRY_E2E_PORT, and point the tests at it with FOUNDRY_URL.
