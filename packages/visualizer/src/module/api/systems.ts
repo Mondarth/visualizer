@@ -53,13 +53,6 @@ export const machinesOf = async (
 ): Promise<readonly MachineDefinition[]> => (await loaded?.system.documents.machinesOf(activity, circumstances)) ?? [];
 
 /**
- * Name a type of damage.
- * @param type - What the game system calls it in its data
- * @returns Its name
- */
-export const damageTypeName = (type: string): string => loaded?.system.comparison.damageTypeName(type) ?? type;
-
-/**
  * Read how far an action that takes several turns has got.
  * @param run - The run that it is part of
  * @returns Its progress, or `undefined` if there is no such action in it

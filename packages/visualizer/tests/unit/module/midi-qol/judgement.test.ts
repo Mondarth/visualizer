@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { Judgement } from '@module/compare/compare';
+import type { Judgement } from '@module/dnd5e/compare/compare';
 import { midiJudgement } from '@module/midi-qol/judgement';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { createMessage } from '../../mocks/live';

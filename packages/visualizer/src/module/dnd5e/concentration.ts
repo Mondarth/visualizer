@@ -1,5 +1,5 @@
 import type { Listen } from '@module/api/listeners';
-import type { Care, Remnant } from '@module/compare/concentration';
+import type { Care, Remnant } from '@module/dnd5e/compare/concentration';
 import type { Announce } from '@module/events/catalogue';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
 

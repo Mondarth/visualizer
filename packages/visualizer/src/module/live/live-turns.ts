@@ -3,7 +3,8 @@ import { createSubscriber } from 'svelte/reactivity';
 import type { Info, LatestUse, TurnReading } from '@module/api/turns';
 import type { Progress } from '@module/api/uses';
 import type { GameSystem } from '@module/api/game-system';
-import { currentSystem, damageTypeName, machinesOf, progressOf } from '@module/api/systems';
+import type { Words } from '@module/api/comparison';
+import { currentSystem, machinesOf, progressOf } from '@module/api/systems';
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
 import { localize } from '@module/lib/localize';
@@ -19,7 +20,7 @@ import { actionsSpent, spendingOf } from '@module/outside/rules';
 import type { RulesControl } from '@module/outside/settings';
 import { readOutsideRules, rulesControl } from '@module/outside/settings';
 import type { Comparisons } from '@module/compare/comparisons';
-import type { Mark, Words } from '@module/compare/marks';
+import type { Mark } from '@module/compare/marks';
 import { marksOf } from '@module/compare/marks';
 import type { RecordStore } from './ports';
 import type { CombatRecord, RecordedUse } from './record';
@@ -187,11 +188,12 @@ function longActionIn(
   return undefined;
 }
 
-const WORDS: Words = { text: localize, nameOf: nameOfDocument, typeOf: damageTypeName };
+const WORDS: Words = { text: localize, nameOf: nameOfDocument };
 
 /** Shows the turns of the combat being viewed and what is done outside it, from their records and nothing else. */
 export class LiveTurns {
   readonly #store: RecordStore;
+  readonly #comparisons: Pick<Comparisons, 'active'>;
   readonly #marksOn: MarksOn;
   readonly #access = new WeakMap<object, AccessControl>();
   /** By where they are shown. */
@@ -210,9 +212,11 @@ export class LiveTurns {
    * @param store - Holds the records
    * @param comparisons - Compare what happens with what was expected
    */
-  constructor(store: RecordStore, comparisons: Pick<Comparisons, 'of'>) {
+  constructor(store: RecordStore, comparisons: Pick<Comparisons, 'active' | 'of' | 'describe'>) {
     this.#store = store;
-    this.#marksOn = (card, machines) => marksOf(comparisons.of(card), machines, WORDS);
+    this.#comparisons = comparisons;
+    this.#marksOn = (card, machines) =>
+      marksOf(comparisons.of(card), machines, finding => comparisons.describe(finding, WORDS));
   }
 
   /**
@@ -233,7 +237,7 @@ export class LiveTurns {
     const always = {
       houseRules,
       recording,
-      comparing: game.user?.isGM === true,
+      comparing: this.#comparisons.active,
       outside,
       outsideRules,
       sections,

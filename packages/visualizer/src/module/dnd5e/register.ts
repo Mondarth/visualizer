@@ -7,9 +7,11 @@ import { careOf } from '@module/midi-qol/concentration';
 import { midiEvents } from '@module/midi-qol/events';
 import { midiJudgement } from '@module/midi-qol/judgement';
 import { midiSpendingSource } from '@module/midi-qol/spending-source';
+import { nameOfDocument } from '@module/lib/names';
 import { houseRules5e } from '@module/model/definitions/house-rules-5e';
 import { blocks5e } from './blocks';
 import { createCardSource } from './card-source';
+import { Comparison5e } from './compare/comparison';
 import { remnantsOf } from './concentration';
 import { damageTypeName, defencesOf, ruleOf } from './defences';
 import { documents5e } from './documents';
@@ -40,25 +42,30 @@ export function offerDiagrams(api: Pick<VisualizerApi, 'itemMenuEntry'>, listen:
  * @param api - What Visualizer offers to it
  * @returns The description
  */
-export const describeDnd5e = (api: Pick<VisualizerApi, 'itemMenuEntry'>): GameSystem => ({
-  system: 'dnd5e',
-  blocks: blocks5e,
-  sets: houseRules5e,
-  events: [dnd5eEvents, ...[midiEvents].filter(isActive)],
-  sources: [
-    createCardSource([midiCardRefiner, catCardRefiner].filter(isActive)),
-    ...[midiSpendingSource].filter(isActive),
-  ],
-  documents: documents5e,
-  turns: createTurnReader(),
-  uses: uses5e,
-  comparison: { defencesOf, ruleOf, judge: midiJudgement, careOf, remnantsOf, damageTypeName },
-  castings,
-  start: listen => {
-    startHoldingCasting(listen);
-    offerDiagrams(api, listen);
-  },
-});
+export function describeDnd5e(api: Pick<VisualizerApi, 'itemMenuEntry'>): GameSystem {
+  const readers = { defencesOf, ruleOf, judge: midiJudgement, careOf, remnantsOf, damageTypeName };
+  const comparison = new Comparison5e(readers, nameOfDocument);
+  return {
+    system: 'dnd5e',
+    blocks: blocks5e,
+    sets: houseRules5e,
+    events: [dnd5eEvents, ...[midiEvents].filter(isActive)],
+    sources: [
+      createCardSource([midiCardRefiner, catCardRefiner].filter(isActive)),
+      ...[midiSpendingSource].filter(isActive),
+    ],
+    documents: documents5e,
+    turns: createTurnReader(),
+    uses: uses5e,
+    comparison,
+    castings,
+    start: listen => {
+      comparison.start(listen);
+      startHoldingCasting(listen);
+      offerDiagrams(api, listen);
+    },
+  };
+}
 
 /** Register with Visualizer as soon as it is ready. To be called once, as the code loads. */
 export function registerDnd5e(): void {

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { Care, ConcentrationEvidence, ConcentrationFinding } from '@module/compare/concentration';
-import { compareConcentration, gatherConcentration, settle } from '@module/compare/concentration';
-import { Concentrations } from '@module/compare/concentrations';
+import type { Care, ConcentrationEvidence, ConcentrationFinding } from '@module/dnd5e/compare/concentration';
+import { compareConcentration, gatherConcentration, settle } from '@module/dnd5e/compare/concentration';
+import { Concentrations } from '@module/dnd5e/compare/concentrations';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Observation } from '@module/model/runtime';
 

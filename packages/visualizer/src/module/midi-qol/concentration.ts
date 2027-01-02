@@ -1,4 +1,4 @@
-import type { Care } from '@module/compare/concentration';
+import type { Care } from '@module/dnd5e/compare/concentration';
 import { dnd5eCare } from '@module/dnd5e/concentration';
 
 interface MidiSettings {

@@ -8,14 +8,13 @@ import { Differences, registerKeptCases } from '@module/compare/differences';
 import { registerDnd5e } from '@module/dnd5e/register';
 import { registerHouseRules } from '@module/house-rules/settings';
 import { log } from '@module/lib/logger';
-import { nameOfDocument } from '@module/lib/names';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
 import { carryOverPreferences, registerPreferences } from '@module/live/preferences';
 import { startLive } from '@module/live/start';
 import { registerOutsideRules } from '@module/outside/settings';
 
-const comparisons = new Comparisons(() => currentSystem()?.comparison, nameOfDocument);
+const comparisons = new Comparisons(() => currentSystem()?.comparison);
 const differences = new Differences(comparisons);
 
 Hooks.once('init', () => {

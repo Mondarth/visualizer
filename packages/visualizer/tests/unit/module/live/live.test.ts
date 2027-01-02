@@ -6,10 +6,9 @@ import { currentSystem } from '@module/api/systems';
 import { LiveTurnsApp } from '@module/apps/live-turns-app';
 import type { KeptCase } from '@module/compare/differences';
 import { Differences, registerKeptCases } from '@module/compare/differences';
-import { nameOfDocument } from '@module/lib/names';
 import { registerTurnsButton } from '@module/apps/menu-entries';
-import type { Judgement } from '@module/compare/compare';
 import { Comparisons } from '@module/compare/comparisons';
+import type { ActivityCase } from '@module/dnd5e/compare/comparison';
 import { findMachines } from '@module/dnd5e/find-machines';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import { advance, lastingOf, startRun } from '@module/engine/run';
@@ -174,11 +173,10 @@ const recordOf = (use: ReturnType<typeof createUse>): CombatRecord => ({
   runs: [],
 });
 
-let comparisons = new Comparisons(() => currentSystem()?.comparison, nameOfDocument);
+let comparisons = new Comparisons(() => currentSystem()?.comparison);
 
 const start = (): void => {
-  const { sources, events } = loadDnd5e();
-  startLive({ channel: gmChannel, store: foundryStore, comparisons })({ sources, events });
+  startLive({ channel: gmChannel, store: foundryStore, comparisons })(loadDnd5e());
 };
 const attack = (id: string): Dnd5eMessage => createMessage({ id, type: 'attack', rolls: [{ total: 15 }] });
 
@@ -198,7 +196,7 @@ async function open(): Promise<LiveTurnsApp> {
 }
 
 beforeEach(() => {
-  comparisons = new Comparisons(() => currentSystem()?.comparison, nameOfDocument);
+  comparisons = new Comparisons(() => currentSystem()?.comparison);
   document.body.replaceChildren();
 });
 
@@ -1548,7 +1546,7 @@ describe('comparing with what was expected', () => {
     expect(await screen.findByText('Differences (1)')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Kept (1)'));
     expect(screen.getAllByText(TWICE, { selector: 'p' })).toHaveLength(1);
-    const kept = game.settings.get('mondarth-visualizer', 'keptCases') as KeptCase[];
+    const kept = game.settings.get('mondarth-visualizer', 'keptCases') as (KeptCase & Pick<ActivityCase, 'events'>)[];
     expect(kept).toMatchObject([
       { item: 'Halberd', source: 'Merric', versions: { Foundry: '14.371', 'D&D': '6.1.2', 'Midi QOL': '14.7.5' } },
     ]);
@@ -1633,22 +1631,6 @@ describe('comparing with what was expected', () => {
     expect(screen.queryByText(/^Differences/)).toBeNull();
     expect(screen.queryByRole('checkbox', { name: 'Mark unexpected results' })).toBeNull();
     await app.close();
-  });
-
-  test('keeps only what belongs to the latest cards', () => {
-    const { hooks } = createWorld({ items });
-    const judge = vi.fn((_card: string): Judgement => ({ applied: true, finished: true, targets: {} }));
-    comparisons = new Comparisons(() => ({ ...describeSystem().comparison, judge }), nameOfDocument);
-    start();
-    for (let card = 0; card <= 51; card++) {
-      const note = { message: 'ChatMessage.damage', card: `card${String(card)}`, amount: 1 };
-      hooks.run('updateActor', items[BEAR.actor], {}, { 'mondarth-visualizer': note }, 'gm');
-    }
-    judge.mockClear();
-    hooks.run('updateChatMessage', { id: 'card0' }, {});
-    expect(judge).not.toHaveBeenCalled();
-    hooks.run('updateChatMessage', { id: 'card51' }, {});
-    expect(judge).toHaveBeenCalledExactlyOnceWith('card51');
   });
 });
 

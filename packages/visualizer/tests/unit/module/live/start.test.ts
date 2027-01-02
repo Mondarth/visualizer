@@ -14,7 +14,7 @@ test('what was stopped has nothing to say any more, even if it was on its way', 
   const { game } = installFoundryMocks();
   Object.assign(game, { combat: { id: 'combat', started: true, turns: [] }, combats: [] });
   const send = vi.fn();
-  const comparisons = new Comparisons(() => undefined, String);
+  const comparisons = new Comparisons(() => undefined);
   const hear = vi.spyOn(comparisons, 'hear');
   const sinks: Sink[] = [];
   const announced: Announce[] = [];
@@ -56,7 +56,7 @@ test('what waits for its last turn is left to the game system that is loaded now
   const follow = startLive({
     channel: { send: vi.fn(), receive: vi.fn() },
     store: { read: emptyRecord, write: () => Promise.resolve() },
-    comparisons: new Comparisons(() => undefined, String),
+    comparisons: new Comparisons(() => undefined),
   });
   const castings = vi.mocked(Watcher).mock.calls[0]?.[2];
   castings?.complete('Actor.merric', 'effect');

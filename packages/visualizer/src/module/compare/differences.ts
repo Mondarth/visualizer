@@ -1,16 +1,16 @@
 import { createSubscriber, SvelteSet } from 'svelte/reactivity';
 
-import { damageTypeName } from '@module/api/systems';
+import type { Case, DescribedFinding } from '@module/api/comparison';
 import { MODULE_ID } from '@module/lib/constants';
 import type { Localize } from '@module/lib/localize';
 import { LANG, localize } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
-import type { Case, Comparisons } from './comparisons';
-import type { Mark } from './marks';
-import { describeFinding } from './marks';
+import type { Comparisons } from './comparisons';
 
 /** A case that the GM saved, to look into later. */
 export type KeptCase = Case & {
+  /** The ID of the game system that it is of, which alone can put it into words. */
+  system: string;
   /** The versions of what it happened with, by name. */
   versions: Record<string, string>;
 };
@@ -21,15 +21,16 @@ export interface Difference {
   /** What was used, and by whom. */
   title: string;
   /** Both sides of all that differs. */
-  lines: Mark['lines'];
+  lines: DescribedFinding[];
 }
 
 /** The oldest are dropped. */
 export const KEPT_CASES = 50;
 
 const PREFIX = `${LANG}.Differences`;
-/** Those that take part in what is compared. */
-const MODULES = [MODULE_ID, 'midi-qol', 'cat', 'chris-premades', 'dae'];
+
+/** What is needed of the comparisons. */
+export type Compared = Pick<Comparisons, 'differing' | 'describe' | 'actorsIn' | 'modules'>;
 
 const listeners = new Set<() => void>();
 const subscribe = createSubscriber(update => {
@@ -52,10 +53,11 @@ export function registerKeptCases(): void {
 
 /**
  * Find the versions of all that takes part in what is compared.
+ * @param modules - The IDs of the modules
  * @returns The versions, by name
  */
-function versionsNow(): Record<string, string> {
-  const active: [string, string][] = MODULES.flatMap(id => {
+function versionsOf(modules: readonly string[]): Record<string, string> {
+  const active: [string, string][] = modules.flatMap(id => {
     const known = game.modules.get(id);
     return known?.active ? [[known.title, known.version]] : [];
   });
@@ -66,20 +68,14 @@ function versionsNow(): Record<string, string> {
  * Write a case down for a bug report, without the names of characters.
  * @param known - The case
  * @param text - Provides localized text
+ * @param compared - Puts it into words
  * @returns The report
  */
-export function reportOf(known: KeptCase, text: Localize): string {
+export function reportOf(known: KeptCase, text: Localize, compared: Pick<Compared, 'describe' | 'actorsIn'>): string {
   const { item, findings, versions } = known;
-  const targets = [
-    ...new Set(
-      findings.flatMap(finding => [
-        finding.target,
-        ...(finding.step === 'cleared' ? finding.actual.map(({ target }) => target) : []),
-      ]),
-    ),
-  ];
+  const targets = [...new Set(findings.flatMap(finding => compared.actorsIn(finding)))];
   const nameOf = (uuid: string): string => text(`${PREFIX}.Report.Target`, { number: `${targets.indexOf(uuid) + 1}` });
-  const lines = findings.map(finding => describeFinding(finding, { text, nameOf, typeOf: damageTypeName }));
+  const lines = findings.map(finding => compared.describe(finding, { text, nameOf }));
   return [
     text(`${PREFIX}.Report.Title`, { item: item || text(`${PREFIX}.Unnamed`) }),
     '',
@@ -91,25 +87,9 @@ export function reportOf(known: KeptCase, text: Localize): string {
   ].join('\n');
 }
 
-/**
- * Put a case into words.
- * @param known - The case
- * @returns What it is about, and what differs
- */
-function describeCase(known: Case): Difference {
-  const { id, item, source, names, findings } = known;
-  const words = { text: localize, nameOf: (uuid: string) => names[uuid] ?? '', typeOf: damageTypeName };
-  const used = item || localize(`${PREFIX}.Unnamed`);
-  return {
-    id,
-    title: source ? localize(`${PREFIX}.Use`, { item: used, source }) : used,
-    lines: findings.filter(({ result }) => result === 'differs').map(finding => describeFinding(finding, words)),
-  };
-}
-
 /** What differed from the rules, until the GM dismisses it, and what the GM kept of it. */
 export class Differences {
-  readonly #comparisons: Pick<Comparisons, 'differing'>;
+  readonly #comparisons: Compared;
   /** The IDs of what is not to be shown any more. */
   readonly #dismissed = new SvelteSet<string>();
 
@@ -117,7 +97,7 @@ export class Differences {
    * Create the list.
    * @param comparisons - Find what differs
    */
-  constructor(comparisons: Pick<Comparisons, 'differing'>) {
+  constructor(comparisons: Compared) {
     this.#comparisons = comparisons;
   }
 
@@ -126,7 +106,10 @@ export class Differences {
    * @returns What is new, and what was kept, each with the most recent first
    */
   read(): { current: Difference[]; kept: Difference[] } {
-    return { current: this.#current().map(describeCase), kept: this.#kept().map(describeCase) };
+    return {
+      current: this.#current().map(known => this.#describe(known)),
+      kept: this.#ours().map(known => this.#describe(known)),
+    };
   }
 
   /**
@@ -146,7 +129,7 @@ export class Differences {
     if (!known) return;
     try {
       // A copy, as what is noted goes on changing.
-      const kept = structuredClone({ ...known, versions: versionsNow() });
+      const kept = structuredClone(this.#complete(known));
       await game.settings.set(MODULE_ID, 'keptCases', [kept, ...this.#kept()].slice(0, KEPT_CASES));
       this.#dismissed.add(id);
     } catch (error) {
@@ -172,12 +155,12 @@ export class Differences {
    * @param id - Its ID
    */
   async copy(id: string): Promise<void> {
-    const kept = this.#kept().find(one => one.id === id);
+    const kept = this.#ours().find(one => one.id === id);
     const current = this.#current().find(one => one.id === id);
-    const known = kept ?? (current && { ...current, versions: versionsNow() });
+    const known = kept ?? (current && this.#complete(current));
     if (!known) return;
     try {
-      await game.clipboard.copyPlainText(reportOf(known, localize));
+      await game.clipboard.copyPlainText(reportOf(known, localize, this.#comparisons));
       ui.notifications?.info(`${PREFIX}.Copied`, { localize: true });
     } catch (error) {
       log.error('A report could not be copied.', error);
@@ -189,6 +172,37 @@ export class Differences {
   exportKept(): void {
     const data = JSON.stringify({ format: 1, cases: this.#kept() }, undefined, 2);
     foundry.utils.saveDataToFile(data, 'application/json', `${MODULE_ID}-cases.json`);
+  }
+
+  /**
+   * Put a case into words.
+   * @param known - The case
+   * @returns What it is about, and what differs
+   */
+  #describe(known: Case): Difference {
+    const { id, item, source, names, findings } = known;
+    const words = { text: localize, nameOf: (uuid: string) => names[uuid] ?? '' };
+    const used = item || localize(`${PREFIX}.Unnamed`);
+    return {
+      id,
+      title: source ? localize(`${PREFIX}.Use`, { item: used, source }) : used,
+      lines: findings
+        .filter(({ result }) => result === 'differs')
+        .map(finding => this.#comparisons.describe(finding, words)),
+    };
+  }
+
+  #complete(known: Case): KeptCase {
+    return { ...known, system: game.system.id, versions: versionsOf([MODULE_ID, ...this.#comparisons.modules]) };
+  }
+
+  /**
+   * Find the cases that were kept of this game system. They are kept in the browser, and so for all of its worlds.
+   * @returns The cases
+   */
+  #ours(): KeptCase[] {
+    // What was kept before the game system was noted is of the only one there was.
+    return this.#kept().filter(({ system = 'dnd5e' }: Partial<KeptCase>) => system === game.system.id);
   }
 
   #current(): Case[] {

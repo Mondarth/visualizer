@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 
-import { loadSystem, offerSystem } from '@module/api/systems';
+import { currentSystem, loadSystem, offerSystem } from '@module/api/systems';
 import { LiveTurnsApp } from '@module/apps/live-turns-app';
 import { Comparisons } from '@module/compare/comparisons';
 import { Differences, registerKeptCases } from '@module/compare/differences';
@@ -15,7 +15,9 @@ import { registerOutsideRules } from '@module/outside/settings';
 import { createGuarded, english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { createUse } from '../../mocks/live';
-import { describeThreeActions } from '../../mocks/three-actions';
+import { createComparison, describeThreeActions } from '../../mocks/three-actions';
+
+const MISSED = { target: 'Actor.ogre', nodes: [], result: 'differs' as const };
 
 test('the turn of a game unlike 5e shows with its own budget and its only chart', async () => {
   const { game } = installFoundryMocks({ system: 'three-actions' });
@@ -28,7 +30,7 @@ test('the turn of a game unlike 5e shows with its own budget and its only chart'
   const striker = { id: 'merric', name: 'Striker', actor: { ...createGuarded(), id: 'merric', uuid: 'Actor.merric' } };
   const combat = { id: 'combat', started: true, round: 1, combatant: striker, turns: [striker], combatants: [striker] };
   Object.assign(game, { combat, users: Object.assign([], { activeGM: {} }) });
-  offerSystem('my-three-actions', describeThreeActions());
+  offerSystem('my-three-actions', describeThreeActions({ comparison: createComparison([MISSED]) }));
   loadSystem('my-three-actions');
 
   const turn = { round: 1, combatant: 'merric' };
@@ -37,7 +39,7 @@ test('the turn of a game unlike 5e shows with its own budget and its only chart'
     read: (place: string) => (place === 'combat' ? { ...emptyRecord(), turns: [turn], uses } : undefined),
     write: () => Promise.resolve(),
   };
-  const comparisons = new Comparisons(() => undefined, String);
+  const comparisons = new Comparisons(() => currentSystem()?.comparison);
   const app = new LiveTurnsApp(new LiveTurns(store, comparisons), registerPreferences(), new Differences(comparisons));
   document.body.append(app.element);
   await app.render({ force: true });
@@ -50,6 +52,9 @@ test('the turn of a game unlike 5e shows with its own budget and its only chart'
   await waitFor(() => {
     expect(chart.querySelector('[data-node="acting"]')).toHaveAttribute('aria-current', 'step');
   });
+
+  // What it compares is listed in its own words.
+  expect(screen.getByText('Ogre: the strike should have missed')).toBeInTheDocument();
 
   // Its only chart is hidden as a whole, and can be had back.
   await game.settings.set('mondarth-visualizer', 'hiddenCharts', { merric: ['whole-turn'] });

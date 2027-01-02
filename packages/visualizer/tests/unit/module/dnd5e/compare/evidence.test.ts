@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import type { DamageTrait, Defences, Evidence, Rule } from '@module/compare/evidence';
-import { gather } from '@module/compare/evidence';
+import type { DamageTrait, Defences, Evidence, Rule } from '@module/dnd5e/compare/evidence';
+import { gather } from '@module/dnd5e/compare/evidence';
 import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Observation } from '@module/model/runtime';
 

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import type { DamageFinding, Finding, JudgedTarget, Judgement } from '@module/compare/compare';
-import { compare } from '@module/compare/compare';
-import type { DamagePart, Rule, Defences, Evidence, TargetEvidence } from '@module/compare/evidence';
+import type { DamageFinding, Finding, JudgedTarget, Judgement } from '@module/dnd5e/compare/compare';
+import { compare } from '@module/dnd5e/compare/compare';
+import type { DamagePart, Rule, Defences, Evidence, TargetEvidence } from '@module/dnd5e/compare/evidence';
 
 const BEAR = 'Actor.bear';
 const NONE = { types: [], bypasses: [] };

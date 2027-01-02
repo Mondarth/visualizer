@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest';
 
-import type { ConcentrationFinding } from '@module/compare/concentration';
-import type { DamageFinding, EffectsFinding, OutcomeFinding } from '@module/compare/compare';
+import type { DescribedFinding, Finding as AnyFinding } from '@module/api/comparison';
+import type { ConcentrationFinding } from '@module/dnd5e/compare/concentration';
+import type { DamageFinding, EffectsFinding, Finding, OutcomeFinding } from '@module/dnd5e/compare/compare';
 import type { Mark } from '@module/compare/marks';
 import { marksOf } from '@module/compare/marks';
+import { describeFinding } from '@module/dnd5e/compare/describe';
 import type { MachineDefinition } from '@module/model/definition';
-import { english } from '../../mocks/dnd5e';
+import { english } from '../../../mocks/dnd5e';
 
 const chart = (id: string, ...nodes: string[]): MachineDefinition => ({
   id,
@@ -19,6 +21,7 @@ const chart = (id: string, ...nodes: string[]): MachineDefinition => ({
 });
 const MACHINES = [chart('fireball', 'use'), chart('fireball.target', 'resisting', 'saved.apply')];
 const words = { text: english, nameOf: (uuid: string) => uuid.slice(6), typeOf: (type: string) => type };
+const describe5e = (finding: AnyFinding): DescribedFinding => describeFinding(finding as Finding, words);
 const damage = (more: Partial<DamageFinding> = {}): DamageFinding => ({
   target: 'Actor.Bear',
   step: 'damage',
@@ -44,9 +47,9 @@ const save = (more: Partial<OutcomeFinding> = {}): OutcomeFinding => ({
   ...more,
 });
 const at = (findings: Parameters<typeof marksOf>[0], node: string): Mark | undefined =>
-  marksOf(findings, MACHINES, words).get(`nested/fireball.target/${node}`);
+  marksOf(findings, MACHINES, describe5e).get(`nested/fireball.target/${node}`);
 const said = (finding: DamageFinding | OutcomeFinding): string | undefined =>
-  [...marksOf([finding], MACHINES, words).values()][0]?.lines[0]?.value;
+  [...marksOf([finding], MACHINES, describe5e).values()][0]?.lines[0]?.value;
 
 describe('the marks in a chart', () => {
   test('count who differs, and list everybody', () => {
@@ -62,8 +65,8 @@ describe('the marks in a chart', () => {
 
   test('are at the first state that the chart has, if it has any', () => {
     expect(at([damage({ nodes: ['failed.apply', 'resisting'] })], 'resisting')?.differs).toBe(1);
-    expect(marksOf([damage({ nodes: ['apply'] })], MACHINES, words).size).toBe(0);
-    expect(marksOf([damage()], [], words).size).toBe(0);
+    expect(marksOf([damage({ nodes: ['apply'] })], MACHINES, describe5e).size).toBe(0);
+    expect(marksOf([damage()], [], describe5e).size).toBe(0);
   });
 
   test('say how the damage was worked out', () => {
@@ -104,7 +107,7 @@ test('names the effects of both sides', () => {
       reasons: [],
       ...more,
     };
-    const [mark] = marksOf([finding], MACHINES, words).values();
+    const [mark] = marksOf([finding], MACHINES, describe5e).values();
     const [line] = mark?.lines ?? [];
     return line && `${line.label}: ${line.value}`;
   };
@@ -133,7 +136,7 @@ describe('Concentration', () => {
   } as const;
   const say = (finding: object): string | undefined => {
     const machines = [...MACHINES, { ...chart('concentration-2024', 'tested'), single: true as const }];
-    const [mark] = marksOf([finding as ConcentrationFinding], machines, words).values();
+    const [mark] = marksOf([finding as ConcentrationFinding], machines, describe5e).values();
     return mark?.lines.map(({ label, value }) => `${label}: ${value}`).join();
   };
 
