@@ -8,10 +8,13 @@ import { MODULE_ID } from '@module/lib/constants';
 export type ChosenSet = string | RuleSet;
 
 /**
- * Find the change sets that a GM turned on.
+ * Find the change sets that a GM turned on. A GM's own always decide before those that come with a module.
  * @returns The sets, the one that decides first
  */
-export const chosenSets = (): ChosenSet[] => game.settings.get(MODULE_ID, 'houseRules');
+export function chosenSets(): ChosenSet[] {
+  const chosen = game.settings.get(MODULE_ID, 'houseRules');
+  return [...chosen.filter(one => typeof one !== 'string'), ...chosen.filter(one => typeof one === 'string')];
+}
 
 /**
  * Tell which set is meant.

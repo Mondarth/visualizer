@@ -321,7 +321,7 @@ or narrower, and nothing opens in Foundry's main window that belongs to the edit
 
 ### The tree of sets
 
-- **It reads from the top**: a GM's own sets decide first, then extensions, then the game system. Those that are on can be moved, as their order matters.
+- **It reads from the top**: a GM's own sets decide first, then those that come with a module, such as its examples and extensions, then the game system. In each group, those that are on come first and can be moved, as their order matters.
 - **Its marks say how each set stands**: on or off, changed but not saved, saved but not applied, locked, with problems, or waiting for another module.
 - **A change that has no effect says so**, and names the set that decided instead.
 - **Extensions** can be turned off, but not edited. Their order only matters if two change the same thing. Then they can be moved as well.
@@ -451,7 +451,7 @@ Each is a pull request of its own:
 6. **The editor's window with the tree of sets**, and sets as journal pages: make, copy, rename, describe, order, apply and delete. It replaces the Change Sets window. The first useful step, as the sets in
    the compendium can be combined into one's own.
    1. **Sets in force as a copy.** Sets on journal pages can be turned on, in the present window. **Done.**
-   2. **The window with the tree**: turning on and off, order, search, and a look at what is in a set. It replaces the present window.
+   2. **The window with the tree**: turning on and off, order, search, and a look at what is in a set. It replaces the window there was. What is in a set is listed in the middle, one set at a time. Tabs come with drafts. **Done.**
    3. **Making sets**: make, copy, rename, describe and delete them, with drafts.
    4. **Combining and problems**: changes are copied from one set to another, or removed. Those with no effect are marked, and problems listed.
 

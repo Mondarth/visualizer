@@ -679,7 +679,7 @@ All under `mondarth-visualizer`, apart from `casting`, `areaSkipped` and `holdCa
 | --- | --- |
 | `outsideCombat` | `{ record? }`: the `CombatRecord` of what is done outside combat |
 | `outsideRules` | `OutsideRules`: what the GM allows there |
-| `houseRules` | The change sets that are on, the one that decides first. A set that comes with a module is there as its ID, and one on a page as a copy of the whole `RuleSet`, with the page's UUID as its ID |
+| `houseRules` | The change sets that are on, the one that decides first. Those on pages always decide before those that come with a module. A set that comes with a module is there as its ID, and one on a page as a copy of the whole `RuleSet`, with the page's UUID as its ID |
 | `holdCasting` | Whether long casting times wait for their last turn |
 | `keptCases` | The unexpected results that a GM kept, in their browser. See [](finding-faults.md) |
 | `scope`, `hiddenSections`, `show` (former), `doNotFollow`, `holdTime`, `hideInaccessible`, `markDifferences`, `hiddenCharts` | What a user chose for the window. See the [user guide](https://docs.mondarth.com/visualizer/module/latest/usage.html) |
