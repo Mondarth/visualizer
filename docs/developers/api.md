@@ -77,6 +77,8 @@ All text in it is in the user's language already. Return the same machine as bef
 
 `turns.sections` names the charts that a reading has, by the same IDs. A user can leave out each of them for every combatant. The first is that of the turn itself, and what is used outside combat goes by it.
 
+`turns.events` names what is to be recorded of a turn besides what is used in it, such as `disengage`. Mark what comes of a move with `ofMove`, and it is taken back if the move is undone.
+
 For 5e, `dnd5e/turns.ts` does this. It lets the engine follow the chart of the turn (`follow-turn.ts`). A made-up game in the tests (`tests/unit/mocks/three-actions.ts`) has a turn with
 one chart and one budget. Nothing in the window is written for either.
 
@@ -117,6 +119,14 @@ It is only asked on a GM's client. Without a `comparison`, *Mark unexpected resu
 
 For 5e, `dnd5e/compare/` does this. The types are in `api/comparison.ts`.
 
+## Names
+
+Budgets, events and the rest have the names that the [vocabulary](schemas.md) gives them. Visualizer knows only the [general events](schemas.md), such as `turn.start`.
+
+- A source can only announce events that the vocabulary has. Others are not passed on, and the console says which.
+- A status can have an event of its own, as `concentrating` has in 5e. Visualizer then announces that when an effect brings the status.
+- `outside` in the vocabulary says what a GM can limit outside combat: a budget, and kinds of use. The sources then note for each use whether it counts.
+
 ## Opening the diagrams of an item
 
 Visualizer adds _Show State Diagram_ to the header of item sheets and to chat cards. For any other menu, `api.itemMenuEntry(item)` makes the entry, with an `icon`, a `label` and an
@@ -124,4 +134,4 @@ Visualizer adds _Show State Diagram_ to the header of item sheets and to chat ca
 
 ## What is still missing
 
-Visualizer still refers to 5e directly for the budgets and other names in the vocabulary that its own types use. These follow next.
+The files that describe 5e are still in Visualizer's package. They move to one of their own next. Everything is registered by code, until charts can be edited.

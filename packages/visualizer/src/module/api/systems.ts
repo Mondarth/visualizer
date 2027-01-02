@@ -1,6 +1,8 @@
 import { replaceBlocks } from '@module/model/blocks';
 import type { MachineDefinition, Wait } from '@module/model/definition';
 import type { Run } from '@module/model/runtime';
+import type { Vocabulary } from '@module/model/vocabulary';
+import { vocabularyOf } from '@module/model/vocabulary';
 import type { ActivityAddress, Circumstances } from './documents';
 import type { GameSystem } from './game-system';
 import type { Progress, Standing } from './uses';
@@ -40,6 +42,15 @@ export function loadSystem(id: string): GameSystem | undefined {
  * @returns What was loaded, or `undefined` if no module described it yet
  */
 export const currentSystem = (): GameSystem | undefined => loaded?.system;
+
+/**
+ * Find the vocabulary that the game system of this world is described in.
+ * @returns That of its turn, or `undefined` if no module described it yet
+ */
+export const currentVocabulary = (): Vocabulary | undefined => {
+  const system = loaded?.system;
+  return vocabularyOf(system?.turns.charts[0]?.ruleset) ?? system?.blocks[0]?.vocabulary;
+};
 
 /**
  * Make the charts of an activity that is used.

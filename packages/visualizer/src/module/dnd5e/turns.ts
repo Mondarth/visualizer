@@ -1,9 +1,9 @@
-import type { LatestUse, TurnBudget, TurnInQuestion, TurnReader, TurnReading } from '@module/api/turns';
+import type { LatestUse, TurnBudget, TurnEvent, TurnInQuestion, TurnReader, TurnReading } from '@module/api/turns';
 import { LANG, localize } from '@module/lib/localize';
 import type { RecordedSpending } from '@module/live/record';
 import type { MachineDefinition } from '@module/model/definition';
 import { reaction2024, conditionalRegions2024, reactionChart, turn2024 } from '@module/model/definitions/turn-2024';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
+import type { Budget, DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import { dnd5e2024, eachBudget } from '@module/model/definitions/vocabulary-5e';
 import type { ChangedAmount } from '@module/model/rule-sets';
 import { amountsUnder, transitionsUnder, withTransitions } from '@module/model/rule-sets';
@@ -231,5 +231,11 @@ export function createTurnReader(): TurnReader {
     { id: 'turn', label: whole.label },
     { id: 'reaction', label: reaction2024.label },
   ];
-  return { sections, charts: [whole], read };
+  const recorded = [
+    { event: 'disengage' },
+    { event: 'reach.left', ofMove: true },
+  ] as const satisfies readonly (TurnEvent & {
+    event: DomainEvent;
+  })[];
+  return { sections, charts: [whole], events: recorded, read };
 }

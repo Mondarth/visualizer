@@ -16,6 +16,12 @@ const property = <Id extends string>(id: Id): { id: Id; label: string } => ({
 });
 const roll = (id: string): { id: string; label: string } => ({ id, label: `MONDARTH-VISUALIZER.Roll.${id}` });
 
+const category = <Id extends string>(id: Id): { id: Id; label: string; inline: string } => ({
+  id,
+  label: `MONDARTH-VISUALIZER.Category.${id}.Label`,
+  inline: `MONDARTH-VISUALIZER.Category.${id}.Inline`,
+});
+
 const HIT_POINTS = 'system.attributes.hp';
 
 /** What attacks can cost. */
@@ -99,7 +105,7 @@ export const dnd5e2024 = {
     { id: 'damage.applied', label: event('damage-applied') },
     { id: 'damage.taken', label: event('damage-taken'), changes: HIT_POINTS },
     { id: 'healing.received', label: event('healing-received') },
-    { id: 'concentration.start', label: event('concentration-start') },
+    { id: 'concentration.start', label: event('concentration-start'), status: 'concentrating' },
     // Whoever concentrates lost Hit Points.
     { id: 'concentration.damaged', label: event('concentration-damaged') },
     // Somebody is asked for a save to keep Concentration.
@@ -167,6 +173,10 @@ export const dnd5e2024 = {
   ],
   capabilities: CAPABILITIES,
   health: HIT_POINTS,
+  outside: {
+    budget: 'action',
+    categories: [category('attack'), category('spell')],
+  },
 } as const satisfies Vocabulary;
 
 /** The vocabulary of the 2014 rules, which have the same names as far as they are used here. */
@@ -177,6 +187,9 @@ export type Budget = (typeof dnd5e2024)['budgets'][number]['id'];
 
 /** Something that happens in play, in the terms of 5e. Adapters map hooks and document changes to these. */
 export type DomainEvent = (typeof dnd5e2024)['events'][number]['id'];
+
+/** A kind of use that a GM can allow or forbid outside combat. */
+export type Category = (typeof dnd5e2024)['outside']['categories'][number]['id'];
 
 /**
  * Make something for each budget.

@@ -1,5 +1,6 @@
 import type { Listen } from '@module/api/listeners';
 import type { Announce } from '@module/events/catalogue';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import { MODULE_ID } from '@module/lib/constants';
 import { cardOf } from './card-reading';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
@@ -32,7 +33,7 @@ const isSame = (changed: HitPoints, announced: Record<string, unknown>): boolean
  * @param announce - Passes on what happened
  * @param listen - Listens to Foundry's hooks
  */
-export function watchAppliedDamage(announce: Announce, listen: Listen): void {
+export function watchAppliedDamage(announce: Announce<DomainEvent>, listen: Listen): void {
   /** What is about to be applied on this client, by the UUID of the actor. */
   const pending = new Map<string | null, { note: Note; updates: Record<string, unknown> }>();
 

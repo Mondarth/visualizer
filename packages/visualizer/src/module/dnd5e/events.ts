@@ -114,7 +114,7 @@ const SETTLE = 50;
  * @param announce - Passes on what happened
  * @param listen - Listens to Foundry's hooks
  */
-function watchTargeting(announce: Announce, listen: Listen): void {
+function watchTargeting(announce: Announce<DomainEvent>, listen: Listen): void {
   /** The latest card of each user, by the user's ID. */
   const cards = new Map<string, Dnd5eMessage>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -158,7 +158,7 @@ function watchTargeting(announce: Announce, listen: Listen): void {
 }
 
 /** What dnd5e shows: activities, rolls and areas in documents, and damage in a hook that follows from one. */
-export const dnd5eEvents: PlaySource = {
+export const dnd5eEvents: PlaySource<DomainEvent> = {
   id: 'dnd5e',
   start: (announce, listen) => {
     listen('createChatMessage', document => {

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { CombatRecord, RecordedUse } from '@module/live/record';
 import { applyReport, emptyRecord, NO_TURN } from '@module/live/record';
 import type { OutsideRules, OutsideTraits } from '@module/outside/rules';
-import { actionsSpent, DEFAULT_RULES, isAllowed, spendingOf } from '@module/outside/rules';
+import { amountSpent, DEFAULT_RULES, isAllowed, spendingOf } from '@module/outside/rules';
 import { createUse } from '../../mocks/live';
 
 const ACTOR = 'Actor.merric';
@@ -16,7 +16,7 @@ const use = (id: string, changes: Partial<RecordedUse> = {}, traits: Partial<Out
     combatant: ACTOR,
     turn: NO_TURN,
     identifier: id,
-    outside: { type: 'feat', category: 'other', attacks: 1, ...traits },
+    outside: { type: 'feat', limited: true, attacks: 1, ...traits },
     ...changes,
   });
 const strike = (id: string, kind: 'attack' | 'begun' = 'attack', attacks = 2): RecordedUse =>
@@ -24,7 +24,13 @@ const strike = (id: string, kind: 'attack' | 'begun' = 'attack', attacks = 2): R
 
 const SWORD = strike('sword');
 const SPELL = use('shield', {}, { type: 'spell', category: 'spell' });
-const POTION = use('potion', { activation: 'bonus' }, { type: 'consumable' });
+const POTION = createUse({
+  id: 'potion',
+  combatant: ACTOR,
+  turn: NO_TURN,
+  identifier: 'potion',
+  outside: { type: 'consumable', attacks: 1 },
+});
 
 // Reports uses one after another, and tells which were refused.
 const play = (rules: OutsideRules, uses: RecordedUse[], from = emptyRecord()): [CombatRecord, string[]] => {
@@ -38,7 +44,7 @@ const play = (rules: OutsideRules, uses: RecordedUse[], from = emptyRecord()): [
 };
 const spentIn = (rules: OutsideRules, { spent = [] }: CombatRecord): number => {
   const spending = spendingOf(rules, spent, ACTOR);
-  return spending ? actionsSpent(spending) : 0;
+  return spending ? amountSpent(spending) : 0;
 };
 
 describe('the basic rule', () => {
@@ -46,18 +52,18 @@ describe('the basic rule', () => {
     [{}, [true, true, true]],
     [{ basis: 'nothing' }, [false, false, true]],
     [{ basis: 'switches' }, [false, false, true]],
-    [{ basis: 'switches', attacks: true }, [true, false, true]],
-    [{ basis: 'switches', spells: true }, [false, true, true]],
+    [{ basis: 'switches', categories: ['attack'] }, [true, false, true]],
+    [{ basis: 'switches', categories: ['spell'] }, [false, true, true]],
     [{ basis: 'limit' }, [true, true, true]],
-  ] as const)('%o decides about attacks, spells and the rest', (rules, expected) => {
+  ] as [Partial<OutsideRules>, boolean[]][])('%o decides about attacks, spells and the rest', (rules, expected) => {
     expect([SWORD, SPELL, POTION].map(item => isAllowed(rulesWith(rules), [], item))).toEqual(expected);
   });
 
-  test('what is known too little of is neither an attack nor a spell', () => {
+  test('what is known too little of is of no category, and costs nothing', () => {
     const unknown = createUse({ id: 'unknown', combatant: ACTOR, turn: NO_TURN });
     expect(isAllowed(rulesWith({ basis: 'nothing' }), [], unknown)).toBe(true);
     const limit = rulesWith({ basis: 'limit' });
-    expect(spentIn(limit, play(limit, [unknown])[0])).toBe(1);
+    expect(spentIn(limit, play(limit, [unknown])[0])).toBe(0);
   });
 });
 
@@ -87,8 +93,8 @@ describe('exceptions', () => {
 describe('the limit', () => {
   const rules = rulesWith({ basis: 'limit' });
 
-  test('leaves what costs no Action, and counts casting for longer as one', () => {
-    const [, refused] = play(rules, [use('ritual', { activation: 'minute' }), POTION, use('dash')]);
+  test('counts only what takes one of the budget', () => {
+    const [, refused] = play(rules, [use('ritual'), POTION, use('dash')]);
     expect(refused).toEqual(['dash']);
   });
 

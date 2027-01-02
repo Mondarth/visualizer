@@ -1,17 +1,17 @@
 import type { RecordedUse } from '@module/live/record';
-import { activationsFor } from '@module/model/definitions/vocabulary-5e';
 
 /*
- * What the GM allows outside combat. Nothing here depends on Foundry or dnd5e. For now these rules decide what is shown;
+ * What the GM allows outside combat. Nothing here depends on Foundry or a game system: its vocabulary says
+ * what can be limited. For now these rules decide what is shown;
  * later they are to decide what can be done as well.
  */
 
 /**
  * What the rules start from:
  * - `everything`: there are no limits
- * - `nothing`: no attacks or spells
- * - `switches`: attacks and spells are each allowed or not
- * - `limit`: a number of Actions for each actor, until the GM allows more
+ * - `nothing`: nothing of the categories that the game system has, such as attacks and spells
+ * - `switches`: each category is allowed or not
+ * - `limit`: a number of one budget for each actor, such as Actions, until the GM allows more
  */
 export const BASES = ['everything', 'nothing', 'switches', 'limit'] as const;
 export type Basis = (typeof BASES)[number];
@@ -31,13 +31,11 @@ export interface GeneralException {
 
 export interface OutsideRules {
   basis: Basis;
-  /** With `switches`, whether attacks are allowed. */
-  attacks: boolean;
-  /** With `switches`, whether spells are allowed. */
-  spells: boolean;
-  /** With `limit`, how many Actions each actor has. */
-  actions: number;
-  /** Counts how often the GM gave everybody their Actions back. */
+  /** With `switches`, the IDs of the categories that are allowed. */
+  categories: string[];
+  /** With `limit`, how many of the budget each actor has. */
+  amount: number;
+  /** Counts how often the GM gave everybody all of the limit back. */
   grant: number;
   /** The same for single actors, by UUID. */
   grants: { actor: string; grant: number }[];
@@ -48,10 +46,13 @@ export interface OutsideRules {
 export interface OutsideTraits {
   /** The type of the item. */
   type: string;
-  category: 'attack' | 'spell' | 'other';
+  /** The ID of its category. Left out, if it has none, and so is never forbidden as a whole. */
+  category?: string;
+  /** Whether it takes one of the budget that the GM can limit. */
+  limited?: true;
   /** What the GM decided for this very item. */
   ruling?: Ruling;
-  /** How many attacks one Attack action allows the actor. */
+  /** How many attacks the actor can make for one of the budget. */
   attacks: number;
 }
 
@@ -61,36 +62,32 @@ export interface OutsideSpending {
   actor: string;
   /** The grant it was spent from. It no longer counts after another. */
   grant: string;
-  /** How many attacks one Attack action allows the actor. */
-  perAction: number;
+  /** How many attacks the actor can make for one of the budget. 1, if left out. */
+  perOne?: number;
   /** The IDs of the attacks made. */
   attacks: string[];
-  /** The IDs of whatever else cost an Action. */
+  /** The IDs of whatever else cost one. */
   others: string[];
 }
 
 /** The rules until the GM decides otherwise. */
 export const DEFAULT_RULES: OutsideRules = {
   basis: 'everything',
-  attacks: false,
-  spells: false,
-  actions: 1,
+  categories: [],
+  amount: 1,
   grant: 0,
   grants: [],
   exceptions: [],
 };
 
-/** How many Actions the GM can allow. */
-export const ACTIONS = { min: 1, max: 20 } as const;
-
-/** What costs an Action. */
-const ACTIVATIONS = new Set<string | null>(activationsFor('action', true));
+/** How many of the budget the GM can allow. */
+export const AMOUNTS = { min: 1, max: 20 } as const;
 
 /**
- * Identify the grant that an actor's Actions come from.
+ * Identify the grant that an actor spends from.
  * @param rules - The rules
  * @param actor - The UUID of the actor
- * @returns The grant, another one each time the GM gives the Actions back
+ * @returns The grant, another one each time the GM gives the limit back
  */
 const grantOf = (rules: OutsideRules, actor: string): string =>
   `${rules.grant}/${rules.grants.find(known => known.actor === actor)?.grant ?? 0}`;
@@ -100,7 +97,7 @@ const grantOf = (rules: OutsideRules, actor: string): string =>
  * @param rules - The rules
  * @param spending - What each actor spent
  * @param actor - The UUID of the actor
- * @returns What it spent since the GM last gave its Actions back, if anything
+ * @returns What it spent since the GM last gave it back, if anything
  */
 export const spendingOf = (
   rules: OutsideRules,
@@ -110,12 +107,12 @@ export const spendingOf = (
   spending.find(known => known.actor === actor && known.grant === grantOf(rules, actor));
 
 /**
- * Count Actions.
+ * Count what was spent of the budget.
  * @param spending - What was spent
- * @returns How many Actions that takes
+ * @returns How many that takes
  */
-export const actionsSpent = (spending: OutsideSpending): number =>
-  spending.others.length + Math.ceil(spending.attacks.length / spending.perAction);
+export const amountSpent = (spending: OutsideSpending): number =>
+  spending.others.length + Math.ceil(spending.attacks.length / (spending.perOne ?? 1));
 
 /**
  * Find the ruling that applies to a use, if the basic rule does not.
@@ -139,12 +136,12 @@ function spend(rules: OutsideRules, spending: readonly OutsideSpending[], use: R
   const before = spendingOf(rules, spending, actor);
   const { attacks = [], others = [] } = before ?? {};
   const add = (known: string[]): string[] => (known.includes(use.id) ? known : [...known, use.id]);
-  // Only an attack with a weapon can be one of several in an Action.
+  // Only an attack with a weapon can be one of several for the same.
   const isAttack = use.kind !== 'use';
   return {
     actor,
     grant: grantOf(rules, actor),
-    perAction: use.outside?.attacks ?? 1,
+    perOne: use.outside?.attacks ?? 1,
     attacks: isAttack ? add(attacks) : attacks,
     others: isAttack ? others : add(others),
   };
@@ -160,16 +157,16 @@ function spend(rules: OutsideRules, spending: readonly OutsideSpending[], use: R
 export function isAllowed(rules: OutsideRules, spending: readonly OutsideSpending[], use: RecordedUse): boolean {
   const ruling = rulingOn(rules, use);
   if (ruling) return ruling === 'allowed';
-  const category = use.outside?.category ?? 'other';
+  const { category, limited } = use.outside ?? {};
   switch (rules.basis) {
     case 'everything':
       return true;
     case 'nothing':
-      return category === 'other';
+      return category === undefined;
     case 'switches':
-      return category === 'other' || (category === 'attack' ? rules.attacks : rules.spells);
+      return category === undefined || rules.categories.includes(category);
     case 'limit':
-      return !ACTIVATIONS.has(use.activation) || actionsSpent(spend(rules, spending, use)) <= rules.actions;
+      return !limited || amountSpent(spend(rules, spending, use)) <= rules.amount;
   }
 }
 
@@ -185,7 +182,7 @@ export function addSpending(
   spending: readonly OutsideSpending[],
   use: RecordedUse,
 ): OutsideSpending[] {
-  const free = rules.basis !== 'limit' || !ACTIVATIONS.has(use.activation) || use.kind === 'begun';
+  const free = rules.basis !== 'limit' || !use.outside?.limited || use.kind === 'begun';
   if (free || rulingOn(rules, use)) return [...spending];
   return [...spending.filter(({ actor }) => actor !== use.combatant), spend(rules, spending, use)];
 }

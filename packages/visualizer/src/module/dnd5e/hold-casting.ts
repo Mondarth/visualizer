@@ -1,5 +1,6 @@
 import type { Listen } from '@module/api/listeners';
 import type { Announce } from '@module/events/catalogue';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import { MODULE_ID } from '@module/lib/constants';
 import { LANG, localize } from '@module/lib/localize';
 import { log } from '@module/lib/logger';
@@ -261,7 +262,7 @@ export function startHoldingCasting(listen: Listen): void {
  * @param announce - Passes on what happened
  * @param listen - Listens to Foundry's hooks
  */
-export function watchCasting(announce: Announce, listen: Listen): void {
+export function watchCasting(announce: Announce<DomainEvent>, listen: Listen): void {
   listen('createActiveEffect', document => {
     const effect = document as unknown as CastingEffect;
     const { id, uuid, parent } = effect;

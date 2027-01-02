@@ -45,6 +45,8 @@ export interface EventEntry {
   synthetic?: true;
   /** The path of what it changes about whoever it happens to. */
   changes?: string;
+  /** The ID of a status. An effect that brings it tells of this, in place of the general `status.gained`. */
+  status?: string;
 }
 
 /** Something that an event tells, which conditions can read. */
@@ -89,6 +91,23 @@ export interface QuestionEntry {
   otherwise?: string | number | boolean;
 }
 
+/** A kind of use that a GM can allow or forbid outside combat. */
+export interface CategoryEntry {
+  id: string;
+  /** What several of them are called, by itself. */
+  label: string;
+  /** The same within a sentence. */
+  inline: string;
+}
+
+/** What a GM can limit outside combat. */
+export interface OutsideEntry {
+  /** The ID of the budget that there can be a number of for each actor. */
+  budget?: string;
+  /** Kinds of use. The rest is never forbidden as a whole. */
+  categories?: readonly CategoryEntry[];
+}
+
 /** Everything that a game system has names for. */
 export interface Vocabulary {
   /** What definitions name as their `ruleset`. */
@@ -105,6 +124,8 @@ export interface Vocabulary {
   capabilities?: readonly string[];
   /** The path of what damage is taken from. */
   health?: string;
+  /** What a GM can limit outside combat. Nothing, if left out. */
+  outside?: OutsideEntry;
 }
 
 const known = new Map<string, Vocabulary>();
@@ -150,8 +171,28 @@ export const budgetIn = (vocabulary: Vocabulary | undefined, resource: string): 
  * @returns A description of each problem, empty if there are none
  */
 export function checkVocabulary(vocabulary: Vocabulary): string[] {
-  const { budgets, activations, resources, events, properties, rolls, values = [], questions = [] } = vocabulary;
-  const tables = { budgets: [...budgets, ...resources], activations, events, properties, rolls, values, questions };
+  const {
+    budgets,
+    activations,
+    resources,
+    events,
+    properties,
+    rolls,
+    values = [],
+    questions = [],
+    outside,
+  } = vocabulary;
+  const tables = {
+    budgets: [...budgets, ...resources],
+    activations,
+    events,
+    statuses: events.flatMap(({ status }) => (status === undefined ? [] : { id: status })),
+    properties,
+    rolls,
+    values,
+    questions,
+    categories: outside?.categories ?? [],
+  };
   const twice = Object.entries(tables).flatMap(([table, entries]) => {
     const ids = entries.map(({ id }) => id);
     return [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))].map(id => `${id} is twice in ${table}`);
@@ -163,5 +204,10 @@ export function checkVocabulary(vocabulary: Vocabulary): string[] {
         : [`${id} pays with unknown budget ${budget}`],
     ),
   );
-  return [...twice, ...unpaid];
+  const limit = outside?.budget;
+  const unlimited =
+    limit === undefined || budgets.some(({ id }) => id === limit)
+      ? []
+      : [`outside combat limits unknown budget ${limit}`];
+  return [...twice, ...unpaid, ...unlimited];
 }

@@ -2,7 +2,7 @@ import type { GameSystem } from '@module/api/game-system';
 import { Listeners } from '@module/api/listeners';
 import type { Comparisons } from '@module/compare/comparisons';
 import { startCatalogue } from '@module/events/catalogue';
-import { foundryEvents } from '@module/events/foundry-events';
+import { createFoundryEvents } from '@module/events/foundry-events';
 import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
 import { readOutsideRules } from '@module/outside/settings';
@@ -13,7 +13,7 @@ import { recordTurnEvents } from './turn-events';
 import { Watcher } from './watcher';
 
 /** What is needed of a game system to observe play. */
-type Observed = Pick<GameSystem, 'events' | 'sources' | 'castings' | 'start'>;
+type Observed = Pick<GameSystem, 'blocks' | 'events' | 'sources' | 'turns' | 'castings' | 'start'>;
 
 /**
  * Start recording what every client observes. To be called once, when the game is ready.
@@ -60,12 +60,16 @@ export function startLive(options: {
   Hooks.on('deleteCombat', combat => {
     if (combat.id) watcher.leave(combat.id, combat.getFlag(MODULE_ID, 'record')?.runs ?? []);
   });
-  const noteEvent = recordTurnEvents(store, (combat, report) => {
-    recorder.add(combat, report);
-  });
+  let latest: Observed | undefined;
+  const noteEvent = recordTurnEvents(
+    store,
+    () => latest?.turns.events ?? [],
+    (combat, report) => {
+      recorder.add(combat, report);
+    },
+  );
 
   const listeners = new Listeners();
-  let latest: Observed | undefined;
   return system => {
     listeners.stop();
     latest = system;
@@ -83,8 +87,9 @@ export function startLive(options: {
       recorded: () => [game.combat?.id ?? '', OUTSIDE].flatMap(place => store.read(place)?.uses ?? []),
     };
     for (const source of system.sources) source.start(sink, listen);
+    const named = system.blocks.flatMap(({ vocabulary }) => vocabulary.events);
     startCatalogue(
-      [foundryEvents, ...system.events],
+      [createFoundryEvents(named), ...system.events],
       observation => {
         if (!isCurrent()) return;
         log.debug(observation.event, observation);
@@ -93,6 +98,7 @@ export function startLive(options: {
         comparisons.hear(observation);
       },
       listen,
+      named,
     );
     system.start?.(listen);
   };

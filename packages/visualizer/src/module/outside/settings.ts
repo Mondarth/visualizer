@@ -6,8 +6,8 @@ import { DEFAULT_RULES } from './rules';
 
 /** Changes the rules, for a GM. */
 export interface RulesControl {
-  set: (changes: Partial<Pick<OutsideRules, 'basis' | 'attacks' | 'spells' | 'actions'>>) => void;
-  /** Give the Actions back: to one actor, by UUID, or to everybody. */
+  set: (changes: Partial<Pick<OutsideRules, 'basis' | 'categories' | 'amount'>>) => void;
+  /** Give back what was spent of the limit: to one actor, by UUID, or to everybody. */
   reset: (actor?: string) => void;
   /** Take back a ruling on every item of a kind. */
   removeException: (exception: { type: string; identifier: string }) => void;

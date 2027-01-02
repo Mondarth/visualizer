@@ -20,7 +20,7 @@ import { createComparison, describeThreeActions } from '../../mocks/three-action
 const MISSED = { target: 'Actor.ogre', nodes: [], result: 'differs' as const };
 
 test('the turn of a game unlike 5e shows with its own budget and its only chart', async () => {
-  const { game } = installFoundryMocks({ system: 'three-actions' });
+  const { game, hooks } = installFoundryMocks({ system: 'three-actions' });
   game.i18n.localize.mockImplementation(english);
   game.i18n.format.mockImplementation(english);
   registerRecords();
@@ -55,6 +55,17 @@ test('the turn of a game unlike 5e shows with its own budget and its only chart'
 
   // What it compares is listed in its own words.
   expect(screen.getByText('Ogre: the strike should have missed')).toBeInTheDocument();
+
+  // A GM can only limit what it has, by its own name.
+  const allow = screen.getByRole('combobox', { name: 'Allow', hidden: true });
+  expect(
+    within(allow)
+      .getAllByRole('option', { hidden: true })
+      .map(({ textContent }) => textContent),
+  ).toEqual(['Everything', 'A number of Efforts']);
+  await userEvent.selectOptions(allow, 'A number of Efforts');
+  hooks.run('updateSetting');
+  expect(await screen.findByText('Outside combat: Efforts for each character: 1')).toBeInTheDocument();
 
   // Its only chart is hidden as a whole, and can be had back.
   await game.settings.set('mondarth-visualizer', 'hiddenCharts', { merric: ['whole-turn'] });

@@ -463,23 +463,21 @@
     "Outside": {
       "Summary": {
         "everything": "Outside combat: everything is allowed",
-        "nothing": "Outside combat: no attacks or spells",
-        "switches": "Outside combat: attacks {attacks}, spells {spells}",
-        "limit": "Outside combat: Actions for each character: {actions}"
+        "nothing": "Outside combat: no {either}",
+        "switches": "Outside combat: {switches}",
+        "limit": "Outside combat: {budget} for each character: {amount}"
       },
       "Hint": "What is not allowed is not shown here. Nothing is prevented. To make an exception for an item, open its state diagram.",
       "Basis": "Allow",
       "Choice": {
         "everything": "Everything",
-        "nothing": "No attacks or spells",
-        "switches": "Attacks and spells as switched",
-        "limit": "A number of Actions"
+        "nothing": "No {either}",
+        "switches": "As switched for {all}",
+        "limit": "A number of {budget}"
       },
       "allowed": "allowed",
       "forbidden": "not allowed",
-      "attacks": "Attacks",
-      "spells": "Spells",
-      "Actions": "Actions for each character",
+      "Amount": "{budget} for each character",
       "Spent": "{name}: {spent} of {of} spent",
       "Reset": "Reset",
       "ResetOne": "Reset {name}",
@@ -599,6 +597,16 @@
       "Report": {
         "Title": "Unexpected result: {item}",
         "Target": "Target {number}"
+      }
+    },
+    "Category": {
+      "attack": {
+        "Label": "Attacks",
+        "Inline": "attacks"
+      },
+      "spell": {
+        "Label": "Spells",
+        "Inline": "spells"
       }
     }
   }

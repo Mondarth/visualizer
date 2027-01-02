@@ -4,7 +4,7 @@ import type { Info, LatestUse, TurnReading } from '@module/api/turns';
 import type { Progress } from '@module/api/uses';
 import type { GameSystem } from '@module/api/game-system';
 import type { Words } from '@module/api/comparison';
-import { currentSystem, machinesOf, progressOf } from '@module/api/systems';
+import { currentSystem, currentVocabulary, machinesOf, progressOf } from '@module/api/systems';
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
 import { localize } from '@module/lib/localize';
@@ -16,7 +16,7 @@ import { activeRuleSets } from '@module/house-rules/settings';
 import type { RuleSet } from '@module/model/rule-sets';
 import type { Run } from '@module/model/runtime';
 import type { OutsideRules } from '@module/outside/rules';
-import { actionsSpent, spendingOf } from '@module/outside/rules';
+import { amountSpent, spendingOf } from '@module/outside/rules';
 import type { RulesControl } from '@module/outside/settings';
 import { readOutsideRules, rulesControl } from '@module/outside/settings';
 import type { Comparisons } from '@module/compare/comparisons';
@@ -97,11 +97,20 @@ export interface LastingView {
   marks: (machines: readonly MachineDefinition[]) => ReadonlyMap<string, Mark>;
 }
 
+/** What the game system has that a GM can limit outside combat. */
+export interface OutsideTerms {
+  /** What several of the budget are called, if there is one to limit. */
+  budget?: string;
+  categories: { id: string; label: string; inline: string }[];
+}
+
 /** What the GM allows outside combat. */
 export interface OutsideRulesView {
   rules: OutsideRules;
-  /** How many Actions actors spent of a limit, as far as this user may see it. */
-  spent: { actor: string; name: string; actions: number }[];
+  /** What there is to limit, in the user's language. */
+  terms: OutsideTerms;
+  /** How much actors spent of a limit, as far as this user may see it. */
+  spent: { actor: string; name: string; amount: number }[];
   /** For a GM to change the rules. */
   control?: RulesControl;
 }
@@ -319,12 +328,23 @@ export class LiveTurns {
     const rules = readOutsideRules();
     const { spent = [] } = this.#store.read(OUTSIDE) ?? emptyRecord();
     const control = rulesControl();
+    const vocabulary = currentVocabulary();
+    const { budget: limited, categories = [] } = vocabulary?.outside ?? {};
+    const budget = vocabulary?.budgets.find(({ id }) => id === limited)?.plural;
     return {
       rules,
+      terms: {
+        ...(budget !== undefined && { budget: localize(budget) }),
+        categories: categories.map(({ id, label, inline }) => ({
+          id,
+          label: localize(label),
+          inline: localize(inline),
+        })),
+      },
       spent: spent.flatMap(({ actor: uuid }) => {
         const actor = fromUuidSync(uuid) as { name?: string } | null;
         const spending = canView(actor) ? spendingOf(rules, spent, uuid) : undefined;
-        return spending ? [{ actor: uuid, name: actor?.name ?? '', actions: actionsSpent(spending) }] : [];
+        return spending ? [{ actor: uuid, name: actor?.name ?? '', amount: amountSpent(spending) }] : [];
       }),
       ...(control && { control }),
     };

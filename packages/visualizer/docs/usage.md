@@ -176,7 +176,7 @@ Everything
 No attacks or spells
 : Everything else is allowed, such as drinking a potion.
 
-Attacks and spells as switched
+As switched for attacks and spells
 : Attacks and spells are each switched on or off, at any time.
 
 A number of Actions

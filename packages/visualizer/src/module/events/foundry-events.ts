@@ -1,5 +1,6 @@
 import type { Listen } from '@module/api/listeners';
 import type { CombatMoment } from '@module/model/runtime';
+import type { EventEntry } from '@module/model/vocabulary';
 import type { Announce, CombatTurns, PlaySource } from './catalogue';
 import { momentOf } from './catalogue';
 
@@ -93,14 +94,10 @@ function watchTurns(announce: Announce, listen: Listen): void {
  * Announce effects on actors, and the conditions they bring.
  * @param announce - Passes on what happened
  * @param listen - Listens to Foundry's hooks
+ * @param named - The events that the game system has for conditions, by the ID of the condition
  */
-function watchEffects(announce: Announce, listen: Listen): void {
-  const tell = (
-    event: 'effect.applied' | 'effect.removed' | 'duration.expired' | 'status.gained' | 'concentration.start',
-    effect: Effect,
-    ref: string,
-    data: object = {},
-  ): void => {
+function watchEffects(announce: Announce, listen: Listen, named: ReadonlyMap<string, string>): void {
+  const tell = (event: string, effect: Effect, ref: string, data: object = {}): void => {
     if (effect.parent?.documentName !== 'Actor') return;
     announce({
       event,
@@ -130,7 +127,8 @@ function watchEffects(announce: Announce, listen: Listen): void {
     tell('effect.applied', effect, ref);
     const others = [...(effect.parent?.effects ?? [])].filter(({ uuid, active }) => active && uuid !== effect.uuid);
     for (const status of effect.statuses) {
-      if (status === 'concentrating') tell('concentration.start', effect, ref);
+      const own = named.get(status);
+      if (own !== undefined) tell(own, effect, ref);
       // A condition that another effect brings already is not gained again.
       else if (!others.some(({ statuses }) => statuses.has(status))) tell('status.gained', effect, ref, { status });
     }
@@ -159,12 +157,17 @@ function watchEffects(announce: Announce, listen: Listen): void {
   });
 }
 
-/** What Foundry itself shows: turns, movement and effects. */
-export const foundryEvents: PlaySource = {
+/**
+ * Name what Foundry itself shows: turns, movement and effects.
+ * @param events - What the game system has names for, as some conditions have an event of their own
+ * @returns The source
+ */
+export const createFoundryEvents = (events: readonly EventEntry[]): PlaySource => ({
   id: 'foundry',
   start: (announce, listen) => {
     watchTurns(announce, listen);
-    watchEffects(announce, listen);
+    const statuses = new Map(events.flatMap(({ id, status }) => (status === undefined ? [] : [[status, id] as const])));
+    watchEffects(announce, listen, statuses);
     listen('moveToken', (token, movement) => {
       const { distance } = movement.passed;
       const subject = token.actor?.uuid;
@@ -179,4 +182,4 @@ export const foundryEvents: PlaySource = {
       });
     });
   },
-};
+});

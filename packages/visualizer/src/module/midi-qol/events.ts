@@ -3,6 +3,7 @@ import { activityData, damageParts, known } from '@module/dnd5e/events';
 import { announceRequest } from '@module/dnd5e/concentration';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import type { PlaySource } from '@module/events/catalogue';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { MidiCard } from './card-refiner';
 import { requestedDc } from './concentration';
 
@@ -10,7 +11,7 @@ import { requestedDc } from './concentration';
  * What midi-qol shows differently from dnd5e: it writes attack and damage rolls on the activity's own card, attacks together
  * with whether they hit. Its saves are messages of dnd5e's, and so is everything else.
  */
-export const midiEvents: PlaySource = {
+export const midiEvents: PlaySource<DomainEvent> = {
   id: 'midi-qol',
   start: (announce, listen) => {
     listen('createChatMessage', document => {

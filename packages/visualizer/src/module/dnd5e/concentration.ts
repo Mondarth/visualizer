@@ -1,6 +1,7 @@
 import type { Listen } from '@module/api/listeners';
 import type { Care, Remnant } from '@module/dnd5e/compare/concentration';
 import type { Announce } from '@module/events/catalogue';
+import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
 
 type HitPoints = Partial<Record<'value' | 'temp' | 'effectiveMax', number | null>>;
@@ -26,7 +27,7 @@ const CONCENTRATING = 'concentrating';
  * @param announce - Passes on what happened
  * @param listen - Listens to Foundry's hooks
  */
-export function watchConcentration(announce: Announce, listen: Listen): void {
+export function watchConcentration(announce: Announce<DomainEvent>, listen: Listen): void {
   listen('updateActor', (document, changed, options) => {
     const { hp } = (changed.system as { attributes?: { hp?: HitPoints } } | undefined)?.attributes ?? {};
     const { dnd5e, isRest, isAdvancement } = options as UpdateOptions;
@@ -83,7 +84,7 @@ export function watchConcentration(announce: Announce, listen: Listen): void {
  * @param dc - The DC, if it is known
  */
 export function announceRequest(
-  announce: Announce,
+  announce: Announce<DomainEvent>,
   { uuid }: Pick<Dnd5eMessage, 'uuid'>,
   subject: string,
   dc: number | undefined,

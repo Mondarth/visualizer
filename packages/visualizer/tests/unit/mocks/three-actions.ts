@@ -23,6 +23,7 @@ export const threeActions: Vocabulary = {
     ...generalEvents,
     { id: 'strike', label: 'strike' },
     { id: 'wounded', label: 'wounded', changes: 'system.wounds' },
+    { id: 'stunned', label: 'stunned', status: 'dazed' },
   ],
   properties: [{ id: 'landed', label: 'landed', dependsOn: { role: 'target', path: 'system.guard' } }],
   values: [
@@ -38,6 +39,7 @@ export const threeActions: Vocabulary = {
   capabilities: ['long-arms'],
   rolls: [{ id: 'clash', label: 'clash', bonus: 'system.skills.{ability}' }],
   health: 'system.wounds',
+  outside: { budget: 'effort' },
 };
 
 const set = (path: string, value: number): Operation => ({

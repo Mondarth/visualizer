@@ -146,6 +146,7 @@ conditions and damage types, is read from dnd5e and not listed.
 | `questions?` | list of `QuestionEntry` | What rules can answer |
 | `capabilities?` | list of text | What an actor can have that rules need, where that is not a feature, such as `light-weapons` |
 | `health?` | text | The path of what damage is taken from |
+| `outside?` | `OutsideEntry` | What a GM can limit outside combat. Nothing, if left out |
 
 IDs must be unique within each table. Budgets and resources share one.
 
@@ -184,8 +185,10 @@ IDs must be unique within each table. Budgets and resources share one.
 | `label` | text | Can contain `{role}`, whom it happens to, and `{machine}` |
 | `synthetic?` | `true` | Only machines send it, to each other |
 | `changes?` | text | The path of what it changes about whoever it happens to |
+| `status?` | text | The ID of a status. An effect that brings it tells of this, in place of `status.gained`. For 5e, `concentrating` is `concentration.start` |
 
-`definitions/general-events.ts` has the events of any game, such as turns and movement.
+`definitions/general-events.ts` has the events of any game, such as turns and movement. What a source announces under another name than those of the vocabulary is not
+passed on, and the console says so.
 
 ### `PropertyEntry`
 
@@ -242,6 +245,21 @@ The questions of 5e:
 | `turn.part` | `all` | The parts of a turn that not everybody can use, by the ID of their region |
 
 (schema-formulas)=
+
+### `OutsideEntry`
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `budget?` | budget ID | What there can be a number of for each actor. For 5e, `action` |
+| `categories?` | list of `CategoryEntry` | Kinds of use that can be allowed or forbidden |
+
+### `CategoryEntry`
+
+| Name | Type | Meaning |
+| --- | --- | --- |
+| `id` | text | For 5e, `attack` or `spell` |
+| `label` | text | What several of them are called, by itself |
+| `inline` | text | The same within a sentence |
 
 ## Formulas
 
@@ -508,7 +526,7 @@ How many of a budget there are.
 | --- | --- | --- |
 | `block` | `vocabulary` | The building block that it changes |
 | `table` | `budgets` | The table in it |
-| `id` | `reaction` | The ID of the budget. The charts of the others cannot count further than one yet |
+| `id` | text | The ID of the budget. Its chart has to be able to count that far. In 5e, only that of the Reaction can count further than one yet |
 | `amount` | number | How many there are instead |
 
 ### `UseChange`
@@ -685,7 +703,7 @@ In `packages/visualizer/src/module/live/record.ts`, as are the next five. Only t
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `id` | text | The ID of the chat card, the effect or the move that it came of |
-| `event` | `disengage` or `reach.left` | What the chart of the turn hears |
+| `event` | text | One of the events that the game system has recorded for its turns. For 5e, `disengage` or `reach.left` |
 | `combatant` | text | Whose turn it was |
 | `turn` | `Turn` | |
 
@@ -730,10 +748,9 @@ In `packages/visualizer/src/module/outside/rules.ts`, as are the next three.
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `basis` | `everything`, `nothing`, `switches` or `limit` | What is allowed, apart from the exceptions |
-| `attacks` | `true` or `false` | With `switches`: whether attacks are |
-| `spells` | `true` or `false` | With `switches`: whether spells are |
-| `actions` | number | With `limit`: how many Actions each actor has |
-| `grant` | number | Goes up as the GM gives everybody their Actions back |
+| `categories` | list of category IDs | With `switches`: what is |
+| `amount` | number | With `limit`: how many of the budget each actor has |
+| `grant` | number | Goes up as the GM gives everybody all of the limit back |
 | `grants` | list of `{ actor, grant }` | The same for single actors |
 | `exceptions` | list of `GeneralException` | |
 
@@ -751,19 +768,20 @@ In `packages/visualizer/src/module/outside/rules.ts`, as are the next three.
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `actor` | actor UUID | |
-| `grant` | text | It no longer counts once the GM gives the Actions back |
-| `perAction` | number | How many attacks one Attack action allows |
+| `grant` | text | It no longer counts once the GM gives the limit back |
+| `perOne?` | number | How many attacks the actor can make for one of the budget. 1, if left out |
 | `attacks` | list of text | The IDs of the attacks made |
-| `others` | list of text | The IDs of whatever else cost an Action |
+| `others` | list of text | The IDs of whatever else cost one |
 
 ### `OutsideTraits`
 
 | Name | Type | Meaning |
 | --- | --- | --- |
 | `type` | text | The type of the item |
-| `category` | `attack`, `spell` or `other` | |
+| `category?` | category ID | Left out, if it has none, and so is never forbidden as a whole |
+| `limited?` | `true` | It takes one of the budget that the GM can limit |
 | `ruling?` | `allowed` or `forbidden` | What the GM decided for this very item |
-| `attacks` | number | How many attacks one Attack action allows the actor |
+| `attacks` | number | How many attacks the actor can make for one of the budget |
 
 ## Changing a schema
 

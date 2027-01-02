@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { Dnd5eMessage } from '@module/dnd5e/types';
+import type { PlaySource } from '@module/events/catalogue';
 import { startCatalogue } from '@module/events/catalogue';
-import { foundryEvents } from '@module/events/foundry-events';
+import { createFoundryEvents } from '@module/events/foundry-events';
 import type { Observation } from '@module/model/runtime';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { describeSystem, listen } from '../../mocks/game-system';
+import { threeActions } from '../../mocks/three-actions';
 import { BEAR, createMessage, FakeDamageRoll, FakeRoll } from '../../mocks/live';
 
 const MERRIC = { id: 'merric', actor: { uuid: 'Actor.merric' } };
@@ -27,7 +29,9 @@ function watch({ midi = false, started = true } = {}) {
     uuid === 'Actor.merric.Item.fireball' ? { actor: { uuid: 'Actor.merric' } } : null,
   );
   const heard: Observation[] = [];
-  startCatalogue([foundryEvents, ...describeSystem().events], observation => heard.push(observation), listen);
+  const { blocks, events } = describeSystem();
+  const named = blocks.flatMap(({ vocabulary }) => vocabulary.events);
+  startCatalogue([createFoundryEvents(named), ...events], observation => heard.push(observation), listen, named);
   return {
     ...mocks,
     combat,
@@ -520,4 +524,21 @@ describe('midi-qol', () => {
 
     expect(world.events()).toEqual([]);
   });
+});
+
+test('what the game system has no name for is not passed on, and said once', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const heard: string[] = [];
+  const own: PlaySource = {
+    id: 'own',
+    start: announce => {
+      for (const event of ['strike', 'parry', 'parry']) {
+        announce({ event, subject: 'Actor.bear', targets: [], certainty: 'recorded', ref: 'own', data: {} });
+      }
+    },
+  };
+  startCatalogue([own], ({ event }) => heard.push(event), listen, threeActions.events);
+  expect(heard).toEqual(['strike']);
+  expect(warn).toHaveBeenCalledOnce();
+  expect(warn.mock.calls[0]?.join(' ')).toContain('own announces parry');
 });

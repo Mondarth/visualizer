@@ -1,17 +1,16 @@
 import type { MachineDefinition, Transition } from './definition';
-import type { Budget } from './definitions/vocabulary-5e';
 
 /*
  * Changes come in sets that a GM turns on and off as a whole. A set holds only what differs from the charts, rules, formulas
  * and vocabulary of the game system. It is plain data, whoever made it.
  */
 
-/** Changes how many of a budget there are. Only the Reaction's chart can count further than one so far. */
+/** Changes how many of a budget there are. The chart that counts it has to allow for that, as only that of the Reaction does in 5e so far. */
 export interface AmountChange {
   block: 'vocabulary';
   table: 'budgets';
   /** The ID of the budget. */
-  id: Extract<Budget, 'reaction'>;
+  id: string;
   amount: number;
 }
 
@@ -29,7 +28,7 @@ export interface UseChange {
   table: 'uses';
   items: ItemGroup;
   /** The ID of the budget that it takes one of. */
-  cost: Budget;
+  cost: string;
 }
 
 /** Changes how much items heal when they are used in a certain way. */
@@ -38,7 +37,7 @@ export interface HealingChange {
   table: 'healing';
   items: ItemGroup;
   /** The ID of the budget that the use takes one of. */
-  cost: Budget;
+  cost: string;
   /** How much each part of the healing is. It can read `@healing.most`, the most that the dice can give. */
   formula: string;
 }
@@ -80,8 +79,8 @@ export interface ChangedAmount {
  * @param sets - The sets that are on. The first that changes something decides it
  * @returns What they change, by the ID of the budget
  */
-export function amountsUnder(sets: readonly RuleSet[]): Partial<Record<Budget, ChangedAmount>> {
-  const found: Partial<Record<Budget, ChangedAmount>> = {};
+export function amountsUnder(sets: readonly RuleSet[]): Partial<Record<string, ChangedAmount>> {
+  const found: Partial<Record<string, ChangedAmount>> = {};
   for (const set of sets) {
     for (const change of set.changes)
       if (change.table === 'budgets') found[change.id] ??= { amount: change.amount, set };
@@ -91,7 +90,7 @@ export function amountsUnder(sets: readonly RuleSet[]): Partial<Record<Budget, C
 
 /** A way to use an item under change sets, and the set that it comes from. */
 export interface ChangedUse {
-  cost: Budget;
+  cost: string;
   set: RuleSet;
 }
 
