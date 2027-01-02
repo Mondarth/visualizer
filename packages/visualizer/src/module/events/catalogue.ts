@@ -1,30 +1,5 @@
-import type { Listen } from '@module/api/listeners';
+import type { CombatMoment, EventEntry, Listen, Observation, PlaySource } from '@mondarth/visualizer-api';
 import { log } from '@module/lib/logger';
-import type { CombatMoment, Observation } from '@module/model/runtime';
-import type { EventEntry } from '@module/model/vocabulary';
-
-/**
- * What a source announces. The catalogue adds when it happened, unless the source knows better. A source can name the events that it
- * knows of, for the compiler to check them.
- */
-export type Announcement<Event extends string = string> = Omit<Observation, 'provenance' | 'event'> & {
-  event: Event;
-  ref: string;
-};
-
-/** Passes on that something happened. */
-export type Announce<Event extends string = string> = (announcement: Announcement<Event>) => void;
-
-/**
- * Recognizes what happens in play from the signals of one package. Only signals that reach every client are used, so that
- * whichever client watches learns the same, whoever did it. An event must be announced by one source alone.
- */
-export interface PlaySource<Event extends string = string> {
-  /** The package whose signals it reads. */
-  id: string;
-  /** Begin. Whatever it listens to has to go through `listen`, so that it can be stopped. */
-  start: (announce: Announce<Event>, listen: Listen) => void;
-}
 
 /** What is read of a combat. */
 export type CombatTurns = Pick<Combat.Implementation, 'id' | 'started' | 'round' | 'combatant' | 'turns'>;

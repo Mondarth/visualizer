@@ -1,5 +1,5 @@
-import type { Capability } from '@module/model/definitions/vocabulary-5e';
-import { budgetFor } from '@module/model/definitions/vocabulary-5e';
+import type { Capability } from '@module/dnd5e/definitions/vocabulary-5e';
+import { budgetFor } from '@module/dnd5e/definitions/vocabulary-5e';
 import type { Dnd5eActor } from './types';
 
 /**

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Localize } from '@module/lib/localize';
+  import type { Localize } from '@mondarth/visualizer-api';
   import { LANG, listed } from '@module/lib/localize';
   import type { OutsideRulesView } from '@module/live/live-turns';
   import type { Basis } from '@module/outside/rules';

@@ -1,6 +1,5 @@
-import type { DescribedFinding, Finding } from '@module/api/comparison';
-import { nestedId } from '@module/model/compose';
-import type { MachineDefinition } from '@module/model/definition';
+import type { DescribedFinding, Finding, MachineDefinition } from '@mondarth/visualizer-api';
+import { nestedId } from '@mondarth/visualizer-api';
 
 /** What was found at a state of a chart. */
 export interface Mark {

@@ -1,6 +1,6 @@
 <script lang="ts">
+  import type { Localize } from '@mondarth/visualizer-api';
   import type { AccessControl } from '@module/access/access';
-  import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
 
   interface Props {

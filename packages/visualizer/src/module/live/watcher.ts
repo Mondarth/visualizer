@@ -1,14 +1,19 @@
+import type {
+  Castings,
+  FollowedUse,
+  GeneralEvent,
+  Observation,
+  RecordedRun,
+  Run,
+  Surroundings,
+  Wait,
+} from '@mondarth/visualizer-api';
+import { NO_TURN, OUTSIDE } from '@mondarth/visualizer-api';
 import { currentSystem, machinesOf, progressOf } from '@module/api/systems';
-import type { FollowedUse } from '@module/api/uses';
-import type { Surroundings } from '@module/engine/run';
 import { advance, assign, lastingOf, startRun, waitsOf } from '@module/engine/run';
 import { log } from '@module/lib/logger';
-import type { Wait } from '@module/model/definition';
-import type { GeneralEvent } from '@module/model/definitions/general-events';
-import type { Observation, Run } from '@module/model/runtime';
-import type { Castings, RecordStore } from './ports';
-import type { RecordedRun } from './record';
-import { keepRun, NO_TURN, OUTSIDE } from './record';
+import type { RecordStore } from './ports';
+import { keepRun } from './record';
 
 /**
  * Tell whether an actor has a condition.

@@ -1,15 +1,15 @@
+import type { RecordedUse } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
 import type { TurnInput, TurnState } from '@module/dnd5e/turn-state';
 import { followTurn } from '@module/dnd5e/follow-turn';
-import type { RecordedUse } from '@module/live/record';
 import { readMultiattack } from '@module/dnd5e/read-multiattack';
-import type { MultiattackPlan } from '@module/model/multiattack';
-import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
+import type { MultiattackPlan } from '@module/dnd5e/multiattack';
+import { UNKNOWN_MULTIATTACK } from '@module/dnd5e/multiattack';
 import { english } from '../../mocks/dnd5e';
-import type { Capability } from '@module/model/definitions/vocabulary-5e';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
-import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
+import type { Capability } from '@module/dnd5e/definitions/vocabulary-5e';
+import type { Budget } from '@module/dnd5e/definitions/vocabulary-5e';
+import { reaction2024, turn2024 } from '@module/dnd5e/definitions/turn-2024';
 import { createAttack, createUse } from '../../mocks/live';
 
 const stateOf = (uses: TurnInput['uses'], features: string[] = [], input: Partial<TurnInput> = {}): TurnState => {

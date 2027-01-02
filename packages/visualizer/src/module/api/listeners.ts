@@ -1,5 +1,4 @@
-/** Listens to one of Foundry's hooks, until the game system is loaded again. Takes what `Hooks.on` takes. */
-export type Listen = <K extends Hooks.HookName>(hook: K, heard: Hooks.Function<K>) => void;
+import type { Listen } from '@mondarth/visualizer-api';
 
 /** Listeners that are removed together. */
 export class Listeners {

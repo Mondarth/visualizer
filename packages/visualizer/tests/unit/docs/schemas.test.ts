@@ -1,3 +1,12 @@
+import type {
+  FormulaEntry,
+  MachineDefinition,
+  Observation,
+  Rule,
+  Surroundings,
+  Vocabulary,
+} from '@mondarth/visualizer-api';
+import { activeNodes } from '@mondarth/visualizer-api';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -5,18 +14,12 @@ import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
 
 import { createDescriber, describeOperation } from '@module/diagram/describe';
-import type { Surroundings } from '@module/engine/run';
-import { activeNodes, advance, startRun } from '@module/engine/run';
-import type { MachineDefinition } from '@module/model/definition';
-import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
+import { advance, startRun } from '@module/engine/run';
+import { dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
 import { readOperand } from '@module/model/evaluate';
-import type { FormulaEntry } from '@module/model/formulas';
 import { registerFormulas } from '@module/model/formulas';
-import type { Rule } from '@module/model/rules';
 import { ask, registerRules } from '@module/model/rules';
-import type { Observation } from '@module/model/runtime';
 import { validateDefinitions } from '@module/model/validate';
-import type { Vocabulary } from '@module/model/vocabulary';
 import { registerVocabulary } from '@module/model/vocabulary';
 import { english } from '../mocks/dnd5e';
 
@@ -27,21 +30,24 @@ const PAGE = read('../../docs/developers/schemas.md');
 
 /** The files whose types the page describes, with those it leaves out on purpose. */
 const FILES: Record<string, string[]> = {
-  'src/module/model/definition.ts': ['Ruleset', 'Role', 'RollKind', 'Opaque'],
-  'src/module/model/vocabulary.ts': [],
-  'src/module/model/formulas.ts': [],
+  '../api/src/definition.ts': ['Ruleset', 'Role', 'RollKind', 'Opaque'],
+  '../api/src/vocabulary.ts': [],
+  // `Known` is only passed around.
+  '../api/src/formulas.ts': ['Known'],
   // `Abilities` and `Answer` are only passed around.
-  'src/module/model/rules.ts': ['Abilities', 'Answer'],
+  '../api/src/rules.ts': ['Abilities', 'Answer'],
   // What the sets come to is only passed around.
-  'src/module/model/rule-sets.ts': ['RuleChange', 'ChangedAmount', 'ChangedUse', 'ChangedHealing'],
-  'src/module/model/runtime.ts': ['Certainty', 'PendingWait'],
+  '../api/src/rule-sets.ts': ['RuleChange', 'ChangedAmount', 'ChangedUse', 'ChangedHealing'],
+  '../api/src/runtime.ts': ['Certainty', 'PendingWait'],
 };
 /** Files of which it describes only some types. */
 const SOME: Record<string, string[]> = {
-  'src/module/model/multiattack.ts': ['MultiattackPlan', 'Routine', 'Pool', 'Replacement', 'MultiattackItem'],
-  'src/module/live/record.ts': ['CombatRecord', 'Turn', 'RecordedUse', 'RecordedSpending', 'RecordedRun'],
+  'src/module/dnd5e/multiattack.ts': ['MultiattackPlan', 'Routine', 'Pool', 'Replacement', 'MultiattackItem'],
+  'src/module/live/record.ts': ['CombatRecord'],
+  '../api/src/record.ts': ['Turn', 'RecordedUse', 'RecordedEvent', 'RecordedSpending', 'RecordedRun'],
   'src/module/dnd5e/hold-casting.ts': ['Casting'],
-  'src/module/outside/rules.ts': ['OutsideRules', 'GeneralException', 'OutsideSpending', 'OutsideTraits'],
+  'src/module/outside/rules.ts': ['OutsideRules', 'GeneralException', 'OutsideSpending'],
+  '../api/src/outside.ts': ['OutsideTraits'],
 };
 
 /** Names, each with what else belongs to it. Only the forms of a union have that. */
@@ -134,7 +140,7 @@ describe('the page about the schemas', () => {
   test('lists the questions of 5e, and what is stored', () => {
     const missing = (ids: readonly string[]): string[] => ids.filter(id => !PAGE.includes(`\`${id}\``));
     expect(missing(dnd5e2024.questions.map(({ id }) => id))).toEqual([]);
-    const globals = read('src/types/global.d.ts');
+    const globals = read('src/types/global.d.ts') + read('src/module/dnd5e/foundry.d.ts');
     const within = (name: string): string => globals.split(`interface ${name} {`)[1]?.split('\n  }\n')[0] ?? '';
     const settings = [...within('SettingConfig').matchAll(/'mondarth-visualizer\.(\w+)'/g)].map(([, id = '']) => id);
     const flags = [...within('FlagConfig').matchAll(/'mondarth-visualizer': \{([^}]*)\}/g)].flatMap(([, inner = '']) =>

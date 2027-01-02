@@ -64,7 +64,7 @@ describe("the repository's workspace", () => {
     expect(listed?.trim().split('\n')).toEqual([`  - ${PACKAGES_FOLDER}/*`.trim()]);
   });
 
-  test('releases Visualizer from its own folder', () => {
-    expect(packageFolders(REPOSITORY, 'packages/visualizer')).toEqual(['packages/visualizer']);
+  test('releases Visualizer from its own folder and that of the API', () => {
+    expect(packageFolders(REPOSITORY, 'packages/visualizer')).toEqual(['packages/api', 'packages/visualizer']);
   });
 });

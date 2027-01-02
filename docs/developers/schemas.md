@@ -3,7 +3,7 @@
 What each kind of data looks like: the tables of a vocabulary, formulas, rules and charts, and what is stored as they are followed in play. For why
 they are made this way, see [](building-blocks.md) and [](behaviour-model.md).
 
-All of it is plain JSON, so it can be stored, sent and edited. The types are in `packages/visualizer/src/module/model`, unless a section says otherwise. A name ending
+All of it is plain JSON, so it can be stored, sent and edited. The types are in `packages/api/src`, and files in `definitions` in `packages/visualizer/src/module/dnd5e`, unless a section says otherwise. A name ending
 in `?` can be left out.
 
 :::{note}
@@ -187,7 +187,7 @@ IDs must be unique within each table. Budgets and resources share one.
 | `changes?` | text | The path of what it changes about whoever it happens to |
 | `status?` | text | The ID of a status. An effect that brings it tells of this, in place of `status.gained`. For 5e, `concentrating` is `concentration.start` |
 
-`definitions/general-events.ts` has the events of any game, such as turns and movement. What a source announces under another name than those of the vocabulary is not
+`general-events.ts` has the events of any game, such as turns and movement. What a source announces under another name than those of the vocabulary is not
 passed on, and the console says so.
 
 ### `PropertyEntry`
@@ -459,7 +459,7 @@ shown.
 ## Multiattack
 
 What a monster's Multiattack allows, as read from its description. It is a plan, from which the chart of the Attack action is made. The types are in
-`multiattack.ts`.
+`packages/visualizer/src/module/dnd5e/multiattack.ts`.
 
 ### `MultiattackPlan`
 
@@ -657,7 +657,7 @@ All under `mondarth-visualizer`. Flags and world settings can be read by every c
 
 ### `CombatRecord`
 
-In `packages/visualizer/src/module/live/record.ts`, as are the next five. Only the active GM's client writes it.
+In `packages/visualizer/src/module/live/record.ts`, and the next five in `packages/api/src/record.ts`. Only the active GM's client writes it.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
@@ -743,7 +743,7 @@ In `packages/visualizer/src/module/dnd5e/hold-casting.ts`.
 
 ### `OutsideRules`
 
-In `packages/visualizer/src/module/outside/rules.ts`, as are the next three.
+In `packages/visualizer/src/module/outside/rules.ts`, as are the next two.
 
 | Name | Type | Meaning |
 | --- | --- | --- |
@@ -774,6 +774,8 @@ In `packages/visualizer/src/module/outside/rules.ts`, as are the next three.
 | `others` | list of text | The IDs of whatever else cost one |
 
 ### `OutsideTraits`
+
+In `packages/api/src/outside.ts`.
 
 | Name | Type | Meaning |
 | --- | --- | --- |

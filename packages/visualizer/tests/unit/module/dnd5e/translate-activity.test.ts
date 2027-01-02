@@ -1,6 +1,6 @@
+import type { MachineDefinition } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
-import type { MachineDefinition } from '@module/model/definition';
 import type { Dnd5eActivity } from '@module/dnd5e/types';
 import { translateActivity } from '@module/dnd5e/translate-activity';
 import { validateDefinitions } from '@module/model/validate';

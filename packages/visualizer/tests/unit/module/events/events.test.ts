@@ -1,10 +1,9 @@
+import type { Observation, PlaySource } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { Dnd5eMessage } from '@module/dnd5e/types';
-import type { PlaySource } from '@module/events/catalogue';
 import { startCatalogue } from '@module/events/catalogue';
 import { createFoundryEvents } from '@module/events/foundry-events';
-import type { Observation } from '@module/model/runtime';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { describeSystem, listen } from '../../mocks/game-system';
 import { threeActions } from '../../mocks/three-actions';

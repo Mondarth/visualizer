@@ -1,4 +1,4 @@
-import type { RecordedUse } from '@module/live/record';
+import type { RecordedUse, Ruling } from '@mondarth/visualizer-api';
 
 /*
  * What the GM allows outside combat. Nothing here depends on Foundry or a game system: its vocabulary says
@@ -15,9 +15,6 @@ import type { RecordedUse } from '@module/live/record';
  */
 export const BASES = ['everything', 'nothing', 'switches', 'limit'] as const;
 export type Basis = (typeof BASES)[number];
-
-/** Whether something is always allowed or never, whatever the rules start from. */
-export type Ruling = 'allowed' | 'forbidden';
 
 /** A ruling on every item of one kind, whoever has it. */
 export interface GeneralException {
@@ -40,20 +37,6 @@ export interface OutsideRules {
   /** The same for single actors, by UUID. */
   grants: { actor: string; grant: number }[];
   exceptions: GeneralException[];
-}
-
-/** What the rules need to know about a use. */
-export interface OutsideTraits {
-  /** The type of the item. */
-  type: string;
-  /** The ID of its category. Left out, if it has none, and so is never forbidden as a whole. */
-  category?: string;
-  /** Whether it takes one of the budget that the GM can limit. */
-  limited?: true;
-  /** What the GM decided for this very item. */
-  ruling?: Ruling;
-  /** How many attacks the actor can make for one of the budget. */
-  attacks: number;
 }
 
 /** What an actor spent of its limit. */

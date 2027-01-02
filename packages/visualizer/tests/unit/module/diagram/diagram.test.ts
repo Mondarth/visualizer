@@ -1,11 +1,11 @@
+import type { Expression } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
 import { createDescriber, describeExpression, describeNode, describeTransition } from '@module/diagram/describe';
 import { layoutMachine, wrap } from '@module/diagram/layout';
 import { translateActivity } from '@module/dnd5e/translate-activity';
-import type { Expression } from '@module/model/definition';
-import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module/model/definitions/hold-person-2024';
-import { reaction2024, reactionChart, turn2024 } from '@module/model/definitions/turn-2024';
+import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module/dnd5e/definitions/hold-person-2024';
+import { reaction2024, reactionChart, turn2024 } from '@module/dnd5e/definitions/turn-2024';
 import { bless, english, petrifyingGaze } from '../../mocks/dnd5e';
 
 const fighter = turn2024({ features: new Set(['extra-attack', 'dual-wielder', 'action-surge', 'polearm-master']) });

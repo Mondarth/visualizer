@@ -1,7 +1,12 @@
-import type { Comparison, DescribedFinding, Finding as AnyFinding, Words } from '@module/api/comparison';
-import type { Listen } from '@module/api/listeners';
-import { log } from '@module/lib/logger';
-import type { Observation } from '@module/model/runtime';
+import { log } from '@module/dnd5e/lib';
+import type {
+  Comparison,
+  DescribedFinding,
+  Finding as AnyFinding,
+  Listen,
+  Observation,
+  Words,
+} from '@mondarth/visualizer-api';
 import type { Finding, Judgement } from './compare';
 import { compare } from './compare';
 import type { Care, Remnant } from './concentration';

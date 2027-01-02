@@ -1,10 +1,5 @@
-import type { MachineDefinition, MachineNode } from './definition';
-
-/** How sure it is that a state is active. */
-export type Activity = 'certain' | 'possible';
-
-/** Active nodes of a machine, by ID. */
-export type ActiveNodes = ReadonlyMap<string, Activity>;
+import type { ActiveNodes, Activity, MachineDefinition, MachineNode } from '@mondarth/visualizer-api';
+import { NESTED, nestedId } from '@mondarth/visualizer-api';
 
 /** Machines that run within a state of another. */
 export interface Nested {
@@ -14,17 +9,6 @@ export interface Nested {
   label: string;
   machines: readonly MachineDefinition[];
 }
-
-/** The node that encloses the nested machines. */
-export const NESTED = 'nested';
-
-/**
- * The ID that a node of a nested machine has in the combined one.
- * @param machine - The ID of the nested machine
- * @param node - The node's own ID, or that of a transition
- * @returns The ID
- */
-export const nestedId = (machine: string, node: string): string => `${NESTED}/${machine}/${node}`;
 
 /**
  * Put machines inside a state of another, each as a region of its own, since they run side by side.

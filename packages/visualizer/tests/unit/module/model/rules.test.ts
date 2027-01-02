@@ -1,8 +1,7 @@
+import type { Abilities, EvaluationContext, Rule } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test } from 'vitest';
 
-import type { EvaluationContext } from '@module/model/evaluate';
-import { grantOptions, grantsIn } from '@module/model/grants';
-import type { Abilities, Rule } from '@module/model/rules';
+import { grantOptions, grantsIn } from '@module/dnd5e/grants';
 import { ask, combine, registerRules, rulesOf } from '@module/model/rules';
 import { registerVocabulary } from '@module/model/vocabulary';
 import { english } from '../../mocks/dnd5e';

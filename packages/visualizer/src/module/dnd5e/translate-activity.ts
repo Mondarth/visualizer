@@ -1,7 +1,7 @@
-import type { Localize } from '@module/lib/localize';
-import { LANG } from '@module/lib/localize';
+import { LANG } from '@module/dnd5e/lib';
 import type {
   Expression,
+  Localize,
   MachineDefinition,
   MachineNode,
   Operand,
@@ -9,10 +9,10 @@ import type {
   Provenance,
   Ruleset,
   Transition,
-} from '@module/model/definition';
-import { concentration2024 } from '@module/model/definitions/hold-person-2024';
-import type { LongAction } from '@module/model/definitions/long-action';
-import { LONG_ACTION, LONG_RITUAL, longAction, longActionConcentration } from '@module/model/definitions/long-action';
+} from '@mondarth/visualizer-api';
+import { concentration2024 } from '@module/dnd5e/definitions/hold-person-2024';
+import type { LongAction } from '@module/dnd5e/definitions/long-action';
+import { LONG_ACTION, LONG_RITUAL, longAction, longActionConcentration } from '@module/dnd5e/definitions/long-action';
 import type { LongActions } from './long-action';
 import { ritualCasting } from './ritual';
 import type { Dnd5eActivity, Dnd5eEffect } from './types';

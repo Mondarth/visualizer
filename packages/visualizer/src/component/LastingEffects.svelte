@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { Localize } from '@mondarth/visualizer-api';
   import { SvelteSet } from 'svelte/reactivity';
 
-  import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { LastingView } from '@module/live/live-turns';
   import type { TurnPreferences } from '@module/live/preferences';

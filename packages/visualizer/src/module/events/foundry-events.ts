@@ -1,7 +1,5 @@
-import type { Listen } from '@module/api/listeners';
-import type { CombatMoment } from '@module/model/runtime';
-import type { EventEntry } from '@module/model/vocabulary';
-import type { Announce, CombatTurns, PlaySource } from './catalogue';
+import type { Announce, CombatMoment, EventEntry, Listen, PlaySource } from '@mondarth/visualizer-api';
+import type { CombatTurns } from './catalogue';
 import { momentOf } from './catalogue';
 
 /** An active effect, as far as it is read here. */

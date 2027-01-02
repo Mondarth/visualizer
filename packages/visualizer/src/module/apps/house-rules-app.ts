@@ -1,10 +1,11 @@
+import { localize } from '@mondarth/visualizer-api';
 import { currentSystem } from '@module/api/systems';
 import { mount } from 'svelte';
 
 import HouseRules from '@component/HouseRules.svelte';
 import { houseRulesControl } from '@module/house-rules/settings';
 import { MODULE_ID } from '@module/lib/constants';
-import { LANG, localize } from '@module/lib/localize';
+import { LANG } from '@module/lib/localize';
 import type { Mount } from './svelte-app';
 import { SvelteApp } from './svelte-app';
 

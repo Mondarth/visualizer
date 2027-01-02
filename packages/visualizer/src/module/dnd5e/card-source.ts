@@ -1,12 +1,9 @@
-import type { Sink, Source } from '@module/live/ports';
-import type { RecordedUse, Turn } from '@module/live/record';
-import { NO_TURN, OUTSIDE, sameTurn } from '@module/live/record';
-import type { OutsideTraits } from '@module/outside/rules';
-import { ownRuling } from '@module/outside/settings';
-import { grantOptions } from '@module/model/grants';
-import { rulesOf } from '@module/model/rules';
-import type { Category } from '@module/model/definitions/vocabulary-5e';
-import { activationsFor, dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
+import type { OutsideTraits, RecordedUse, Sink, Source, Turn } from '@mondarth/visualizer-api';
+import { NO_TURN, OUTSIDE, sameTurn } from '@mondarth/visualizer-api';
+import { ownRuling, rulesOf } from '@module/dnd5e/visualizer';
+import { grantOptions } from '@module/dnd5e/grants';
+import type { Category } from '@module/dnd5e/definitions/vocabulary-5e';
+import { activationsFor, dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
 import type { CardContext, CardRefiner } from './card-reading';
 import { readCard } from './card-reading';
 import type { Dnd5eActor, Dnd5eMessage } from './types';

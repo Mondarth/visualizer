@@ -1,14 +1,13 @@
-import type { VisualizerApi } from '@module/api/api';
-import type { GameSystem } from '@module/api/game-system';
-import type { Listen } from '@module/api/listeners';
-import { catCardRefiner } from '@module/cat/card-refiner';
-import { midiCardRefiner } from '@module/midi-qol/card-refiner';
-import { careOf } from '@module/midi-qol/concentration';
-import { midiEvents } from '@module/midi-qol/events';
-import { midiJudgement } from '@module/midi-qol/judgement';
-import { midiSpendingSource } from '@module/midi-qol/spending-source';
-import { nameOfDocument } from '@module/lib/names';
-import { houseRules5e } from '@module/model/definitions/house-rules-5e';
+import { connect } from './visualizer';
+import type { GameSystem, Listen, VisualizerApi } from '@mondarth/visualizer-api';
+import { nameOfDocument } from '@mondarth/visualizer-api';
+import { catCardRefiner } from '@module/dnd5e/cat/card-refiner';
+import { midiCardRefiner } from '@module/dnd5e/midi-qol/card-refiner';
+import { careOf } from '@module/dnd5e/midi-qol/concentration';
+import { midiEvents } from '@module/dnd5e/midi-qol/events';
+import { midiJudgement } from '@module/dnd5e/midi-qol/judgement';
+import { midiSpendingSource } from '@module/dnd5e/midi-qol/spending-source';
+import { houseRules5e } from '@module/dnd5e/definitions/house-rules-5e';
 import { blocks5e } from './blocks';
 import { createCardSource } from './card-source';
 import { Comparison5e } from './compare/comparison';
@@ -71,6 +70,7 @@ export function describeDnd5e(api: Pick<VisualizerApi, 'itemMenuEntry'>): GameSy
 export function registerDnd5e(): void {
   Hooks.once('init', registerHoldCasting);
   Hooks.once('mondarth-visualizer.ready', api => {
+    connect(api);
     api.registerSystem(DND5E_MODULE, describeDnd5e(api));
     Hooks.callAll('mondarth-visualizer.moduleReady', DND5E_MODULE);
   });

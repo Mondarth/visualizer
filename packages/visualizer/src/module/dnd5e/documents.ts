@@ -1,4 +1,4 @@
-import type { DocumentReaders } from '@module/api/documents';
+import type { DocumentReaders } from '@mondarth/visualizer-api';
 import { findMachines } from './find-machines';
 import { chartsOf } from './item-charts';
 import type { Dnd5eItem, Dnd5eMessage } from './types';

@@ -1,9 +1,8 @@
+import type { Comparison, Finding, Observation } from '@mondarth/visualizer-api';
 import { flushSync } from 'svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { Comparison, Finding } from '@module/api/comparison';
 import { Comparisons } from '@module/compare/comparisons';
-import type { Observation } from '@module/model/runtime';
 import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { countReads } from '../../mocks/count-reads.svelte';

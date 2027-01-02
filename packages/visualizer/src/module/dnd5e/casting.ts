@@ -1,6 +1,6 @@
-import type { Casting } from '@module/model/grants';
-import type { Budget } from '@module/model/definitions/vocabulary-5e';
-import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-5e';
+import type { Casting } from '@module/dnd5e/grants';
+import type { Budget } from '@module/dnd5e/definitions/vocabulary-5e';
+import { budgetEachTurn, budgetFor } from '@module/dnd5e/definitions/vocabulary-5e';
 import type { Dnd5eActor } from './types';
 
 /** The ways of casting that spend slots. */

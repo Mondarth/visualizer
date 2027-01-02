@@ -1,4 +1,5 @@
-import type { GameSystem } from '@module/api/game-system';
+import type { Castings, GameSystem, Sink } from '@mondarth/visualizer-api';
+import { OUTSIDE } from '@mondarth/visualizer-api';
 import { Listeners } from '@module/api/listeners';
 import type { Comparisons } from '@module/compare/comparisons';
 import { startCatalogue } from '@module/events/catalogue';
@@ -6,8 +7,7 @@ import { createFoundryEvents } from '@module/events/foundry-events';
 import { MODULE_ID } from '@module/lib/constants';
 import { log } from '@module/lib/logger';
 import { readOutsideRules } from '@module/outside/settings';
-import type { Castings, RecordStore, ReportChannel, Sink } from './ports';
-import { OUTSIDE } from './record';
+import type { RecordStore, ReportChannel } from './ports';
 import { Recorder } from './recorder';
 import { recordTurnEvents } from './turn-events';
 import { Watcher } from './watcher';

@@ -1,7 +1,6 @@
-import type { Listen } from '@module/api/listeners';
-import type { Announce } from '@module/events/catalogue';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import { MODULE_ID } from '@module/lib/constants';
+import { MODULE_ID } from '@module/dnd5e/lib';
+import type { Announce, Listen } from '@mondarth/visualizer-api';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
 import { cardOf } from './card-reading';
 import type { Dnd5eActor, Dnd5eMessage } from './types';
 

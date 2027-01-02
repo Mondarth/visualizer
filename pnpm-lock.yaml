@@ -324,6 +324,8 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
+  packages/api: {}
+
   packages/release:
     dependencies:
       '@semantic-release/commit-analyzer':
@@ -338,6 +340,9 @@ importers:
 
   packages/visualizer:
     devDependencies:
+      '@mondarth/visualizer-api':
+        specifier: workspace:*
+        version: link:../api
       elkjs:
         specifier: ^0.12.2
         version: 0.12.2

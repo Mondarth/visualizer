@@ -1,8 +1,7 @@
+import type { Announce, Sink } from '@mondarth/visualizer-api';
 import { expect, test, vi } from 'vitest';
 
 import { Comparisons } from '@module/compare/comparisons';
-import type { Announce } from '@module/events/catalogue';
-import type { Sink } from '@module/live/ports';
 import { emptyRecord } from '@module/live/record';
 import { startLive } from '@module/live/start';
 import { Watcher } from '@module/live/watcher';

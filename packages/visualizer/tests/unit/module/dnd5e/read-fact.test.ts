@@ -1,3 +1,5 @@
+import type { MachineDefinition } from '@mondarth/visualizer-api';
+import { amountsUnder } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
 import { castingOf } from '@module/dnd5e/casting';
@@ -7,12 +9,10 @@ import { readFact } from '@module/dnd5e/read-fact';
 import type { Dnd5eActor } from '@module/dnd5e/types';
 import type { TurnInput } from '@module/dnd5e/turn-state';
 import { followTurn } from '@module/dnd5e/follow-turn';
-import type { MachineDefinition } from '@module/model/definition';
-import { concentration2024 } from '@module/model/definitions/hold-person-2024';
-import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
-import { houseRules5e } from '@module/model/definitions/house-rules-5e';
-import { amountsUnder } from '@module/model/rule-sets';
-import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
+import { concentration2024 } from '@module/dnd5e/definitions/hold-person-2024';
+import { reaction2024, turn2024 } from '@module/dnd5e/definitions/turn-2024';
+import { houseRules5e } from '@module/dnd5e/definitions/house-rules-5e';
+import { UNKNOWN_MULTIATTACK } from '@module/dnd5e/multiattack';
 import { factsAt } from '@module/model/facts';
 import { translateActivity } from '@module/dnd5e/translate-activity';
 import { createActivity, english, petrifyingGaze } from '../../mocks/dnd5e';

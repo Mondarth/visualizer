@@ -1,13 +1,13 @@
+import type { Observation, RecordedRun } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { runStanding } from '@module/live/activity-standing';
 import { findMachines } from '@module/dnd5e/find-machines';
 import { emptyRecord, keepRun } from '@module/live/record';
-import type { CombatRecord, RecordedRun } from '@module/live/record';
+import type { CombatRecord } from '@module/live/record';
 import { Watcher } from '@module/live/watcher';
-import { progressOf } from '@module/model/definitions/long-action';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import type { Observation } from '@module/model/runtime';
+import { progressOf } from '@module/dnd5e/definitions/long-action';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
 import { bless, createActivity, createItem, identify, petrifyingGaze } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { loadDnd5e } from '../../mocks/game-system';

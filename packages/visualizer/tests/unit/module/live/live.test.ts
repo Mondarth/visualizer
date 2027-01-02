@@ -1,3 +1,4 @@
+import type { Observation, RecordedRun } from '@mondarth/visualizer-api';
 import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -17,10 +18,9 @@ import { houseRulesControl, registerHouseRules } from '@module/house-rules/setti
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
 import { registerPreferences } from '@module/live/preferences';
-import type { CombatRecord, RecordedRun } from '@module/live/record';
+import type { CombatRecord } from '@module/live/record';
 import { emptyRecord } from '@module/live/record';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import type { Observation } from '@module/model/runtime';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
 import { startLive } from '@module/live/start';
 import { registerOutsideRules } from '@module/outside/settings';
 import { bless, identify, createActivity, createGuarded, createItem, english } from '../../mocks/dnd5e';

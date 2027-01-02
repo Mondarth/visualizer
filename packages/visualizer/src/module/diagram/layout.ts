@@ -1,7 +1,7 @@
+import type { MachineDefinition, MachineNode } from '@mondarth/visualizer-api';
 import type { ElkExtendedEdge, ElkNode, ElkPoint } from 'elkjs/lib/elk.bundled.js';
 import ELK from 'elkjs/lib/elk.bundled.js';
 
-import type { MachineDefinition, MachineNode } from '@module/model/definition';
 import type { Describer } from './describe';
 import { describeNode, describeTransition, describeWait } from './describe';
 

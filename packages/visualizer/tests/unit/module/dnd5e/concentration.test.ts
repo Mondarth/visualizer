@@ -1,8 +1,8 @@
+import type { Announcement } from '@mondarth/visualizer-api';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { dnd5eCare, remnantsOf, watchConcentration } from '@module/dnd5e/concentration';
-import type { Announcement } from '@module/events/catalogue';
-import { careOf, requestedDc } from '@module/midi-qol/concentration';
+import { careOf, requestedDc } from '@module/dnd5e/midi-qol/concentration';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { listen } from '../../mocks/game-system';
 import { createActorEffect, createMessage } from '../../mocks/live';

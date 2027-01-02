@@ -125,7 +125,7 @@ flowchart LR
 ```
 
 Expectation and comparison are pure functions of plain data, without Foundry, dnd5e or midi-qol. Reading midi-qol's cards stays in
-`packages/visualizer/src/module/midi-qol`. Without midi-qol, everything works with what dnd5e tells.
+`packages/visualizer/src/module/dnd5e/midi-qol`. Without midi-qol, everything works with what dnd5e tells.
 
 *Run* will later carry out what is only expected here. This comparison is then the evidence that it can be trusted with a kind of roll.
 

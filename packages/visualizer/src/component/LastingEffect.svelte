@@ -1,15 +1,14 @@
 <script lang="ts">
+  import type { Localize, MachineDefinition } from '@mondarth/visualizer-api';
   import { untrack } from 'svelte';
 
   import { createDescriber } from '@module/diagram/describe';
   import { runStanding, waysNotTaken, withoutWays } from '@module/live/activity-standing';
   import { waitsOf } from '@module/engine/run';
-  import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
   import type { LastingView } from '@module/live/live-turns';
   import type { TurnPreferences } from '@module/live/preferences';
   import { standAlone } from '@module/model/compose';
-  import type { MachineDefinition } from '@module/model/definition';
   import StateDiagram from './StateDiagram.svelte';
 
   interface Props {

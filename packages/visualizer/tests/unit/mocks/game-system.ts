@@ -1,8 +1,7 @@
+import type { GameSystem, Listen } from '@mondarth/visualizer-api';
 import { offerSystem, loadSystem } from '@module/api/systems';
 import { itemMenuEntry } from '@module/apps/menu-entries';
 import { describeDnd5e, DND5E_MODULE } from '@module/dnd5e/register';
-import type { GameSystem } from '@module/api/game-system';
-import type { Listen } from '@module/api/listeners';
 
 /**
  * Describe dnd5e, going by the modules that are active in the mock `game`.

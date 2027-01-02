@@ -1,11 +1,11 @@
+import type { MachineDefinition } from '@mondarth/visualizer-api';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 
 import StateDiagram from '@component/StateDiagram.svelte';
 import { createDescriber } from '@module/diagram/describe';
 import { layoutMachine } from '@module/diagram/layout';
-import type { MachineDefinition } from '@module/model/definition';
-import { concentration2024 } from '@module/model/definitions/hold-person-2024';
+import { concentration2024 } from '@module/dnd5e/definitions/hold-person-2024';
 import { english } from '../mocks/dnd5e';
 
 vi.mock(import('@module/diagram/layout'), { spy: true });

@@ -1,14 +1,20 @@
+import type {
+  MachineDefinition,
+  MachineNode,
+  Observation,
+  Run,
+  Surroundings,
+  Transition,
+} from '@mondarth/visualizer-api';
+import { activeNodes } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
 import { translateActivity } from '@module/dnd5e/translate-activity';
-import type { Surroundings } from '@module/engine/run';
-import { activeNodes, advance, endOf, startRun, waitsOf } from '@module/engine/run';
-import type { MachineDefinition, MachineNode, Transition } from '@module/model/definition';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module/model/definitions/hold-person-2024';
+import { advance, endOf, startRun, waitsOf } from '@module/engine/run';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
+import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module/dnd5e/definitions/hold-person-2024';
 import { rulesOf } from '@module/model/rules';
-import { turn2024 } from '@module/model/definitions/turn-2024';
-import type { Observation, Run } from '@module/model/runtime';
+import { turn2024 } from '@module/dnd5e/definitions/turn-2024';
 import { bless, createActivity, english } from '../../mocks/dnd5e';
 
 const MERRIC = 'Actor.merric';

@@ -1,6 +1,7 @@
-import type { Expression, MachineDefinition, Operand, Operation } from './definition';
+import type { Expression, MachineDefinition, Operand, Operation } from '@mondarth/visualizer-api';
+import { budgetIn, expressionProperties } from '@mondarth/visualizer-api';
 import { formulaOf } from './formulas';
-import { budgetIn, vocabularyOf } from './vocabulary';
+import { vocabularyOf } from './vocabulary';
 
 /**
  * Every role an operand reads from.
@@ -32,34 +33,6 @@ function expressionRoles(expression: Expression): string[] {
     case 'recalled':
       return [expression.role, ...expressionRoles(expression.where)];
     case 'opaque':
-      return [];
-  }
-}
-
-/**
- * Every property of an event that an expression reads.
- * @param expression - The expression, with any nested in it
- * @param of - Which event: the present one, or an earlier one. Either, if left out
- * @returns The IDs of the properties, possibly repeated
- */
-export function expressionProperties(expression: Expression, of?: 'event' | 'unlock'): string[] {
-  const read = (operand: Operand): string[] => {
-    if ('event' in operand) return of === 'unlock' ? [] : [operand.event];
-    return 'unlock' in operand && of !== 'event' ? [operand.unlock] : [];
-  };
-  switch (expression.op) {
-    case 'all':
-    case 'any':
-      return expression.of.flatMap(part => expressionProperties(part, of));
-    case 'not':
-      return expressionProperties(expression.of, of);
-    case 'compare':
-      return [...read(expression.left), ...read(expression.right)];
-    case 'includes':
-      return [...read(expression.list), ...read(expression.value)];
-    case 'recalled':
-      return expressionProperties(expression.where, of);
-    default:
       return [];
   }
 }

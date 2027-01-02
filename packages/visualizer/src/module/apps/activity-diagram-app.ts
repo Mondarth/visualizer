@@ -1,10 +1,11 @@
+import { localize } from '@mondarth/visualizer-api';
 import { mount } from 'svelte';
 
 import ActivityDiagram from '@component/ActivityDiagram.svelte';
 import { accessControl, canView } from '@module/access/access';
 import { currentSystem } from '@module/api/systems';
 import { MODULE_ID } from '@module/lib/constants';
-import { LANG, localize } from '@module/lib/localize';
+import { LANG } from '@module/lib/localize';
 import { itemRulingControl } from '@module/outside/settings';
 import type { Mount } from './svelte-app';
 import { SvelteApp } from './svelte-app';

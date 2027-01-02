@@ -1,8 +1,8 @@
+import type { RuleSet } from '@mondarth/visualizer-api';
 import { createSubscriber } from 'svelte/reactivity';
 
 import { currentSystem } from '@module/api/systems';
 import { MODULE_ID } from '@module/lib/constants';
-import type { RuleSet } from '@module/model/rule-sets';
 
 /** What a GM uses to see the change sets, and to turn them on and off. */
 export interface HouseRulesControl {

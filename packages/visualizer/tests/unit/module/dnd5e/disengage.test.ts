@@ -1,7 +1,7 @@
+import type { Announcement } from '@mondarth/visualizer-api';
 import { expect, test } from 'vitest';
 
 import { watchDisengage } from '@module/dnd5e/disengage';
-import type { Announcement } from '@module/events/catalogue';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { listen } from '../../mocks/game-system';
 import { createMessage } from '../../mocks/live';

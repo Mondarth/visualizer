@@ -1,8 +1,8 @@
+import type { MachineDefinition } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
-import type { MachineDefinition } from '@module/model/definition';
-import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module/model/definitions/hold-person-2024';
-import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
+import { concentration2024, holdPerson2024, holdPersonTarget2024 } from '@module/dnd5e/definitions/hold-person-2024';
+import { reaction2024, turn2024 } from '@module/dnd5e/definitions/turn-2024';
 import { validateDefinitions } from '@module/model/validate';
 
 const fighter = {

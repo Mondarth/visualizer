@@ -1,20 +1,24 @@
+import type {
+  Fact,
+  GameSystem,
+  Info,
+  LatestUse,
+  MachineDefinition,
+  Progress,
+  RecordedUse,
+  RuleSet,
+  Run,
+  TurnReading,
+  Words,
+} from '@mondarth/visualizer-api';
+import { NO_TURN, OUTSIDE, localize, nameOfDocument } from '@mondarth/visualizer-api';
 import { createSubscriber } from 'svelte/reactivity';
 
-import type { Info, LatestUse, TurnReading } from '@module/api/turns';
-import type { Progress } from '@module/api/uses';
-import type { GameSystem } from '@module/api/game-system';
-import type { Words } from '@module/api/comparison';
 import { currentSystem, currentVocabulary, machinesOf, progressOf } from '@module/api/systems';
 import type { AccessControl } from '@module/access/access';
 import { accessControl, canView } from '@module/access/access';
-import { localize } from '@module/lib/localize';
-import { nameOfDocument } from '@module/lib/names';
 import { log } from '@module/lib/logger';
-import type { MachineDefinition } from '@module/model/definition';
-import type { Fact } from '@module/model/facts';
 import { activeRuleSets } from '@module/house-rules/settings';
-import type { RuleSet } from '@module/model/rule-sets';
-import type { Run } from '@module/model/runtime';
 import type { OutsideRules } from '@module/outside/rules';
 import { amountSpent, spendingOf } from '@module/outside/rules';
 import type { RulesControl } from '@module/outside/settings';
@@ -23,8 +27,8 @@ import type { Comparisons } from '@module/compare/comparisons';
 import type { Mark } from '@module/compare/marks';
 import { marksOf } from '@module/compare/marks';
 import type { RecordStore } from './ports';
-import type { CombatRecord, RecordedUse } from './record';
-import { emptyRecord, NO_TURN, OUTSIDE, sinceLatestTurn } from './record';
+import type { CombatRecord } from './record';
+import { emptyRecord, sinceLatestTurn } from './record';
 
 export interface CombatantView {
   id: string;

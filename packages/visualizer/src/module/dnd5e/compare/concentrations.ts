@@ -1,4 +1,4 @@
-import type { Observation } from '@module/model/runtime';
+import type { Observation } from '@mondarth/visualizer-api';
 import type { Care, ConcentrationEvidence, ConcentrationFinding, Remnant } from './concentration';
 import { compareConcentration, gatherConcentration, settle } from './concentration';
 

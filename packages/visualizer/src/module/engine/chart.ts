@@ -1,4 +1,4 @@
-import type { MachineDefinition, MachineNode, Transition } from '@module/model/definition';
+import type { MachineDefinition, MachineNode, Transition } from '@mondarth/visualizer-api';
 
 /** A definition, prepared for finding one's way in it. */
 export interface Chart {

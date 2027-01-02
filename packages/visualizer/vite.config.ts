@@ -131,7 +131,14 @@ export default defineConfig(({ mode }) => {
       unstubGlobals: true,
       coverage: {
         provider: 'v8',
-        include: ['index.ts', 'module/**/*.ts', 'component/**/*.svelte'],
+        // The API package has no tests of its own, as what it holds is used here.
+        include: [
+          'index.ts',
+          'module/**/*.ts',
+          'component/**/*.svelte',
+          path.resolve(import.meta.dirname, '../api/src/**/*.ts'),
+        ],
+        allowExternal: true,
         reportsDirectory: '../coverage',
         reporter: ['text', 'html', 'lcov'],
         // Ratchet these upward as coverage improves; never lower them to make a change pass.

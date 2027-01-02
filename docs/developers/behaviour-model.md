@@ -1,6 +1,6 @@
 # The behaviour model
 
-How the module describes what an activity does, and how it follows one in play. The model is in `packages/visualizer/src/module/model`.
+How the module describes what an activity does, and how it follows one in play. Its types are in `packages/api`, and what works with them in `packages/visualizer/src/module/model`.
 **Show State Diagram**, in the menus of a dnd5e item, draws the item's activities from it. Following play is
 designed, but not built yet.
 
@@ -34,7 +34,7 @@ translation, so a definition does not change with the modules installed.
 ### The vocabulary
 
 A definition refers to budgets, resources, events, their properties and rolls by ID. What those mean is in a `Vocabulary`
-(`packages/visualizer/src/module/model/vocabulary.ts`), which the definition names as its `ruleset`. The one for 5e is in `definitions/vocabulary-5e.ts`, for both
+(`packages/api/src/vocabulary.ts`), which the definition names as its `ruleset`. The one for 5e is in `definitions/vocabulary-5e.ts`, for both
 editions. It gives each ID its label, and says for example that the activation `bonus` takes one of the budget `bonusAction`. The diagram's words,
 `factsAt` and the turn all read it, so such a thing is written down once.
 
@@ -227,7 +227,7 @@ sources ──reports──▶ channel ──▶ recorder ──▶ store ──
 ```
 
 Source
-: Observes play in one particular way and reports it in this module's own terms (`packages/visualizer/src/module/live/record.ts`). Each client
+: Observes play in one particular way and reports it in this module's own terms (`packages/api/src/record.ts`). Each client
   runs the sources, and reports only what its own user did.
 
 Channel
@@ -241,10 +241,10 @@ Store
   last two rounds, and is deleted with the combat.
 
 Views read the record and nothing else. `followTurn` (`packages/visualizer/src/module/dnd5e/follow-turn.ts`) works out the state of a turn from
-it, by letting the engine follow what was done on the chart of the turn, with a least and most for whatever is uncertain. The interfaces are in `packages/visualizer/src/module/live/ports.ts`, and `packages/visualizer/src/index.ts` puts the parts together.
+it, by letting the engine follow what was done on the chart of the turn, with a least and most for whatever is uncertain. The interfaces are in `packages/visualizer/src/module/live/ports.ts` and `packages/api/src/sources.ts`, and `packages/visualizer/src/index.ts` puts the parts together.
 
 **Other modules are optional.** `packages/visualizer/src/module/dnd5e/register.ts` is the only place that knows of them all, and passes them on through [the API](api.md). dnd5e's chat cards
-are read completely without them; an adapter in a folder of its own, such as `packages/visualizer/src/module/midi-qol`, adds or corrects what a
+are read completely without them; an adapter in a folder of its own, such as `packages/visualizer/src/module/dnd5e/midi-qol`, adds or corrects what a
 module changes about them. When this module comes to do itself what another does now, it becomes one more source.
 
 | What                              | dnd5e and core                               | Optional modules                                      |

@@ -1,17 +1,23 @@
 <script lang="ts">
-  import type { Info, LatestUse, TurnChart } from '@module/api/turns';
+  import type {
+    ActiveNodes,
+    Activity,
+    Fact,
+    Info,
+    LatestUse,
+    Localize,
+    MachineDefinition,
+    Run,
+    TurnChart,
+  } from '@mondarth/visualizer-api';
+  import { NESTED } from '@mondarth/visualizer-api';
   import type { Mark } from '@module/compare/marks';
   import { createDescriber } from '@module/diagram/describe';
   import { standingOf } from '@module/api/systems';
   import { runStanding } from '@module/live/activity-standing';
-  import type { Localize } from '@module/lib/localize';
   import type { TurnPreferences } from '@module/live/preferences';
-  import type { ActiveNodes, Activity } from '@module/model/compose';
-  import { NESTED, nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
-  import type { MachineDefinition } from '@module/model/definition';
-  import type { Fact } from '@module/model/facts';
+  import { nestMachines, occupy, onlyRegion, regionOf, withoutRegions } from '@module/model/compose';
   import { factsAt } from '@module/model/facts';
-  import type { Run } from '@module/model/runtime';
   import StateDiagram from './StateDiagram.svelte';
 
   interface Props {

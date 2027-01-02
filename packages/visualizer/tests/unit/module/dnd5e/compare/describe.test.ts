@@ -1,12 +1,11 @@
+import type { DescribedFinding, Finding as AnyFinding, MachineDefinition } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
-import type { DescribedFinding, Finding as AnyFinding } from '@module/api/comparison';
 import type { ConcentrationFinding } from '@module/dnd5e/compare/concentration';
 import type { DamageFinding, EffectsFinding, Finding, OutcomeFinding } from '@module/dnd5e/compare/compare';
 import type { Mark } from '@module/compare/marks';
 import { marksOf } from '@module/compare/marks';
 import { describeFinding } from '@module/dnd5e/compare/describe';
-import type { MachineDefinition } from '@module/model/definition';
 import { english } from '../../../mocks/dnd5e';
 
 const chart = (id: string, ...nodes: string[]): MachineDefinition => ({

@@ -1,6 +1,6 @@
+import type { TurnReport } from '@mondarth/visualizer-api';
 import { log } from '@module/lib/logger';
 import type { RecordStore } from './ports';
-import type { TurnReport } from './record';
 import type { OutsideRules } from '@module/outside/rules';
 import { applyReport, emptyRecord } from './record';
 

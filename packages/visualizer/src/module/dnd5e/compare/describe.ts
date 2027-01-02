@@ -1,10 +1,9 @@
-import type { DescribedFinding, Words as AnyWords } from '@module/api/comparison';
-import { LANG } from '@module/lib/localize';
-import { CONCENTRATION_DC } from '@module/model/definitions/formulas-5e';
-import { dnd5e2024 } from '@module/model/definitions/vocabulary-5e';
-import { formulaOf } from '@module/model/formulas';
-import { budgetIn, vocabularyOf } from '@module/model/vocabulary';
-import { describeFormula } from '@module/diagram/describe-formula';
+import { LANG } from '@module/dnd5e/lib';
+import type { DescribedFinding, Words as AnyWords } from '@mondarth/visualizer-api';
+import { budgetIn } from '@mondarth/visualizer-api';
+import { describeFormula, formulaOf, vocabularyOf } from '@module/dnd5e/visualizer';
+import { CONCENTRATION_DC } from '@module/dnd5e/definitions/formulas-5e';
+import { dnd5e2024 } from '@module/dnd5e/definitions/vocabulary-5e';
 import type { ConcentrationFinding } from './concentration';
 import type { DamageFinding, EffectsFinding, Finding, OutcomeFinding, Reason } from './compare';
 

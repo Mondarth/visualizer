@@ -1,10 +1,7 @@
-import type { Listen } from '@module/api/listeners';
-import type { Announce } from '@module/events/catalogue';
-import type { DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import { MODULE_ID } from '@module/lib/constants';
-import { LANG, localize } from '@module/lib/localize';
-import { log } from '@module/lib/logger';
-import type { Castings } from '@module/live/ports';
+import { LANG, MODULE_ID, log } from '@module/dnd5e/lib';
+import type { Announce, Castings, Listen } from '@mondarth/visualizer-api';
+import { localize } from '@mondarth/visualizer-api';
+import type { DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
 import { longActionsOf } from './long-action';
 import { ritualCasting } from './ritual';
 import type { Dnd5eActivity, Dnd5eItem } from './types';

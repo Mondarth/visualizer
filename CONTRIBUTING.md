@@ -14,6 +14,7 @@ The repository is a workspace of packages:
 | Folder                | Holds                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------ |
 | `packages/visualizer` | The module: its manifest, source, tests, user guide, and the scripts that package it |
+| `packages/api`        | What the module and those that describe a game system to it agree on                 |
 | `packages/release`    | What lets semantic-release release each package by itself                            |
 | `docs`                | The developer guide                                                                  |
 | The root              | Tools and settings that all packages share                                           |
@@ -97,7 +98,7 @@ to `main` and merge it, with a merge commit, once **CI passed** and **E2E passed
 
 1. The push to `main` runs the **Release** workflow, which first runs the whole of Dev CI.
 2. When CI passes, [semantic-release](https://semantic-release.gitbook.io/) reads the commits since the last `v*` tag
-   that change the module, `packages/visualizer`, and decides the next version: `fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major, and a runtime
+   that change the module, `packages/visualizer`, or `packages/api`, which is bundled with it, and decides the next version: `fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major, and a runtime
    dependency's bump, `build(deps)`, → patch. Other types (`docs`, `test`, `ci`, `build(deps-dev)`, …) do not trigger a release. Versions start from `0.0.0`: on its first run the workflow tags
    the repository's first commit `v0.0.0`, so the first `feat` is released as `0.1.0`. (A `fix` before any `feat`
    would be `0.0.1`, and a breaking change moves to `1.0.0`.)

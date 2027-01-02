@@ -1,7 +1,6 @@
-import type { Ruleset } from '@module/model/definition';
-import { CONCENTRATION_DC } from '@module/model/definitions/formulas-5e';
-import { readOperand } from '@module/model/evaluate';
-import type { Observation } from '@module/model/runtime';
+import type { Observation, Ruleset } from '@mondarth/visualizer-api';
+import { readOperand } from '@module/dnd5e/visualizer';
+import { CONCENTRATION_DC } from '@module/dnd5e/definitions/formulas-5e';
 
 /** An effect that outlasts the Concentration that sustained it. */
 export interface Remnant {

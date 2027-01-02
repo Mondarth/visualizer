@@ -1,8 +1,10 @@
+import type { Observation } from '@mondarth/visualizer-api';
+import { activeNodes, transitionsUnder } from '@mondarth/visualizer-api';
 import { describe, expect, test } from 'vitest';
 
-import { houseRules5e } from '@module/model/definitions/house-rules-5e';
+import { houseRules5e } from '@module/dnd5e/definitions/house-rules-5e';
 import { readMultiattack } from '@module/dnd5e/read-multiattack';
-import { activeNodes, advance, startRun } from '@module/engine/run';
+import { advance, startRun } from '@module/engine/run';
 import { followTurn } from '@module/dnd5e/follow-turn';
 import type { TurnState } from '@module/dnd5e/turn-state';
 import {
@@ -12,10 +14,8 @@ import {
   reaction2024,
   reactionChart,
   turn2024,
-} from '@module/model/definitions/turn-2024';
-import { transitionsUnder } from '@module/model/rule-sets';
-import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
-import type { Observation } from '@module/model/runtime';
+} from '@module/dnd5e/definitions/turn-2024';
+import { UNKNOWN_MULTIATTACK } from '@module/dnd5e/multiattack';
 import { validateDefinitions } from '@module/model/validate';
 import { english } from '../../mocks/dnd5e';
 import { createAttack, createUse } from '../../mocks/live';

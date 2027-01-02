@@ -1,5 +1,5 @@
-import type { MultiattackItem, MultiattackPlan, Pool, Replacement, Routine } from '@module/model/multiattack';
-import { UNKNOWN_MULTIATTACK } from '@module/model/multiattack';
+import type { MultiattackItem, MultiattackPlan, Pool, Replacement, Routine } from '@module/dnd5e/multiattack';
+import { UNKNOWN_MULTIATTACK } from '@module/dnd5e/multiattack';
 import type { Dnd5eActor, Dnd5eActorItem, Dnd5eItem } from './types';
 import { isMultiattackItem } from './types';
 

@@ -34,6 +34,7 @@ export default defineConfig(
         project: [
           './packages/visualizer/tsconfig.test.json',
           './packages/visualizer/tsconfig.node.json',
+          './packages/api/tsconfig.json',
           './packages/release/tsconfig.json',
           './packages/release/tsconfig.node.json',
         ],
@@ -58,7 +59,7 @@ export default defineConfig(
   },
   {
     // Module source runs in the Foundry client, where jQuery is still a global.
-    files: ['packages/visualizer/src/**'],
+    files: ['packages/{api,visualizer}/src/**'],
     languageOptions: { globals: { ...globals.browser, ...globals.jquery } },
   },
   {
@@ -74,6 +75,38 @@ export default defineConfig(
     // Assertions on mocked methods (`expect(obj.method)`) are safe; the rule cannot tell them from real unbound calls.
     files: ['packages/*/tests/**'],
     rules: { '@typescript-eslint/unbound-method': 'off' },
+  },
+  {
+    // What describes dnd5e becomes a module of its own, so it reaches Visualizer only through the API, and the other way round.
+    files: ['packages/visualizer/src/module/dnd5e/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(@component/|@module/(?!dnd5e/))',
+              message: 'Only @mondarth/visualizer-api, and what Visualizer passes on with its API, can be used here.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['packages/visualizer/src/**'],
+    ignores: ['packages/visualizer/src/module/dnd5e/**', 'packages/visualizer/src/index.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: '^@module/dnd5e/', message: 'Visualizer knows no game system. Use its API.' }] },
+      ],
+    },
+  },
+  {
+    // No package reaches into another. What it needs of one, it names as a dependency.
+    files: ['packages/api/src/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [{ regex: '^(@module/|@component/|\\.\\./)' }] }] },
   },
   {
     // Plain JS tool configs are not part of any TypeScript project.

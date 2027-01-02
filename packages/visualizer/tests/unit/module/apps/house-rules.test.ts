@@ -1,3 +1,12 @@
+import type { RuleSet } from '@mondarth/visualizer-api';
+import {
+  amountsUnder,
+  healingUnder,
+  parseFormula,
+  transitionsUnder,
+  usesUnder,
+  withTransitions,
+} from '@mondarth/visualizer-api';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
@@ -5,13 +14,10 @@ import { describe, expect, test } from 'vitest';
 import HouseRules from '@component/HouseRules.svelte';
 import { HouseRulesApp, registerHouseRulesMenu } from '@module/apps/house-rules-app';
 import { activeRuleSets, registerHouseRules } from '@module/house-rules/settings';
-import { houseRules5e } from '@module/model/definitions/house-rules-5e';
-import { reaction2024, turn2024 } from '@module/model/definitions/turn-2024';
+import { houseRules5e } from '@module/dnd5e/definitions/house-rules-5e';
+import { reaction2024, turn2024 } from '@module/dnd5e/definitions/turn-2024';
 import { factsAt } from '@module/model/facts';
-import { parseFormula } from '@module/model/formula';
-import type { RuleSet } from '@module/model/rule-sets';
 import { validateDefinitions } from '@module/model/validate';
-import { amountsUnder, healingUnder, transitionsUnder, usesUnder, withTransitions } from '@module/model/rule-sets';
 import { english } from '../../mocks/dnd5e';
 import { installFoundryMocks } from '../../mocks/foundry';
 import { loadDnd5e } from '../../mocks/game-system';

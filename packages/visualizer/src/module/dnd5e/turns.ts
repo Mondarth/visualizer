@@ -1,12 +1,19 @@
-import type { LatestUse, TurnBudget, TurnEvent, TurnInQuestion, TurnReader, TurnReading } from '@module/api/turns';
-import { LANG, localize } from '@module/lib/localize';
-import type { RecordedSpending } from '@module/live/record';
-import type { MachineDefinition } from '@module/model/definition';
-import { reaction2024, conditionalRegions2024, reactionChart, turn2024 } from '@module/model/definitions/turn-2024';
-import type { Budget, DomainEvent } from '@module/model/definitions/vocabulary-5e';
-import { dnd5e2024, eachBudget } from '@module/model/definitions/vocabulary-5e';
-import type { ChangedAmount } from '@module/model/rule-sets';
-import { amountsUnder, transitionsUnder, withTransitions } from '@module/model/rule-sets';
+import { LANG } from '@module/dnd5e/lib';
+import type {
+  ChangedAmount,
+  LatestUse,
+  MachineDefinition,
+  RecordedSpending,
+  TurnBudget,
+  TurnEvent,
+  TurnInQuestion,
+  TurnReader,
+  TurnReading,
+} from '@mondarth/visualizer-api';
+import { amountsUnder, localize, transitionsUnder, withTransitions } from '@mondarth/visualizer-api';
+import { reaction2024, conditionalRegions2024, reactionChart, turn2024 } from '@module/dnd5e/definitions/turn-2024';
+import type { Budget, DomainEvent } from '@module/dnd5e/definitions/vocabulary-5e';
+import { dnd5e2024, eachBudget } from '@module/dnd5e/definitions/vocabulary-5e';
 import { capabilitiesOf } from './capabilities';
 import { castingOf } from './casting';
 import { followTurn } from './follow-turn';

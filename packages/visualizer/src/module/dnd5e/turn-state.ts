@@ -1,11 +1,9 @@
-import type { Activity } from '@module/model/compose';
-import type { AttackGrant, Casting } from '@module/model/grants';
-import type { Budget, Capability } from '@module/model/definitions/vocabulary-5e';
-import { budgetEachTurn, budgetFor } from '@module/model/definitions/vocabulary-5e';
-import type { Transition } from '@module/model/definition';
-import type { MultiattackPlan } from '@module/model/multiattack';
-import type { RecordedEvent, RecordedUse, Turn } from '@module/live/record';
-import { inOwnTurn } from '@module/live/record';
+import type { Activity, RecordedEvent, RecordedUse, Transition, Turn } from '@mondarth/visualizer-api';
+import { inOwnTurn } from '@mondarth/visualizer-api';
+import type { AttackGrant, Casting } from '@module/dnd5e/grants';
+import type { Budget, Capability } from '@module/dnd5e/definitions/vocabulary-5e';
+import { budgetEachTurn, budgetFor } from '@module/dnd5e/definitions/vocabulary-5e';
+import type { MultiattackPlan } from '@module/dnd5e/multiattack';
 
 /** A way an attack could have been made. */
 export interface AttackWay {
