@@ -75,6 +75,8 @@ and returns how that turn stands.
 
 All text in it is in the user's language already. Return the same machine as before if nothing about it changed, as its diagram is laid out again otherwise.
 
+`turns.sections` names the charts that a reading has, by the same IDs. A user can leave out each of them for every combatant. The first is that of the turn itself, and what is used outside combat goes by it.
+
 For 5e, `dnd5e/turns.ts` does this. It lets the engine follow the chart of the turn (`follow-turn.ts`). A made-up game in the tests (`tests/unit/mocks/three-actions.ts`) has a turn with
 one chart and one budget. Nothing in the window is written for either.
 

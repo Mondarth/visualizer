@@ -7,7 +7,7 @@
  */
 import type { VisualizerApi } from '@module/api/api';
 import type { KeptCase } from '@module/compare/differences';
-import type { View } from '@module/live/preferences';
+import type { Scope } from '@module/live/preferences';
 import type { CombatRecord } from '@module/live/record';
 import type { OutsideRules, Ruling } from '@module/outside/rules';
 
@@ -41,10 +41,10 @@ declare module 'fvtt-types/configuration' {
     'mondarth-visualizer.outsideCombat': { record?: CombatRecord };
     'mondarth-visualizer.outsideRules': Partial<OutsideRules>;
     'mondarth-visualizer.houseRules': string[];
-    'mondarth-visualizer.show': View;
-    'mondarth-visualizer.focusOnAction': boolean;
+    'mondarth-visualizer.scope': Scope;
+    'mondarth-visualizer.hiddenSections': string[];
+    'mondarth-visualizer.show': string;
     'mondarth-visualizer.doNotFollow': boolean;
-    'mondarth-visualizer.trackActivity': boolean;
     'mondarth-visualizer.holdTime': number;
     'mondarth-visualizer.hideInaccessible': boolean;
     'mondarth-visualizer.markDifferences': boolean;

@@ -121,8 +121,8 @@ export interface LiveView {
   /** What those who take no part in the combat did last, as far as this user may see it. */
   outside: UseView[];
   outsideRules: OutsideRulesView;
-  /** What each actor used last, in combat or outside it, as far as this user may see it. The most recent first. */
-  tracked: UseView[];
+  /** The charts there can be of each turn, by name. The first stands for what is used outside combat, too. */
+  sections: { id: string; label: string }[];
   /** What lasts of what was used, or did until recently, as far as this user may see it. The most recent first. */
   lasting: LastingView[];
 }
@@ -227,7 +227,7 @@ export class LiveTurns {
     const record = this.#store.read(combat?.id ?? '') ?? emptyRecord();
     const outside = this.#readOutside(record);
     const outsideRules = this.#readRules();
-    const tracked = this.#readTracked(record, outside);
+    const sections = (system?.turns.sections ?? []).map(({ id, label }) => ({ id, label: localize(label) }));
     const lasting = this.#readLasting(record);
     const houseRules = activeRuleSets();
     const always = {
@@ -236,7 +236,7 @@ export class LiveTurns {
       comparing: game.user?.isGM === true,
       outside,
       outsideRules,
-      tracked,
+      sections,
       lasting,
     };
     if (!combat?.started || !system) return { ...always, round: 0, partial: false, combatants: [] };
@@ -350,28 +350,6 @@ export class LiveTurns {
         },
       ];
     });
-  }
-
-  /**
-   * Read what each actor used last, whoever's turn that was in.
-   * @param combat - The record of the combat
-   * @param outside - What was used outside it
-   * @returns What this user may see of both, the most recent first
-   */
-  #readTracked(combat: CombatRecord, outside: readonly UseView[]): UseView[] {
-    const combatants = game.combat?.started ? [...game.combat.combatants] : [];
-    const inside = combatants.flatMap(({ id, name, actor }): UseView[] => {
-      const use = combat.uses.findLast(({ combatant }) => combatant === id);
-      if (!use || !canView(actor)) return [];
-      const { run, casting } = combat.runs.find(({ card }) => card === use.card) ?? {};
-      const machines = this.#machinesOf(`tracked ${use.combatant}`, use, { held: casting !== undefined });
-      return [
-        { name: name ?? '', use, targets: namesOf(use.targets), machines, marksOn: this.#marksOn, ...(run && { run }) },
-      ];
-    });
-    const made = ({ use }: UseView): number =>
-      (game.messages?.get(use.id) as { timestamp?: number } | undefined)?.timestamp ?? 0;
-    return [...inside, ...outside].sort((one, other) => made(other) - made(one));
   }
 
   /**

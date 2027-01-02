@@ -1,17 +1,17 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { SvelteMap } from 'svelte/reactivity';
+  import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
   import type { Localize } from '@module/lib/localize';
   import { LANG } from '@module/lib/localize';
-  import type { LiveView } from '@module/live/live-turns';
-  import type { PreferenceStore, View } from '@module/live/preferences';
-  import { HOLD_TIME, PREFERENCES, VIEWS } from '@module/live/preferences';
+  import type { CombatantView, LiveView } from '@module/live/live-turns';
+  import type { PreferenceStore, Scope } from '@module/live/preferences';
+  import { HOLD_TIME, LASTING, PREFERENCES, SCOPES } from '@module/live/preferences';
   import type { Differences as DifferencesStore } from '@module/compare/differences';
   import CombatantTurn from './CombatantTurn.svelte';
   import Differences from './Differences.svelte';
+  import LastingEffects from './LastingEffects.svelte';
   import OutsideRules from './OutsideRules.svelte';
-  import TrackedActivity from './TrackedActivity.svelte';
   import UsedActivity from './UsedActivity.svelte';
 
   interface Props {
@@ -27,8 +27,15 @@
 
   const view = $derived(live.read());
   const chosen = $derived(preferences.read());
+  const sections = $derived([...view.sections, { id: LASTING, label: text(`${LANG}.Track.Lasting`) }]);
+  const isShown = (section: string | undefined): boolean =>
+    section === undefined || !chosen.hiddenSections.includes(section);
   // Whoever's turn it is stands open, apart from what the user opened or closed.
   const expanded = new SvelteMap<string, boolean>();
+  // With only the current part of each chart shown, whoever uses something is worth a look, too.
+  const busy = new SvelteSet<string>();
+  const isOpen = ({ current, id }: CombatantView): boolean =>
+    expanded.get(id) ?? (current || (chosen.scope === 'current' && busy.has(id)));
   // What was over before the window was opened is not news.
   const old = new Set(untrack(() => view.outside.filter(({ use }) => !use.waitsFor).map(({ use }) => use.id)));
 </script>
@@ -38,18 +45,34 @@
     {view.round === 0 ? text(`${LANG}.Live.Outside`) : text(`${LANG}.Live.Round`, { round: `${view.round}` })}
   </h2>
   <div class="options">
-    <label data-tooltip={text(`${LANG}.Setting.show.Hint`)}>
-      {text(`${LANG}.Setting.show.Name`)}
+    <label data-tooltip={text(`${LANG}.Setting.scope.Hint`)}>
+      {text(`${LANG}.Setting.scope.Name`)}
       <select
-        value={chosen.show}
+        value={chosen.scope}
         onchange={({ currentTarget }) => {
-          preferences.setShow(currentTarget.value as View);
+          preferences.setScope(currentTarget.value as Scope);
         }}>
-        {#each VIEWS as option (option)}
-          <option value={option}>{text(`${LANG}.Setting.show.Choice.${option}`)}</option>
+        {#each SCOPES as option (option)}
+          <option value={option}>{text(`${LANG}.Setting.scope.Choice.${option}`)}</option>
         {/each}
       </select>
     </label>
+    <details class="sections" data-tooltip={text(`${LANG}.Live.SectionsHint`)}>
+      <summary>{text(`${LANG}.Live.Sections`)}</summary>
+      <div>
+        {#each sections as { id, label } (id)}
+          <label>
+            <input
+              type="checkbox"
+              checked={isShown(id)}
+              onchange={({ currentTarget }) => {
+                preferences.setSection(id, currentTarget.checked);
+              }} />
+            {label}
+          </label>
+        {/each}
+      </div>
+    </details>
     {#each PREFERENCES.filter(name => view.comparing || name !== 'markDifferences') as option (option)}
       <label data-tooltip={text(`${LANG}.Setting.${option}.Hint`)}>
         <input
@@ -97,31 +120,34 @@
   {/if}
   {#if view.comparing && chosen.markDifferences}<Differences {differences} {text} />{/if}
   <div class="combatants" data-scrolls>
-    {#if chosen.show === 'activity'}
-      <TrackedActivity {view} preferences={chosen} {text} />
-    {:else}
-      {#if view.round === 0}<p>{text(`${LANG}.Live.None`)}</p>{/if}
+    {#if view.round === 0}<p>{text(`${LANG}.Live.None`)}</p>{/if}
+    {#if isShown(view.sections[0]?.id)}
       {#each view.outside as outside (outside.use.card)}
         <UsedActivity {outside} old={old.has(outside.use.id)} preferences={chosen} {text} />
       {/each}
-      {#each view.combatants as combatant (combatant.id)}
-        <CombatantTurn
-          {combatant}
-          preferences={chosen}
-          onshow={(chart: string) => {
-            preferences.setHidden(combatant.actor, chart, false);
-          }}
-          {text}
-          bind:expanded={
-            () => expanded.get(combatant.id) ?? combatant.current,
-            shown => {
-              if (shown !== (expanded.get(combatant.id) ?? combatant.current)) expanded.set(combatant.id, shown);
-            }
-          } />
-      {:else}
-        {#if view.round > 0}<p>{text(`${LANG}.Live.Nobody`)}</p>{/if}
-      {/each}
     {/if}
+    {#each view.combatants as combatant (combatant.id)}
+      <CombatantTurn
+        {combatant}
+        preferences={chosen}
+        onshow={(chart: string) => {
+          preferences.setHidden(combatant.actor, chart, false);
+        }}
+        onbusy={(isBusy: boolean) => {
+          if (isBusy) busy.add(combatant.id);
+          else busy.delete(combatant.id);
+        }}
+        {text}
+        bind:expanded={
+          () => isOpen(combatant),
+          shown => {
+            if (shown !== isOpen(combatant)) expanded.set(combatant.id, shown);
+          }
+        } />
+    {:else}
+      {#if view.round > 0}<p>{text(`${LANG}.Live.Nobody`)}</p>{/if}
+    {/each}
+    {#if isShown(LASTING)}<LastingEffects lasting={view.lasting} preferences={chosen} {text} />{/if}
   </div>
 </div>
 
@@ -162,6 +188,27 @@
 
   .options select {
     width: auto;
+  }
+
+  .sections {
+    position: relative;
+  }
+
+  .sections summary {
+    cursor: pointer;
+  }
+
+  .sections div {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: max-content;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border, currentcolor);
+    border-radius: 6px;
+    background: var(--background, var(--color-cool-5, canvas));
   }
 
   .options input[type='number'] {

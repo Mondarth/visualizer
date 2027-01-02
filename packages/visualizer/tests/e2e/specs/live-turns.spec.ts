@@ -87,7 +87,7 @@ test('the turns of a combat show as people play, to a player only for their own 
     async ({ hero, foe, player }) => {
       if (!game.ready) throw new Error('Foundry is not ready');
       // The world keeps what an earlier run chose.
-      await game.settings.set('mondarth-visualizer', 'show', 'turns');
+      await game.settings.set('mondarth-visualizer', 'scope', 'whole');
       await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
       await game.settings.set('mondarth-visualizer', 'holdTime', 3);
       await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
@@ -211,7 +211,7 @@ test('the turns of a combat show as people play, to a player only for their own 
     }
     await expect(gmTurns.getByRole('checkbox', { name: 'Do not scroll automatically' })).toBeInViewport();
     // One user's choice does not change what another sees.
-    await gmTurns.getByRole('combobox', { name: 'Show' }).selectOption('Only the current part of the turn');
+    await gmTurns.getByRole('combobox', { name: 'Scope' }).selectOption('Only current sub-chart');
     await expect(
       gmTurns.getByRole('img', { name: 'Action', exact: true }).getByText('Attack roll', { exact: true }),
     ).toBeVisible();
@@ -225,7 +225,9 @@ test('the turns of a combat show as people play, to a player only for their own 
       await expect(turns.getByText('– Attack action')).toBeVisible();
       await expect(turns.getByRole('listitem').filter({ hasText: 'Halberd' })).toHaveCount(1);
     }
-    // Once it is over, the turn returns.
+    // Once it is over, nothing of the turn is drawn until all of it is wanted.
+    await expect(gmTurns.getByRole('img', { name: 'Action', exact: true })).toHaveCount(0);
+    await gmTurns.getByRole('combobox', { name: 'Scope' }).selectOption('Whole chart');
     const whole = gmTurns.getByRole('img', { name: 'Turn', exact: true });
     await expect(whole).toBeVisible();
     await expect(whole.getByText('Attack roll', { exact: true })).toHaveCount(0);

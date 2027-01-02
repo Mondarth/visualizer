@@ -18,7 +18,7 @@ test("a Black Bear's Multiattack keeps the Attack action open for two Rend attac
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
     // What other tests used outside combat would show as well.
     await game.settings.set('mondarth-visualizer', 'outsideCombat', {});
-    await game.settings.set('mondarth-visualizer', 'show', 'turns');
+    await game.settings.set('mondarth-visualizer', 'scope', 'whole');
     await game.settings.set('mondarth-visualizer', 'doNotFollow', false);
     await game.settings.set('mondarth-visualizer', 'holdTime', 3);
     await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});

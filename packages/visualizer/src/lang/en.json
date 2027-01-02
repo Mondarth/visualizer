@@ -308,6 +308,8 @@
       "two-weapon-fighting": "Two-Weapon Fighting"
     },
     "Live": {
+      "Sections": "Sections",
+      "SectionsHint": "Which state diagrams the window shows, for every combatant.",
       "Title": "Turns",
       "Open": "Show Turns",
       "Outside": "Outside combat",
@@ -360,13 +362,12 @@
         "Name": "Make long casting times wait",
         "Hint": "In combat, whatever takes a minute or longer, such as casting Identify, takes effect and costs its spell slot only once its last turn is taken. It fails, and costs nothing, if the Action goes to something else or Concentration is lost. dnd5e does everything at the start otherwise. A GM has to be connected."
       },
-      "show": {
-        "Name": "Show",
-        "Hint": "What the Turns window shows. The current part of a turn is shown while something is being used, and the whole turn otherwise. Only what is being used leaves the turns out, in combat and outside it, and lists the effects that last below.",
+      "scope": {
+        "Name": "Scope",
+        "Hint": "How much of each state diagram the Turns window shows: all of it, or only the part in which something is being used, such as the Action, and nothing in between.",
         "Choice": {
-          "turns": "Whole turns",
-          "part": "Only the current part of the turn",
-          "activity": "Only what is being used"
+          "whole": "Whole chart",
+          "current": "Only current sub-chart"
         }
       },
       "doNotFollow": {
@@ -503,7 +504,6 @@
       "Early": "dnd5e does not wait for the last turn: what it costs and does came with the first."
     },
     "Track": {
-      "Nothing": "Nothing is being used.",
       "Lasting": "Lasting effects",
       "LastingOf": "{title} ({name})",
       "LastingOn": "{title} ({name}) on {targets}"

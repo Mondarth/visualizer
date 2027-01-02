@@ -11,7 +11,7 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
     if (!game.ready) throw new Error('Foundry is not ready');
     // This world is only for tests, so all of its combats can go.
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
-    await game.settings.set('mondarth-visualizer', 'show', 'turns');
+    await game.settings.set('mondarth-visualizer', 'scope', 'whole');
     await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
     await game.settings.set('mondarth-visualizer', 'houseRules', []);
     const parry = {
@@ -111,7 +111,7 @@ test('a healing potion drunk as an Action can heal the most', async ({ page }, t
   await page.evaluate(async hero => {
     if (!game.ready) throw new Error('Foundry is not ready');
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
-    await game.settings.set('mondarth-visualizer', 'show', 'turns');
+    await game.settings.set('mondarth-visualizer', 'scope', 'whole');
     await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
     await game.settings.set('mondarth-visualizer', 'markDifferences', true);
     // So that the diagram of what is over stays.
@@ -241,7 +241,7 @@ test('Disengage can end with the first move away from an enemy', async ({ page }
   await page.evaluate(async hero => {
     if (!game.ready) throw new Error('Foundry is not ready');
     await Combat.deleteDocuments(game.combats.map(({ id }) => id));
-    await game.settings.set('mondarth-visualizer', 'show', 'turns');
+    await game.settings.set('mondarth-visualizer', 'scope', 'whole');
     await game.settings.set('mondarth-visualizer', 'hiddenCharts', {});
     await game.settings.set('mondarth-visualizer', 'houseRules', []);
     const create = async (data: object): Promise<string> =>
