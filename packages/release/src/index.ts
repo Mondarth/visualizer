@@ -3,6 +3,8 @@
  * own, from the commits that change it.
  */
 export { changedFiles, checkFolder, isIn } from './commits.ts';
+export type { Manifest, ModuleRelease } from './manifest.ts';
+export { releaseOf, stampManifest } from './manifest.ts';
 export type { Plugin, PluginConfig, PluginEntry, PluginSpec, Step, StepContext, StepName } from './plugins.ts';
 export { asPrerelease, changeContext, loadPlugin, onlyCommitsTo, STEPS } from './plugins.ts';
 export type { NoteType, ReleaseRule } from './rules.ts';

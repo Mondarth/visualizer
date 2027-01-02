@@ -34,6 +34,7 @@
     "eslint": "eslint .",
     "prepare": "husky",
     "release:visualizer": "semantic-release --extends ./packages/visualizer/release.config.js",
+    "release:dnd5e": "semantic-release --extends ./packages/dnd5e/release.config.js",
     "serve:vtt": "mkdir -p packages/visualizer/dist packages/dnd5e/dist && cd .foundryvtt && for id in mondarth-visualizer mondarth-visualizer-dnd5e; do mkdir -p data/Data/modules/$id/dist && touch data/Data/modules/$id/module.json; done && HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose --env-file .env $(test -f .env.local && echo --env-file .env.local) up -d",
     "prettier:format": "prettier --config .prettierrc.json --write \"./packages/*/src/**/*.{ts,js,mjs,json,scss,css}\"",
     "lint-staged": "lint-staged",
@@ -44,7 +45,10 @@
     "docs:developer:check": "create-docs check --dir docs",
     "docs:module:build": "pnpm run --if-present docs:module:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f packages/visualizer/docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html",
     "docs:module:dev": "pnpm run --if-present docs:module:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f packages/visualizer/docs/compose.yaml run --rm --service-ports docs mondarth-docs livehtml",
-    "docs:module:check": "create-docs check --dir packages/visualizer/docs"
+    "docs:module:check": "create-docs check --dir packages/visualizer/docs",
+    "docs:dnd5e:build": "pnpm run --if-present docs:dnd5e:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f packages/dnd5e/docs/compose.yaml run --rm --no-deps -T docs mondarth-docs html",
+    "docs:dnd5e:dev": "pnpm run --if-present docs:dnd5e:prepare && DOCS_UID=$(id -u) DOCS_GID=$(id -g) docker compose -f packages/dnd5e/docs/compose.yaml run --rm --service-ports docs mondarth-docs livehtml",
+    "docs:dnd5e:check": "create-docs check --dir packages/dnd5e/docs"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",

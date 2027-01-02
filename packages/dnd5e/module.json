@@ -46,7 +46,7 @@
   "url": "https://github.com/Mondarth/visualizer",
   "readme": "https://github.com/Mondarth/visualizer/blob/main/README.md",
   "bugs": "https://github.com/Mondarth/visualizer/issues",
-  "changelog": "https://github.com/Mondarth/visualizer/releases/latest",
+  "changelog": "https://github.com/Mondarth/visualizer/blob/main/packages/dnd5e/CHANGELOG.md",
   "manifest": "https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/dnd5e/module.json",
   "download": "https://github.com/Mondarth/visualizer/releases/download/dnd5e-v0.0.0/module-dnd5e-v0.0.0.zip"
 }

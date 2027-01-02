@@ -3,10 +3,11 @@ name: Release
 # Pushes to `main` (normally the merge of a pull request from `dev`) are released:
 #
 #   1. Dev CI runs in full. Nothing is released unless it passes.
-#   2. semantic-release works out the version from the commits, stamps and packages the module, commits the changelog
-#      and manifest, tags the commit and publishes the GitHub release.
-#   3. If a release was published, the user guide is published, `dev` is brought up to date with the release commit, and
-#      the release is published to Foundry VTT's package listing, if the module has a token for it.
+#   2. semantic-release releases each module on its own, from the commits that change it: Visualizer first, then the module for
+#      dnd5e. For each, it works out the version from the commits, stamps and packages the module, commits its changelog and
+#      manifest, tags the commit and publishes the GitHub release.
+#   3. For each that was released, its user guide is published, and the release is published to Foundry VTT's package listing, if
+#      there is a token for it. `dev` is brought up to date with the release commits.
 #
 # It can also be started by hand on `main` (Actions > Release > Run workflow); it then releases only if there is
 # something to release.
@@ -43,7 +44,8 @@ jobs:
       issues: write
       pull-requests: write
     outputs:
-      version: ${{ steps.release.outputs.version }}
+      visualizer: ${{ steps.visualizer.outputs.version }}
+      dnd5e: ${{ steps.dnd5e.outputs.version }}
     steps:
       # The release App is on the rulesets' bypass list, so its token may push to the protected branches. Each token
       # expires within an hour.
@@ -67,20 +69,21 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          # Pushes (the v0.0.0 tag below, and semantic-release's commit and tag) go out with the App token.
+          # Pushes (the 0.0.0 tags below, and semantic-release's commit and tag) go out with the App token.
           token: ${{ steps.app-token.outputs.token }}
 
       - uses: ./.github/actions/setup
 
-      # semantic-release numbers a first release 1.0.0. A v0.0.0 tag gives it a release to count from instead, so the
-      # first `feat` publishes 0.1.0. Only ever runs while the repository has no version tag.
+      # semantic-release numbers a first release 1.0.0. A tag for 0.0.0 gives it a release to count from instead, so the
+      # first `feat` publishes 0.1.0. Only ever done while a module has no version tag.
       #
       # GitHub refuses a push that puts a ref on a commit whose workflow files differ from the current ones unless the
       # token may edit workflows, which this one need not. So the tag goes on the oldest commit that has the workflow
       # files as they are now: the first commit, unless a workflow has changed since.
       - name: Start versioning at 0.x
         run: |
-          if [ -z "$(git tag --list 'v*')" ]; then
+          for prefix in v dnd5e-v; do
+            [ -z "$(git tag --list "${prefix}*")" ] || continue
             workflows="$(git rev-parse HEAD:.github/workflows)"
             start="$(git rev-parse HEAD)"
             for commit in $(git rev-list --first-parent HEAD); do
@@ -89,15 +92,15 @@ jobs:
             done
 
             if [ -n "$(git rev-list --max-count=1 "$start^@")" ]; then
-              echo "::warning::Versions are counted from ${start:0:7}, the last commit to change a workflow, not from the first commit: earlier commits do not count towards the first release. To count them, push a v0.0.0 tag to the first commit yourself."
+              echo "::warning::Versions of ${prefix}* are counted from ${start:0:7}, the last commit to change a workflow, not from the first commit: earlier commits do not count towards the first release. To count them, push a ${prefix}0.0.0 tag to the first commit yourself."
             fi
 
-            git tag v0.0.0 "$start"
-            git push origin v0.0.0
-          fi
+            git tag "${prefix}0.0.0" "$start"
+            git push origin "${prefix}0.0.0"
+          done
 
-      - name: Release
-        id: release
+      - name: Release Visualizer
+        id: visualizer
         run: pnpm run release:visualizer
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -106,32 +109,66 @@ jobs:
           GIT_COMMITTER_NAME: ${{ steps.identity.outputs.name }}
           GIT_COMMITTER_EMAIL: ${{ steps.identity.outputs.email }}
 
-  foundry:
-    name: Publish to Foundry VTT
+      # After Visualizer, so that it releases from its release commit, if there is one. Its releases are pre-releases, so the
+      # latest release stays Visualizer's.
+      - name: Release the module for dnd5e
+        id: dnd5e
+        run: pnpm run release:dnd5e
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GIT_AUTHOR_NAME: ${{ steps.identity.outputs.name }}
+          GIT_AUTHOR_EMAIL: ${{ steps.identity.outputs.email }}
+          GIT_COMMITTER_NAME: ${{ steps.identity.outputs.name }}
+          GIT_COMMITTER_EMAIL: ${{ steps.identity.outputs.email }}
+
+  # Each user guide is published to docs.mondarth.com by its own workflow (create-docs'), called here at the release's tag: the
+  # release commit's [skip ci] keeps its tag from starting it.
+  visualizer-foundry:
+    name: Publish Visualizer to Foundry VTT
     needs: release
-    if: ${{ needs.release.outputs.version != '' }}
+    if: ${{ needs.release.outputs.visualizer != '' }}
     uses: ./.github/workflows/publish-to-foundry.yml
     with:
-      version: ${{ needs.release.outputs.version }}
+      package: visualizer
+      version: ${{ needs.release.outputs.visualizer }}
     secrets: inherit
 
-  # The user guide, published to docs.mondarth.com by its own workflow (create-docs'), called here at the release's tag:
-  # the release commit's [skip ci] keeps its tag from starting it.
-  docs:
-    name: Publish the user guide
+  visualizer-docs:
+    name: Publish the user guide of Visualizer
     needs: release
-    if: ${{ needs.release.outputs.version != '' }}
+    if: ${{ needs.release.outputs.visualizer != '' }}
     permissions:
       contents: read
     uses: ./.github/workflows/docs-visualizer-module.yml
     with:
-      ref: v${{ needs.release.outputs.version }}
+      ref: v${{ needs.release.outputs.visualizer }}
+    secrets: inherit
+
+  dnd5e-foundry:
+    name: Publish the module for dnd5e to Foundry VTT
+    needs: release
+    if: ${{ needs.release.outputs.dnd5e != '' }}
+    uses: ./.github/workflows/publish-to-foundry.yml
+    with:
+      package: dnd5e
+      version: ${{ needs.release.outputs.dnd5e }}
+    secrets: inherit
+
+  dnd5e-docs:
+    name: Publish the user guide of the module for dnd5e
+    needs: release
+    if: ${{ needs.release.outputs.dnd5e != '' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docs-visualizer-dnd5e.yml
+    with:
+      ref: dnd5e-v${{ needs.release.outputs.dnd5e }}
     secrets: inherit
 
   sync-dev:
     name: Bring dev up to date
     needs: release
-    if: ${{ needs.release.outputs.version != '' }}
+    if: ${{ needs.release.outputs.visualizer != '' || needs.release.outputs.dnd5e != '' }}
     runs-on: ubuntu-latest
     steps:
       # The release App is on the rulesets' bypass list, so its token may push to the protected branches. Each token
@@ -149,7 +186,7 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
 
-      # Fast-forwards dev onto the release commit. If dev has moved on, or the push is refused, opens a pull request from
+      # Fast-forwards dev onto the release commits. If dev has moved on, or the push is refused, opens a pull request from
       # main to dev instead (unless one is already open).
       - name: Merge main into dev
         run: |
@@ -162,8 +199,7 @@ jobs:
             exit 0
           fi
           gh pr create --base dev --head main \
-            --title "chore(release): merge v${VERSION} back into dev" \
-            --body "Brings the release commit (version, changelog, manifest) from main back into dev."
+            --title "chore(release): merge the release back into dev" \
+            --body "Brings the release commits (versions, changelogs, manifests) from main back into dev."
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          VERSION: ${{ needs.release.outputs.version }}

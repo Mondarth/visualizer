@@ -58,7 +58,7 @@ does.
 | Dev CI (`dev.yml`)                       | pushes to `dev`, pull requests, the release workflow       | The quality gate                                              |
 | E2E (`e2e.yml`)                          | pull requests to `main`, by hand                           | Playwright against a real Foundry VTT server                  |
 | Release (`release.yml`)                  | pushes to `main`, by hand                                  | Dev CI, then semantic-release, the docs and the `dev` update  |
-| User guide (`docs-visualizer-module.yml`) | pull requests that change `packages/visualizer/docs`, the release workflow, by hand | Builds the user guide, and publishes it on docs.mondarth.com ([](documentation.md)) |
+| User guides (`docs-visualizer-module.yml`, `docs-visualizer-dnd5e.yml`) | pull requests that change `packages/visualizer/docs` or `packages/dnd5e/docs`, the release workflow, by hand | Build the user guide of each module, and publish it on docs.mondarth.com ([](documentation.md)) |
 | Developer guide (`docs-visualizer-developer.yml`) | pull requests and pushes to `main` that change `docs/`, by hand | Builds this guide, and publishes it to GitHub Pages ([](documentation.md)) |
 | Publish to Foundry VTT (`publish-to-foundry.yml`) | the release workflow, by hand                     | Publishes a release to Foundry VTT's package listing          |
 | CodeQL (`codeql.yml`)                    | pushes and pull requests to `dev` and `main`, weekly       | Code scanning of the TypeScript and of the workflows|
@@ -97,27 +97,33 @@ cannot read the licence secrets, so it is skipped for them.
 Runs on every push to `main`:
 
 1. **CI**: the whole of Dev CI. Nothing is released unless it passes.
-2. **Semantic release**, with a token from the release App:
-   1. on the very first run, tags the first commit `v0.0.0`, so that versions start at `0.x` (see `CONTRIBUTING.md`);
-   2. works out the next version from the commits since the last `v*` tag that change `packages/visualizer` or `packages/api`, and stops if none warrants a release;
+2. **Semantic release**, with a token from the release App, for Visualizer and then for the module for dnd5e:
+   1. if the module has no version tag yet, tags an early commit as version 0.0.0, so that versions start at `0.x` (see `CONTRIBUTING.md`);
+   2. works out the next version from the commits since the module's last tag that change its folder or `packages/api`, and leaves the module out if none warrants a release;
    3. writes the release notes and the module's `CHANGELOG.md`;
-   4. runs `packages/visualizer/scripts/release/package.ts`, which stamps the version into `module.json`, builds the
-      module and zips it as `packages/visualizer/releases/module-v<version>.zip`;
-   5. commits `chore(release): <version> [skip ci]` to `main` and tags it `v<version>`;
+   4. runs `packages/release/scripts/package-module.ts`, which stamps the version into `module.json`, builds the
+      module and zips it into the `releases` folder of its package;
+   5. commits `chore(release): … [skip ci]` to `main` and tags it;
    6. publishes the GitHub release with the zip and `module.json` attached.
-3. If a release was published, in parallel:
+3. For each module that was released, in parallel:
    - **Publish the user guide** builds it at the release's tag and publishes it on docs.mondarth.com, under that version.
    - **Publish to Foundry VTT** publishes the release to Foundry VTT's package listing, if the module is listed there and
-     the repository has its token ([](github-setup.md), step 9).
-   - **Bring dev up to date** fast-forwards `dev` to the release commit, so that `dev` carries the new version and
-     changelog. If `dev` has moved on in the meantime, it opens a pull request from `main` to `dev` instead; merge it
-     with a merge commit.
+     the repository has its token ([](github-setup.md), step 10).
+4. **Bring dev up to date** fast-forwards `dev` to the release commits, so that `dev` carries the new versions and
+   changelogs. If `dev` has moved on in the meantime, it opens a pull request from `main` to `dev` instead; merge it
+   with a merge commit.
 
-Foundry VTT installs and updates the module from the manifest on `main`, which each release updates. The newest release on GitHub may
-be another package's, so its address does not go by that:
+| Module | Folder | Tags | Archive |
+| --- | --- | --- | --- |
+| Mondarth Visualizer | `packages/visualizer` | `v<version>` | `module-v<version>.zip` |
+| Mondarth Visualizer (D&D 5e) | `packages/dnd5e` | `dnd5e-v<version>` | `module-dnd5e-v<version>.zip` |
+
+The releases of the second are GitHub pre-releases, so that GitHub's latest release is always Visualizer's. Foundry VTT does not go by either: it installs
+and updates each module from its manifest on `main`, which each release updates:
 
 ```
 https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json
+https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/dnd5e/module.json
 ```
 
 The workflow can also be started by hand on `main` (*Actions → Release → Run workflow*). It then releases only if
@@ -128,8 +134,8 @@ there are releasable commits.
 Each package that is released gets versions, a changelog and tags of its own:
 
 1. Give it a `release.config.js`, modelled on the one in `packages/visualizer`. `packageFolders` adds the packages that it depends on, so that a change to one of those counts too.
-2. Give its tags a prefix, such as `dnd5e-v${version}`. Visualizer's are plain `v<version>`.
-3. Add a script `release:<name>` to the root's `package.json`, and a step that runs it to `release.yml`, after Visualizer's.
+2. Give its tags a prefix, such as `dnd5e-v${version}`, and add it to *Start versioning at 0.x* in `release.yml`. Visualizer's are plain `v<version>`. Publish it with `asPrerelease`.
+3. Add a script `release:<name>` to the root's `package.json`, and a step that runs it to `release.yml`, after Visualizer's, with jobs that publish what was released.
 4. Cover it in `packages/release/tests/configs.test.ts`.
 
 ## Dependency updates

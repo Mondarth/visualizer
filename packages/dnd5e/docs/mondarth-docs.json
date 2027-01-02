@@ -1,0 +1,11 @@
+{
+  "product": "visualizer",
+  "set": "dnd5e",
+  "title": "Mondarth Visualizer (D&D 5e)",
+  "audience": "public",
+  "author": "Ulenar of Mondarth",
+  "source": "https://github.com/Mondarth/visualizer",
+  "version": {
+    "from": "packages/dnd5e/module.json"
+  }
+}

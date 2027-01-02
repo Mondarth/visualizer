@@ -3,23 +3,25 @@
 ## Requirements
 
 - Foundry VTT version 14 or later.
-- The `dnd5e` game system, and the module *Mondarth Visualizer (D&D 5e)*, which describes it to this one.
+- A module that describes your game system to this one. There is one for the system `dnd5e` so far, [Mondarth Visualizer (D&D 5e)](https://docs.mondarth.com/visualizer/dnd5e/latest/).
 
 ## Installation
 
-In Foundry's **Add-on Modules** tab choose **Install Module** and paste the manifest URL of each module, this one first:
+In Foundry's **Add-on Modules** tab choose **Install Module** and paste the manifest URL of each module, this one first. For `dnd5e`, these are:
 
 ```
 https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/visualizer/module.json
 https://raw.githubusercontent.com/Mondarth/visualizer/main/packages/dnd5e/module.json
 ```
 
-Then enable **Mondarth Visualizer** and **Mondarth Visualizer (D&D 5e)** in your world under **Manage Modules**. Without the second, there is nothing to show.
+Then enable both in your world under **Manage Modules**. If nothing describes the game system of your world, there is nothing to show, and a GM is told so.
+
+This guide is about what is the same for every game system, with examples from D&D 5e. What is particular to that has [a guide of its own](https://docs.mondarth.com/visualizer/dnd5e/latest/).
 
 ## Words used here
 
 The game system
-: What Foundry runs for your game, here `dnd5e`, with the game as it is published.
+: What Foundry runs for your game, such as `dnd5e`, with the game as it is published.
 
 Chart
 : What can happen next, and when: the states that something goes through, and the transitions between them. It is the part that a GM will
@@ -77,7 +79,7 @@ the combat as people play. For each combatant it shows:
   every turn, and goes on by itself until the combatant uses its Action for something else or loses Concentration. A
   spell with the Ritual tag that is cast without spending a slot counts as a ritual, which takes 10 minutes longer. dnd5e does
   not wait: it spends the spell slot and applies the effects at the start, unless the GM
-  [makes it wait](#long-casting-times).
+  [makes it wait](https://docs.mondarth.com/visualizer/dnd5e/latest/usage/#long-casting-times).
 - The state diagrams of the turn and of the Reaction, with the current states coloured.
 
 ### What is being used
@@ -192,23 +194,6 @@ lists the latter, and can remove them.
 For now the module prevents nothing. **What is not allowed is not shown**, for anybody. The choice and its exceptions apply to every actor that takes
 no part in a started combat, also if a GM uses it. A change applies to what is used from then on.
 
-(long-casting-times)=
-
-### Making long casting times wait
-
-A GM can switch on **Make long casting times wait** in Foundry's **Configure Settings**, under Mondarth Visualizer (D&D 5e). It is off at first. In
-combat, whatever takes a minute or longer then takes effect, and costs its spell slot, only as its last turn is taken:
-
-- Use the spell as usual, on your own turn. Nothing is spent, and an effect such as *Casting: Identify* shows that you are casting.
-- The casting goes on by itself on each of your turns. On the last one the spell is cast, with the slot you chose at the start and the
-  targets you have by then.
-- A spell that you cast through an item or feature, such as *Faithful Steed*, waits in the same way.
-- It fails, and costs nothing, if you use your Action for something else or lose Concentration. To stop, use the
-  spell again and choose **Yes**, or delete the effect.
-- If the combat ends before that, the spell takes effect at once.
-
-A GM has to be connected as you begin. Outside combat nothing waits.
-
 (hide-chart)=
 
 ### Hiding a state diagram
@@ -217,46 +202,6 @@ Right-click a part of the turn, such as the Bonus Action or Movement, or the dia
 state diagram**. It moves to **Hidden states** as *Hidden by player*, where **Show** brings it back. Only you stop seeing it. It
 stays hidden in later combats, and for every token of the same actor. Action, Bonus Action and Reaction still show at the
 top whether they are available.
-
-### Leaving an enemy's reach
-
-The turn shows whether moving away from enemies *provokes Opportunity Attacks*. After Disengage it shows *Disengaged*, for the rest of the turn.
-The module takes note of Disengage if somebody uses an activity or item of that name, such as that of Cunning Action, or has the effect *Disengaged*.
-dnd5e has no Disengage action that everybody has, so most characters need an item for it, or that effect.
-
-With the [change set](#change-sets) *Disengage ends after the first move away*, it protects only the first move that leaves an enemy's reach:
-
-- Dragging the token once is one move, however many enemies it leaves, and also if it is paused on the way.
-- The whole way counts, not only its ends. Teleporting does not, and neither does being moved in somebody else's turn.
-- Enemies are tokens of the opposite disposition, friendly and hostile, that are neither hidden nor unable to act. A hidden one is left out as
-  its being there would show.
-- An enemy reaches as far as the longest-reaching melee weapon that it has equipped, and at least 5 feet.
-- Undoing the move gives the protection back.
-
-Nobody is asked whether to make an Opportunity Attack, and walls and whether the enemy can see are not considered.
-
-### Multiattack
-
-A monster's Multiattack opens the Attack action, which stays open until the attacks it allows are made. Once it is
-engaged, each kind of attack counts down inside it: *2 left*, *1 left*, *Spent*. Something that takes the place of two attacks counts for two. Where the
-monster has a choice, the options are shown until its attacks tell which it took.
-
-What a Multiattack allows is read from its description, which has to be worded as in D&D 2024. The number of attacks is
-*not known* if it cannot be read. Multiattack itself need not be used: the attacks show it as well.
-
-To see beforehand what a monster can do with its Multiattack, choose **Show State Diagram** from the menu of the item. This shows the same diagram by
-itself, at any time and without a combat: the options there are, how many attacks each allows, and what can take their place. If the description could not
-be read, the window says so.
-
-### A combatant that cannot act
-
-The Action, Bonus Action and Reaction show as *Unavailable* while a combatant is Incapacitated, by itself or through another
-condition such as Unconscious, while it is dead, and while it is at 0 Hit Points, also if no condition was set for that.
-What it already spent still shows as spent. Point at *Unavailable* to see the reason.
-
-Casting a spell with a slot takes an Action, a Bonus Action or a Reaction too, whichever the spell says. So the spell slot is
-*Unavailable* not only then, but also once the combatant has no slots left, or has spent everything that the spells it has
-prepared can be cast with.
 
 ### Why a state is as it is
 
@@ -270,12 +215,7 @@ The module only watches. It never prevents anything, so more can be spent than t
 Good to know:
 
 - A GM has to be connected, as the GM's Foundry keeps the record. What happens without one is not recorded.
-- It follows D&D 2024. Object interactions are not followed, and neither is how far somebody can still move.
-- Without midi-qol, an activity counts as over once its damage is rolled, as dnd5e does not record whether it was applied. A
-  save counts as waiting until as many saves as there are targets were rolled from the card.
 - What was used in a private roll is not shown, so its diagrams are not either.
-- An action used in somebody else's turn counts as a Reaction.
-- No other module is needed. Where midi-qol or Cauldron of Automation Tools is active, what they know is used as well.
 
 ## Who sees what
 
@@ -304,33 +244,14 @@ their own.
 A change set holds changes that belong together: homebrew, or corrections of what this module did not read correctly. A GM can turn sets on and off: open **Configure Settings**, choose Mondarth Visualizer, and then **Choose Change Sets**. Each set says what it
 changes. All are off at first. Turning one on or off applies to everybody in the world at once, also to the turn being taken.
 
-The sets that come with the module are all homebrew:
+The sets come with the module for your game system: see [those for D&D 5e](https://docs.mondarth.com/visualizer/dnd5e/latest/usage/#change-sets).
 
-| Set | What it does |
-| --- | --- |
-| **Two Reactions each round** | Everybody has two Reactions, and regains both at the start of their turn |
-| **Healing potions heal the most as an Action** | Whoever takes an Action to drink or give one regains the most that its dice can give. With a Bonus Action, it is rolled as usual |
-| **Disengage ends after the first move away** | Disengage protects the first move that leaves an enemy's reach, and ends with it. In the game system it lasts for the rest of the turn |
-
-The **Turns** window names the sets that are on, and has the same button for a GM. In a diagram, pointing at the state of a Reaction says which set its number comes from.
-
-**Turning on the healing potion set does not make a potion ask how to use it.** This module only watches so far, so that question comes from dnd5e or midi-qol.
-They ask only if the potion has more than one activity, and a standard potion has one, for a Bonus Action: it is rolled at once. To have the choice,
-give the potion a second activity:
-
-1. On the potion, duplicate its activity, and set the activation of the copy to *Action*.
-2. Name both for what they take, such as *Drink (Bonus Action)* and *Drink (Action)*.
-3. In the copy, replace the dice with the most that they can give, such as 10 for 2d4 + 2. Or leave them, and give the most by hand.
-
-Every potion item needs this. A potion that is set up once can be copied to other characters.
-
-Using the potion then asks which of the two to use. Shift-click skips the question and takes the first, and so do the keys that
-midi-qol uses for a normal roll, Advantage and Disadvantage. The turn counts the Action or the Bonus Action by
-that choice. The potion's diagram shows both ways as soon as the set is on, also before it has the second activity.
+The **Turns** window names the sets that are on, and has the same button for a GM. In a diagram, pointing at a state that a set has a part in names the set.
 
 Change sets change what this module shows. They do not change the game system, or what other modules do: midi-qol, for example, may still warn
 about a second Reaction.
 
-## The API
+## For developers
 
-The module has no public API yet.
+A module can describe another game system, but how it does is going to change, so none should be built yet. See the
+[developer guide](https://mondarth.github.io/visualizer/).
