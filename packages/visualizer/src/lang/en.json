@@ -185,13 +185,34 @@
         "transitions": "Charts"
       }
     },
+    "Editor": {
+      "Title": "Visualizer Editor",
+      "Open": "Open Editor",
+      "Hint": "All change sets for this game system: turn them on and off, put them in order, and see what is in them.",
+      "Sets": "Change sets",
+      "Search": "Search change sets",
+      "Mine": "My sets",
+      "From": "From {module}",
+      "System": "Game system",
+      "None": "None yet",
+      "NothingFound": "No change set has this.",
+      "Locked": "Locked",
+      "Opened": "Chosen change set",
+      "Resize": "Width of the change sets",
+      "Order": "If two sets change the same thing, the one further up decides. Choose a set on the left to see what is in it.",
+      "Mark": {
+        "changed": "Changed since it was applied",
+        "lost": "Its page is gone"
+      },
+      "Move": {
+        "up": "Move up: {set}",
+        "down": "Move down: {set}"
+      }
+    },
     "HouseRules": {
-      "Title": "Change Sets",
-      "Open": "Choose Change Sets",
       "Hint": "A change set holds changes that belong together, such as homebrew. A set that is on applies to everybody in this world, as far as this module shows it. It does not change the game system itself, or what other modules do.",
       "Active": "Change sets: {sets}",
       "None": "none",
-      "Changes": "What it changes",
       "FromModule": "Comes with {module}",
       "InJournal": "In the journal “{journal}”",
       "State": {

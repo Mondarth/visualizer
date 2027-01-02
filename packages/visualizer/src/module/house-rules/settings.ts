@@ -22,11 +22,13 @@ export interface SetChoice {
 
 /** What a GM uses to see the change sets, and to turn them on and off. */
 export interface HouseRulesControl {
-  /** The sets there are for this game system. Whatever reads them in a Svelte component is told when that changes. */
+  /** The sets there are for this game system: those that are on first, in the order in which they decide. Whatever reads them in a Svelte component is told when that changes. */
   read: () => SetChoice[];
   turn: (id: string, on: boolean) => void;
   /** Have play go by what the page of a set says now. */
   apply: (id: string) => void;
+  /** Have two sets that are on change places, and so which of them decides first. */
+  swap: (id: string, other: string) => void;
 }
 
 /** Register which sets are on. To be called once, during `init`. */
@@ -55,7 +57,7 @@ const HOOKS = [
 
 /**
  * Find all sets that there are: those that come with the game system's module, those on pages, and those whose page is gone.
- * @returns The sets
+ * @returns The sets, those that are on first
  */
 function findSets(): SetChoice[] {
   const chosen = new Map(chosenSets().map(one => [idOfChosen(one), one]));
@@ -73,7 +75,9 @@ function findSets(): SetChoice[] {
   const lost = [...chosen.values()].flatMap((one): SetChoice[] =>
     typeof one === 'string' || pages.has(one.id) ? [] : [{ set: one, isOn: true, state: 'lost' }],
   );
-  return [...own, ...onPages, ...lost];
+  const order = [...chosen.keys()];
+  const placeOf = ({ set, isOn }: SetChoice): number => (isOn ? order.indexOf(set.id) : order.length);
+  return [...onPages, ...lost, ...own].sort((one, other) => placeOf(one) - placeOf(other));
 }
 
 const save = (sets: ChosenSet[]): void => void game.settings.set(MODULE_ID, 'houseRules', sets);
@@ -108,6 +112,12 @@ export function houseRulesControl(): HouseRulesControl {
     // In the same place, as the order decides.
     apply: id => {
       save(chosenSets().map(known => (idOfChosen(known) === id ? keptOf(id) : known)));
+    },
+    swap: (id, other) => {
+      const sets = chosenSets();
+      const [one, two] = [id, other].map(wanted => sets.find(known => idOfChosen(known) === wanted));
+      if (one === undefined || two === undefined) return;
+      save(sets.map(known => (known === one ? two : known === two ? one : known)));
     },
   };
 }

@@ -18,12 +18,12 @@
     live: { read: () => LiveView };
     preferences: PreferenceStore;
     differences: Pick<DifferencesStore, keyof DifferencesStore>;
-    /** Opens the window to choose change sets in, for a GM. */
-    onhouserules?: (() => void) | undefined;
+    /** Opens the editor, for a GM. */
+    oneditor?: (() => void) | undefined;
     text: Localize;
   }
 
-  const { live, preferences, differences, onhouserules, text }: Props = $props();
+  const { live, preferences, differences, oneditor, text }: Props = $props();
 
   const view = $derived(live.read());
   const chosen = $derived(preferences.read());
@@ -99,13 +99,13 @@
         }} />
     </label>
   </div>
-  {#if view.houseRules.length > 0 || onhouserules}
+  {#if view.houseRules.length > 0 || oneditor}
     <p class="house-rules">
       {text(`${LANG}.HouseRules.Active`, {
         sets: view.houseRules.map(({ label }) => text(label)).join(', ') || text(`${LANG}.HouseRules.None`),
       })}
-      {#if onhouserules}
-        <button type="button" onclick={onhouserules}>{text(`${LANG}.HouseRules.Open`)}</button>
+      {#if oneditor}
+        <button type="button" onclick={oneditor}>{text(`${LANG}.Editor.Open`)}</button>
       {/if}
     </p>
   {/if}

@@ -7,7 +7,7 @@ import { LANG } from '@module/lib/localize';
 import type { Differences } from '@module/compare/differences';
 import type { LiveTurns } from '@module/live/live-turns';
 import type { PreferenceStore } from '@module/live/preferences';
-import { HouseRulesApp } from './house-rules-app';
+import { EditorApp } from './editor-app';
 import type { Mount } from './svelte-app';
 import { SvelteApp } from './svelte-app';
 
@@ -69,7 +69,7 @@ export class LiveTurnsApp extends SvelteApp {
           live: this.#live,
           preferences: this.#preferences,
           differences: this.#differences,
-          onhouserules: game.user?.isGM ? () => void new HouseRulesApp().render({ force: true }) : undefined,
+          oneditor: game.user?.isGM ? () => void new EditorApp().render({ force: true }) : undefined,
           text: localize,
         },
       });

@@ -241,13 +241,18 @@ their own.
 
 ## Change sets
 
-A change set holds changes that belong together: homebrew, or corrections of what this module did not read correctly. A GM can turn sets on and off: open **Configure Settings**, choose Mondarth Visualizer, and then **Choose Change Sets**. Each set says what it
-changes. All are off at first. Turning one on or off applies to everybody in the world at once, also to the turn being taken.
+A change set holds changes that belong together: homebrew, or corrections of what this module did not read correctly. A GM can turn sets on and off in the **Visualizer Editor**: open **Configure Settings**, choose Mondarth Visualizer, and then **Open Editor**. All are off at first. Turning one on or off applies to everybody in the world at once, also to the turn being taken.
 
 Some sets come with the module for your game system: see [those for D&D 5e](https://docs.mondarth.com/visualizer/dnd5e/latest/usage/#change-sets). Others are on pages of the world's journals, such as a copy from a compendium. Each says which it is.
 
 **Play goes by a set as it was when you turned it on.** If its page is changed afterwards, the set says so, and **Apply changes** puts the new version in force. If its page is deleted, the set stays on until you turn it off. A set that comes with a
 module always has the version in the module, also after an update.
+
+**In the editor**, the left side lists all sets: your own, then those that come with a module, then the game system itself, which is locked. Choose one to see what is in it. The search finds sets by their name, their description and what they change.
+
+**If two sets change the same thing, the one further up decides.** Your own always decide before those of a module. Within each list, those that are on come first, and can be moved up and down.
+
+The editor can be detached from Foundry's window, for another monitor. Its left side can be made wider or narrower, or folded away with **Change sets**.
 
 The **Turns** window names the sets that are on, and has the same button for a GM. In a diagram, pointing at a state that a set has a part in names the set.
 

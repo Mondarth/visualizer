@@ -1,6 +1,6 @@
 import { openApi } from '@module/api/api';
 import { currentSystem } from '@module/api/systems';
-import { registerHouseRulesMenu } from '@module/apps/house-rules-app';
+import { registerEditorMenu } from '@module/apps/editor-app';
 import { registerMenuEntries, registerTurnsButton } from '@module/apps/menu-entries';
 import { renderAgain } from '@module/apps/svelte-app';
 import { Comparisons } from '@module/compare/comparisons';
@@ -34,7 +34,7 @@ Hooks.once('setup', () => {
   const begin = (): void => {
     const system = currentSystem();
     if (!system) return;
-    registerHouseRulesMenu();
+    registerEditorMenu();
     follow ??= startLive({ channel: gmChannel, store: foundryStore, comparisons });
     follow(system);
   };

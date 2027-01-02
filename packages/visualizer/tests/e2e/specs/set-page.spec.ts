@@ -84,7 +84,7 @@ test('a copy can be turned on, and play goes by it until its changes are applied
       const { menus } = game.settings as unknown as {
         menus: Map<string, { type: new () => { render: (o: object) => void } }>;
       };
-      const Choice = menus.get('mondarth-visualizer.houseRulesMenu')?.type;
+      const Choice = menus.get('mondarth-visualizer.editor')?.type;
       if (Choice) new Choice().render({ force: true });
     },
     { pack: EXAMPLES, called: name },
@@ -101,11 +101,12 @@ test('a copy can be turned on, and play goes by it until its changes are applied
   await testInfo.attach('renamed', { body: await sheet.screenshot(), contentType: 'image/png' });
   await sheet.getByRole('button', { name: 'Close Window' }).click();
   await journal.getByRole('button', { name: 'Close Window' }).click();
-  const sets = page.locator('#mondarth-visualizer-house-rules');
+  const sets = page.locator('#mondarth-visualizer-editor');
   const copied = sets.getByRole('checkbox', { name });
 
   try {
     await copied.check();
+    await sets.getByRole('button', { name, exact: true }).click();
     await expect.poll(inForce).toEqual([[{ amount: 2 }]]);
 
     await page.evaluate(async called => {
@@ -138,6 +139,53 @@ test('a copy can be turned on, and play goes by it until its changes are applied
       await game.settings.set('mondarth-visualizer', 'houseRules', []);
       await game.journal.getName(called)?.delete();
     }, name);
+  }
+});
+
+test('the editor can be used in a window of its own', async ({ page }, testInfo) => {
+  await joinAs(page, USERS.gm);
+  const waiting = page.waitForEvent('popup');
+  await page.evaluate(async () => {
+    if (!game.ready) throw new Error('Foundry is not ready');
+    await game.settings.set('mondarth-visualizer', 'houseRules', ['two-reactions', 'disengage-once']);
+    const { menus } = game.settings as unknown as { menus: Map<string, { type: new () => Editor }> };
+    interface Editor {
+      render: (options: object) => Promise<unknown>;
+      detachWindow: () => Promise<unknown>;
+    }
+    const EditorWindow = menus.get('mondarth-visualizer.editor')?.type;
+    if (!EditorWindow) throw new Error('No editor');
+    const editor = new EditorWindow();
+    await editor.render({ force: true });
+    await editor.detachWindow();
+  });
+  const own = await waiting;
+  try {
+    const down = own.getByRole('button', { name: 'Move down: Two Reactions each round' });
+    await down.click();
+    await expect(down).toBeDisabled();
+    await expect(own.getByRole('checkbox', { name: 'Two Reactions each round' })).toBeFocused();
+    await own.getByRole('button', { name: 'Two Reactions each round', exact: true }).click();
+    await expect(own.getByText('Reactions: 2 instead of 1')).toBeVisible();
+    const divider = own.getByRole('separator', { name: 'Width of the change sets' });
+    await divider.press('ArrowRight');
+    await expect(divider).toHaveAttribute('aria-valuenow', '300');
+    const box = await divider.boundingBox();
+    if (!box) throw new Error('Not shown');
+    await own.mouse.move(box.x + 2, box.y + 50);
+    await own.mouse.down();
+    await own.mouse.move(box.x + 52, box.y + 50, { steps: 5 });
+    await own.mouse.up();
+    await expect(divider).toHaveAttribute('aria-valuenow', '350');
+    await own.getByRole('searchbox').fill('disengage');
+    await expect(own.getByRole('checkbox')).toHaveCount(1);
+    await testInfo.attach('detached', { body: await own.screenshot(), contentType: 'image/png' });
+  } finally {
+    await page.evaluate(async () => {
+      if (!game.ready) throw new Error('Foundry is not ready');
+      await game.settings.set('mondarth-visualizer', 'houseRules', []);
+    });
+    await own.close();
   }
 });
 

@@ -13,7 +13,7 @@ import type { ActivityCase } from '@dnd5e/compare/comparison';
 import { findMachines } from '@dnd5e/find-machines';
 import type { Dnd5eMessage } from '@dnd5e/types';
 import { advance, lastingOf, startRun } from '@module/engine/run';
-import { HouseRulesApp } from '@module/apps/house-rules-app';
+import { EditorApp } from '@module/apps/editor-app';
 import { houseRulesControl, registerHouseRules } from '@module/house-rules/settings';
 import { foundryStore, gmChannel, registerRecords } from '@module/live/foundry-ports';
 import { LiveTurns } from '@module/live/live-turns';
@@ -222,10 +222,10 @@ describe('a second Reaction by change set', () => {
   });
 
   test('is chosen by a GM, and only seen by a player', async () => {
-    const render = vi.spyOn(HouseRulesApp.prototype, 'render');
+    const render = vi.spyOn(EditorApp.prototype, 'render');
     createWorld();
     const gms = await open();
-    await userEvent.click(screen.getByRole('button', { name: 'Choose Change Sets' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open Editor' }));
     expect(render).toHaveBeenCalledExactlyOnceWith({ force: true });
     await gms.close();
 
@@ -234,7 +234,7 @@ describe('a second Reaction by change set', () => {
     expect(screen.queryByText(/^Change sets:/)).toBeNull();
     houseRulesControl().turn('two-reactions', true);
     expect(await screen.findByText('Change sets: Two Reactions each round')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Choose Change Sets' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Editor' })).toBeNull();
     await players.close();
   });
 });

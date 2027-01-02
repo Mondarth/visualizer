@@ -60,20 +60,36 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
     );
     const settings = page.locator('#settings-config');
     await settings.getByRole('button', { name: /^Mondarth Visualizer(?! \(D&D)/ }).click();
-    await settings.getByRole('button', { name: 'Choose Change Sets' }).click();
-    const rules = page.locator('#mondarth-visualizer-house-rules');
+    await settings.getByRole('button', { name: 'Open Editor' }).click();
+    const rules = page.locator('#mondarth-visualizer-editor');
+    await rules.getByRole('button', { name: 'Two Reactions each round', exact: true }).click();
     await expect(rules.getByText('Reactions: 2 instead of 1')).toBeVisible();
     await rules.getByRole('checkbox', { name: 'Two Reactions each round' }).check();
     await testInfo.attach('house-rules', { body: await rules.screenshot(), contentType: 'image/png' });
-    // With more sets than there is room for, the last of them can still be reached.
-    await page.evaluate(() => {
-      foundry.applications.instances.get('mondarth-visualizer-house-rules')?.setPosition({ height: 200 });
-    });
-    const last = rules.getByText(/^Turn: “Disengaged” also leads to/);
-    await expect(last).not.toBeInViewport({ ratio: 1 });
-    await rules.getByRole('checkbox', { name: 'Two Reactions each round' }).hover();
-    await page.mouse.wheel(0, 500);
-    await expect(last).toBeInViewport({ ratio: 1 });
+    // Those that are on can be put in order, and the keyboard goes along.
+    await rules.getByRole('checkbox', { name: 'Disengage ends after the first move away' }).check();
+    const down = rules.getByRole('button', { name: 'Move down: Two Reactions each round' });
+    await down.click();
+    await expect(down).toBeDisabled();
+    await expect(rules.getByRole('checkbox', { name: 'Two Reactions each round' })).toBeFocused();
+    await rules.getByRole('checkbox', { name: 'Disengage ends after the first move away' }).uncheck();
+    await expect(down).toHaveCount(0);
+    // The game system has more in it than there is room for. The last of it can still be reached, and the sets stay.
+    await rules.getByRole('button', { name: /2024/ }).click();
+    await testInfo.attach('game-system', { body: await rules.screenshot(), contentType: 'image/png' });
+    const last = rules.getByRole('region', { name: 'Chosen change set' }).getByRole('listitem').last();
+    await expect(last).not.toBeInViewport();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await expect(rules.getByRole('checkbox', { name: 'Two Reactions each round' })).toBeInViewport();
+    const divider = rules.getByRole('separator', { name: 'Width of the change sets' });
+    const box = await divider.boundingBox();
+    if (!box) throw new Error('Not shown');
+    await page.mouse.move(box.x + 2, box.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 102, box.y + 50, { steps: 5 });
+    await page.mouse.up();
+    await expect(divider).toHaveAttribute('aria-valuenow', '380');
     await rules.getByRole('button', { name: 'Close Window' }).click();
     await settings.getByRole('button', { name: 'Close Window' }).click();
 
@@ -91,7 +107,7 @@ test('a GM turns on a second Reaction each round, and the turns count it', async
     await expect(hero.getByText('Reaction: 2 of 2 spent', { exact: true })).toBeVisible();
 
     // The turns have a shorter way there.
-    await turns.getByRole('button', { name: 'Choose Change Sets' }).click();
+    await turns.getByRole('button', { name: 'Open Editor' }).click();
     await rules.getByRole('checkbox', { name: 'Two Reactions each round' }).uncheck();
     await expect(turns.getByText('Change sets: none')).toBeVisible();
   } finally {
@@ -311,9 +327,10 @@ test('Disengage can end with the first move away from an enemy', async ({ page }
     await expect(state('disengaged')).toHaveAttribute('aria-current', 'step');
 
     // By change set, the move already made ended it. The state says why.
-    await turns.getByRole('button', { name: 'Choose Change Sets' }).click();
-    const sets = page.locator('#mondarth-visualizer-house-rules');
+    await turns.getByRole('button', { name: 'Open Editor' }).click();
+    const sets = page.locator('#mondarth-visualizer-editor');
     await sets.getByRole('checkbox', { name: 'Disengage ends after the first move away' }).check();
+    await sets.getByRole('button', { name: 'Disengage ends after the first move away', exact: true }).click();
     await expect(sets.getByText(/^Turn: “Disengaged” also leads to/)).toBeVisible();
     await testInfo.attach('disengage-set', { body: await sets.screenshot(), contentType: 'image/png' });
     await sets.getByRole('button', { name: 'Close Window' }).click();
