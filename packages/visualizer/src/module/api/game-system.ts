@@ -1,26 +1,12 @@
-import type { Care, Remnant } from '@module/compare/concentration';
-import type { Judgement } from '@module/compare/compare';
-import type { Notes } from '@module/compare/evidence';
 import type { PlaySource } from '@module/events/catalogue';
 import type { Castings, Source } from '@module/live/ports';
 import type { Blocks } from '@module/model/blocks';
 import type { RuleSet } from '@module/model/rule-sets';
+import type { Comparison } from './comparison';
 import type { DocumentReaders } from './documents';
 import type { Listen } from './listeners';
 import type { TurnReader } from './turns';
 import type { UseReader } from './uses';
-
-/** Reads what the comparison needs to know of the game at the moment. */
-export interface ComparisonReaders extends Notes {
-  /** What a module that automates play decided about a card, if there is one. */
-  judge?: (card: string) => Judgement | undefined;
-  /** What is seen to about Concentration without anybody having to do it. */
-  careOf: () => Care;
-  /** Finds what effects that are gone left behind. */
-  remnantsOf: (effects: readonly string[]) => Remnant[];
-  /** Names a type of damage. */
-  damageTypeName: (type: string) => string;
-}
 
 /** All that a module describes of a game system. */
 export interface GameSystem {
@@ -40,7 +26,8 @@ export interface GameSystem {
   turns: TurnReader;
   /** Knows the charts of what is used. */
   uses: UseReader;
-  comparison: ComparisonReaders;
+  /** Compares what comes of play with what is expected. Without it, a GM is not offered that. */
+  comparison?: Comparison;
   /** Acts on what is made to wait for its last turn. */
   castings?: Castings;
   /** Starts whatever else it does. Called once the game is ready, and each time the module is loaded again. */

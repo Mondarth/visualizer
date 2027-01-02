@@ -81,18 +81,15 @@ describe('the API', () => {
 
   test('asks the game system about what is used, and does without an answer', async () => {
     const { api, load } = await open();
-    const { damageTypeName, machinesOf } = await import('@module/api/systems');
+    const { machinesOf } = await import('@module/api/systems');
     const activity = { item: 'Item.sword', id: 'strike' };
-    expect(damageTypeName('sharp')).toBe('sharp');
     expect(await machinesOf(activity)).toEqual([]);
 
     const system = describeSystem();
     const charts = [{ id: 'strike' }] as never;
     system.documents.machinesOf = vi.fn(() => Promise.resolve(charts));
-    system.comparison.damageTypeName = type => `very ${type}`;
     api.registerSystem(MODULE, system);
     load();
-    expect(damageTypeName('sharp')).toBe('very sharp');
     expect(await machinesOf(activity, { held: true })).toBe(charts);
     expect(system.documents.machinesOf).toHaveBeenCalledExactlyOnceWith(activity, { held: true });
   });

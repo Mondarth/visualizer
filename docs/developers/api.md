@@ -43,7 +43,7 @@ rendered again. Turns in progress are worked out anew from what was recorded, an
 | `documents`  | Reads items: what has charts, and the charts of an item or an activity                                                             | dnd5e's items                                          |
 | `turns`      | Follows the turns of a combat. See [](#api-turns)                                                                                  | The turn and the Reaction                              |
 | `uses`       | Knows the charts of what is used, where that takes more than they say. See [](#api-uses)                                           | Concentration, long castings                           |
-| `comparison` | Reads what the comparison of results needs: defences, what an activity does, what sees to Concentration, the names of damage types | dnd5e, with midi-qol                                   |
+| `comparison`? | Compares what comes of play with what was expected. See [](#api-comparison) | Hits, saves, damage, healing, effects and Concentration, with midi-qol |
 | `castings`?  | Acts on what is made to wait for its last turn                                                                                     | Long castings                                          |
 | `start`?     | Starts whatever else the module does                                                                                               | Long castings, and the entry in dnd5e's own item menus |
 
@@ -96,6 +96,27 @@ Visualizer runs the charts of what is used by itself, with the engine. `uses` an
 It expects two things of the charts that `machinesOf` makes. The first is the source's own, and the one for each target has the same ID with `.target` after it. And a chart that an actor is only ever in one of, such as
 Concentration, is marked as `single`.
 
+(api-comparison)=
+
+## Comparing with what was expected
+
+Visualizer marks [unexpected results](finding-faults.md) in the charts, lists them, and keeps and reports them. What was expected, and what came of it, is the game system's business, and `comparison` says so:
+
+- `hear`: is told everything that happens, under the names that `events` give it.
+- `of`: what was found about a use, by its chat card.
+- `differing`: the cases in which something differs, the most recent first.
+- `watch`: calls a function when either can have changed.
+- `describe`: puts a finding into words. Names come from the function that it is given, as a report names nobody.
+- `actorsIn`: whom a finding names, for a report to number them.
+- `modules`: the modules that have a part in it, whose versions go into a report.
+
+A finding says whom it is about, which states of the chart it belongs to, and whether it was `expected`, is `explained`, `differs` or is `unknown`. Whatever else it holds is the game system's own, and comes back in `describe`.
+Findings and cases are plain data, as a GM can keep them. Kept cases can be older than the module, so `describe` has to cope with what it made before.
+
+It is only asked on a GM's client. Without a `comparison`, *Mark unexpected results* is not offered.
+
+For 5e, `dnd5e/compare/` does this. The types are in `api/comparison.ts`.
+
 ## Opening the diagrams of an item
 
 Visualizer adds _Show State Diagram_ to the header of item sheets and to chat cards. For any other menu, `api.itemMenuEntry(item)` makes the entry, with an `icon`, a `label` and an
@@ -103,4 +124,4 @@ Visualizer adds _Show State Diagram_ to the header of item sheets and to chat ca
 
 ## What is still missing
 
-Visualizer still refers to 5e directly in the comparison with what was expected, which is that of 5e, and for the budgets and other names in the vocabulary that its own types use. These follow, one part at a time.
+Visualizer still refers to 5e directly for the budgets and other names in the vocabulary that its own types use. These follow next.

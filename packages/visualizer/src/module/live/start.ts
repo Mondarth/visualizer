@@ -94,7 +94,6 @@ export function startLive(options: {
       },
       listen,
     );
-    comparisons.start(listen);
     system.start?.(listen);
   };
 }

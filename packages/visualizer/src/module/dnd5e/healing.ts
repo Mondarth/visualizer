@@ -1,4 +1,4 @@
-import type { HouseHealing } from '@module/compare/evidence';
+import type { HouseHealing } from '@module/dnd5e/compare/evidence';
 import { activeRuleSets } from '@module/house-rules/settings';
 import { budgetFor } from '@module/model/definitions/vocabulary-5e';
 import { calculate, parseFormula } from '@module/model/formula';

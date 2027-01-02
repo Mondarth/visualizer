@@ -1,3 +1,4 @@
+import type { Case, Comparison, Finding } from '@module/api/comparison';
 import type { GameSystem } from '@module/api/game-system';
 import type { TurnReader } from '@module/api/turns';
 import { activeNodes, advance, startRun } from '@module/engine/run';
@@ -202,12 +203,29 @@ export const describeThreeActions = (more: Partial<GameSystem> = {}): GameSystem
     isReady: () => false,
     standingOf: () => ({ active: new Map() }),
   },
-  comparison: {
-    defencesOf: () => undefined,
-    ruleOf: () => undefined,
-    careOf: () => ({ asks: false, endsOnFailure: false, endsOnDrop: false, clears: false }),
-    remnantsOf: () => [],
-    damageTypeName: String,
-  },
   ...more,
 });
+
+/**
+ * Create a comparison that finds the same each time.
+ * @param findings - What it finds
+ * @returns The comparison
+ */
+export function createComparison(findings: Finding[]): Comparison {
+  const listeners = new Set<() => void>();
+  const known: Case = { id: 'one', at: '', item: 'Strike', source: '', names: { 'Actor.ogre': 'Ogre' }, findings };
+  return {
+    hear: () => {
+      for (const listener of listeners) listener();
+    },
+    of: () => findings,
+    differing: () => [known],
+    watch: changed => {
+      listeners.add(changed);
+      return () => listeners.delete(changed);
+    },
+    describe: ({ target }, { nameOf }) => ({ label: nameOf(target), value: 'the strike should have missed' }),
+    actorsIn: ({ target }) => [target],
+    modules: ['my-automation'],
+  };
+}

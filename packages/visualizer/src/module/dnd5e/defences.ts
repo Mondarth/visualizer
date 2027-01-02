@@ -1,4 +1,4 @@
-import type { AppliedEffect, DamageTrait, Defences, Rule } from '@module/compare/evidence';
+import type { AppliedEffect, DamageTrait, Defences, Rule } from '@module/dnd5e/compare/evidence';
 import { houseHealingOf } from './healing';
 import { DESCRIBED } from './translate-activity';
 import type { Dnd5eActivity, Dnd5eActor, Dnd5eDamageTrait, Dnd5eItem } from './types';

@@ -1,4 +1,4 @@
-import type { JudgedTarget, Judgement } from '@module/compare/compare';
+import type { JudgedTarget, Judgement } from '@module/dnd5e/compare/compare';
 import type { Dnd5eMessage } from '@module/dnd5e/types';
 import type { MidiCard } from './card-refiner';
 
